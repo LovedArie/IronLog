@@ -1,6 +1,6 @@
 # ADR-026: Body limitations replace the knee-only stage
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-02)
 - **Date:** 2026-11-23
 - **Deciders:** owner
 - **Supersedes:** —
