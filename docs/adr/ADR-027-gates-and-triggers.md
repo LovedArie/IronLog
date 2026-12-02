@@ -1,6 +1,6 @@
 # ADR-027: One engine for gates, goal tests and triggers
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-02)
 - **Date:** 2026-11-23
 - **Deciders:** owner
 - **Supersedes:** —
