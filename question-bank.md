@@ -900,3 +900,23 @@ on your own, or to pull from when you *ask* to be quizzed.
 > The PAR-Q+ says to check with a doctor, not to stop all activity; IronLog
 > isn't a medical gate. It links the PAR-Q+, recommends a doctor on a "yes",
 > and continues with conservative stages (ADR-026, ON-6).
+
+**M46 🟡 Why does first run keep the answers in a draft (`S.onb`) and save only on the last step?**
+> Back and the summary edits must never lose or half-apply anything. One
+> save at the end means the app is either set up or not, never half set
+> up. The QML version does the same with a draft view model.
+
+**M47 🟡 Which first-run answers are pre-picked, and why not the goal or the sport day?**
+> Only safe defaults: Not now, lb, No (joints), None (sport), stage 1. A
+> wrong guess for the goal, starting point or sport day would quietly shape
+> the plan, so those wait for the user (spec ON-1…10, "No guessed answers").
+
+**M48 🟢 Why do the joint stage cards say how a move feels, not a medical stage name?**
+> The user can only report what they feel; IronLog never diagnoses
+> (ADR-026). Each feel sentence maps 1:1 to a ladder stage the planner
+> uses, and the caption shows what plans will contain.
+
+**M49 🔴 Spot the issue: someone who hasn't trained for a year gets the normal plan on day one.**
+> ON-8 should switch on the return ramp (P9): week 1 at about 60 % of
+> normal sets, then +10 % a week. Starting at full volume after a long
+> break raises injury and soreness risk.

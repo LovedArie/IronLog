@@ -21,13 +21,14 @@ grouped in cards:
 
 | Group | Rows |
 |---|---|
-| **Profile** | Goal program · Training days · **Body limitations** (→ YU-7) · **Sport** (name · day) |
+| **Profile** | Goal program · Training days · **Body limitations** (→ YU-7) · **Sport** (name · days) |
 | **Places & equipment** | Home · Gym · Limited (cramming checklist) → SE-2 |
 | **Training** | Units kg / lb · Default rest (90 s) · Keep screen on in session · Sounds · Vibration |
 | **Game** | Play it like a game (switch) · Game rules v2 — how it works |
 | **Look** | Theme System / Light / Dark · Reduce motion |
 | **Privacy & data** | Account & sync (● synced) · Photo lock & key backup · Backups & CSV export |
 | **About** | Not medical advice · credits |
+| *Prototype only* | Replay first run (→ [ON-1](09-onboarding-and-account.md#first-run-on-1--on-10)). Not in the app |
 
 **Rules**: sounds and vibration are separate (G17); theme default System;
 turning the game off keeps everything (ADR-021).

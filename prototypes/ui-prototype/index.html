@@ -249,6 +249,14 @@ textarea, input[type=text] { width:100%; min-height:var(--tap); border-radius:va
         background:var(--surfaceVar); color:var(--onVar); }
 .sday.on { background:var(--primary); color:var(--onPrimary); }
 .howto-map .nodiagram { max-width:320px; margin:0 auto; }
+/* First run (UI spec ON-1 … ON-10) */
+.stepdots.onb i { flex:1; width:auto; }
+.choice.sel { border:2px solid var(--primary); background:color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.choice.sel .t-title::after { content:"  ✓"; color:var(--primary); }   /* never colour alone */
+.choice .t-label { display:block; }
+.seg.big button { min-height:var(--tap); }
+.preview { margin-top:var(--s); padding:var(--s); border-radius:8px; background:var(--surfaceVar); font-size:12px; line-height:16px; }
+.preview .bar { background:var(--surface); }
 :focus-visible { outline:3px solid var(--primary); outline-offset:2px; }
 </style>
 </head>
@@ -266,6 +274,7 @@ textarea, input[type=text] { width:100%; min-height:var(--tap); border-radius:va
       <li><b>Progress → Photos</b> → unlock → <i>Take photos</i> (recovery-code prompt) → Compare.</li>
       <li><b>Log</b> → tap Sunday's strength session → edit or delete a set → Undo.</li>
       <li>Settings → Theme <i>Dark</i>, <i>Reduce motion</i>, units <i>kg</i>.</li>
+      <li><b>First run</b>: Settings → <i>Replay first run</i> (or open the page with <code>#first-run</code>). Your answers change the plan; the sample history stays.</li>
     </ol>
     <h2>What it tests</h2>
     <ul>
@@ -326,7 +335,10 @@ const S = {
   redFlags: [],          // joints with a red flag: everything loading them is out until cleared
   flare: null,           // the flare-up form
   offer: { id: "intervals" },          // one "ready for…" offer (F26, ADR-027)
-  sport: { name: "Badminton", day: "Sat" }, cardioWeek: 3, intervalsOn: false,
+  sport: { name: "Badminton", days: ["Sat"] }, cardioWeek: 3, intervalsOn: false,
+  goal: "Badminton singles", days: ["Mon", "Wed", "Fri"],
+  ramp: null,            // return ramp (P9) after a long break: set by first run
+  onb: null,             // first-run draft (ON-1 … ON-10); applied only on the last step
   skills: [
     { n: "Chest", lvl: 6, xp: 180 }, { n: "Back", lvl: 4, xp: 140, fading: 3 }, { n: "Legs", lvl: 5, xp: 180, comeback: true },
     { n: "Shoulders", lvl: 5, xp: 120 }, { n: "Arms", lvl: 4, xp: 90 }, { n: "Core", lvl: 5, xp: 200 },
@@ -409,6 +421,7 @@ const fitsLimits = id => {
   for (const l of S.limitations) if (((STRESS[id] || {})[l.joint] || 0) > Math.min(3, l.stage)) return { ok: false, joint: l.joint };
   return { ok: true }; };
 const limitsSummary = () => S.limitations.length ? S.limitations.map(l => `${l.joint}${l.side !== "Both" ? ` (${l.side.toLowerCase()})` : ""} · stage ${l.stage}`).join(", ") : "None set";
+const sportTxt = () => S.sport ? `${S.sport.name} · ${S.sport.days.join(", ")}` : "None";
 const exIdByName = n => Object.keys(EX).find(k => EX[k].name === n);
 const SKILL_OF_JOINT = { Knee: "Legs", Hip: "Legs", Ankle: "Legs", Shoulder: "Shoulders", Wrist: "Arms", "Lower back": "Back", Neck: "Back" };
 // Where a joint sits on the body map (base-diagram pixels; front view, the figure's right is on your left).
@@ -455,6 +468,11 @@ function buildPlan(w) {
     if (w.time <= 20 && e.sets > 2) e.sets -= 1;
     return e;
   });
+  // P9 return ramp: after a long break, week 1 at ~60 % of normal sets, +10 % a week
+  if (S.ramp && w.situation === "normal") {
+    main.forEach(e => { e.sets = Math.max(1, Math.round(e.sets * .6)); });
+    notes.push(`Lighter start, week ${S.ramp.week}: about 60 % of your normal sets, then +10 % a week until full.`);
+  }
   const xp = main.reduce((a, e) => a + (e.kind === "reps" ? e.sets * 10 : Math.round(e.sets * e.sec / 60 * 2) + 10), 0);
   const time = w.situation === "sport" ? 11 : w.time;
   return { title, time, situation: w.situation, place: w.place, nearby: [...(w.nearby || [])], warm, warmMin, main, stretchMin: w.situation === "sport" ? 0 : 4, xp, notes };
@@ -879,10 +897,10 @@ function viewYou() {
   const items = questItems(), done = questDone();
   const unlocks = `<button class="listrow chev" data-a="why" data-v="unlock"><span class="grow"><b>${S.game ? "Unlocks (2)" : "New exercises available"}</b><br><span class="muted t-label">Reverse lunge — 3 pain-free weeks · Ring row</span></span></button>`;
   const programs = `<div class="card"><div class="over">Programs</div>
-      <button class="listrow chev" data-a="info" data-v="program"><span class="grow"><b>Badminton singles</b><br><span class="muted t-label">Strength A/B, 3 a week</span></span></button>
+      <button class="listrow chev" data-a="info" data-v="program"><span class="grow"><b>${esc(S.goal)}</b><br><span class="muted t-label">Strength A/B, ${S.days.length} a week</span></span></button>
       <button class="listrow chev" data-a="why" data-v="cardio"><span class="grow"><b>Cardio · week ${S.cardioWeek} of 8</b><br><span class="muted t-label">30 min · 2.8–3.0 mph · 5–6 % · next step: speed only${S.intervalsOn ? " · + intervals weekly" : ""}</span></span></button>
-      <button class="listrow chev" data-a="why" data-v="sport"><span class="grow"><b>Sport · ${esc(S.sport.name)}</b><br><span class="muted t-label">${S.sport.day} · no hard legs the day before</span></span></button>
-      <button class="listrow chev" data-a="why" data-v="prehab"><span class="grow"><b>Prehab · knee stability, stage 1</b><br><span class="muted t-label">2 of 3 this week · 10–12 min</span></span></button>
+      ${S.sport ? `<button class="listrow chev" data-a="why" data-v="sport"><span class="grow"><b>Sport · ${esc(S.sport.name)}</b><br><span class="muted t-label">${S.sport.days.join(", ")} · no hard legs the day before</span></span></button>` : ""}
+      ${S.limitations.length ? `<button class="listrow chev" data-a="why" data-v="prehab"><span class="grow"><b>Prehab · ${esc(S.limitations[0].joint.toLowerCase())} stability, stage 1</b><br><span class="muted t-label">2 of 3 this week · 10–12 min</span></span></button>` : ""}
       <button class="listrow chev" data-a="openLimits"><span class="grow"><b>Body limitations</b><br><span class="muted t-label">${esc(limitsSummary())}</span></span></button></div>`;
   if (!S.game) {
     const cells = Array.from({ length: 84 }, (_, i) => `<i class="${[0, 2, 4, 7, 9, 10, 15, 17, 19, 22, 24, 28, 30, 32, 35, 37, 38, 43, 45, 47, 50, 52, 56, 58, 60, 63, 65, 66, 71, 73, 75, 77, 78, 79].includes(i) ? (i % 3 ? "d2" : "d1") : ""}"></i>`).join("");
@@ -1036,7 +1054,7 @@ function viewWizard() {
       <p class="muted t-label mt">Outlined: last time. Tap a time to go on.</p>`;
   } else if (step === 2) {
     q = `<div class="t-label muted">${w.time} min</div><div class="t-headline">How is today?</div>
-      ${[["normal", "Normal day", "Full plan for your goal"], ["cramming", "Cramming", "Short, compound-only, no PRs"], ["sore", "Sore / tired", "Mobility + easy cardio"], ["sport", "Before my sport", `${S.sport.name} warm-up only — no static holds`]]
+      ${[["normal", "Normal day", "Full plan for your goal"], ["cramming", "Cramming", "Short, compound-only, no PRs"], ["sore", "Sore / tired", "Mobility + easy cardio"], ...(S.sport ? [["sport", "Before my sport", `${S.sport.name} warm-up only — no static holds`]] : [])]
         .map(([k, t, d]) => `<button class="choice ${k === L.situation ? "last" : ""}" data-a="wizSit" data-v="${k}"><span class="t-title">${t}</span><span class="muted">${d}</span></button>`).join("")}`;
   } else if (w.situation === "normal") {
     q = `<div class="t-label muted">${w.time} min · Normal</div><div class="t-headline">Where are you training?</div>
@@ -1057,6 +1075,128 @@ function viewWizard() {
     <div style="padding:0 var(--l)">${dots}</div>
     <div class="scroll mt2">${q}</div>
     <div class="bottom">${needsBuild ? `<button class="primary" data-a="wizBuild">BUILD MY PLAN  ›</button>` : ""}<button class="btn text" data-a="wizBack" style="align-self:flex-start">‹ ${backLabel}</button></div>`;
+}
+
+/* =====================================================================
+   First run (F5 · UI spec ON-1 … ON-10). Answers go into a draft (S.onb)
+   and are applied only on the last step, so Back never loses anything.
+   ===================================================================== */
+const GOALS = [
+  ["Badminton singles", "Court speed and strong legs · 3 strength + 2 cardio a week"],
+  ["Lean & toned (upper)", "More sets for chest, back, shoulders and arms"],
+  ["Lean & toned (lower)", "More sets for legs and glutes"],
+  ["General", "Balanced full-body strength and cardio"],
+];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const SPORTS = ["Badminton", "Running", "Soccer", "Basketball", "Climbing", "None"];
+const STARTS = [["month", "This month", "Your normal plan from day one"], ["1-3", "1–3 months ago", ""],
+                ["3-12", "3–12 months ago", ""], ["year", "Over a year ago, or never", ""]];
+const HOME_KIT = ["Bands", "Mat", "Treadmill", "Bench", "Pull-up bar", "Box", "Kettlebell"];
+// Stage cards in "how does it feel" words (self-report), mapped to the ladder the planner uses
+const FEEL = { Knee: ["", "Squats to a box feel OK; lunges don't", "Lunges and goblet squats feel OK; split squats don't",
+                      "Split squats and deep squats feel OK; jumping doesn't", "Everything feels OK — I just want care"] };
+const feelText = (j, st) => (FEEL[j] || ["", "Only gentle moves feel OK", "Most moves feel OK; heavy ones don't",
+  "Heavy moves feel OK; jumps and landings don't", "Everything feels OK — I just want care"])[st];
+// "What the plan may use" under the stage cards; ladder lines that start with "+" add to the stages below
+const stageUse = (j, st) => { const t = ladderText(j, st); return t.startsWith("+ ") ? `Plans use stage ${st > 2 ? `1–${st - 1}` : 1} moves, plus ${t.slice(2)}` : `Plans use: ${t}`; };
+const sortDays = d => WEEKDAYS.filter(x => d.includes(x));
+const fmtWu = (lb, u) => u === "lb" ? `${lb} lb` : `${Math.round(lb * LB_TO_KG * 2) / 2} kg`;   // the draft's unit, not yet S.units
+const kitTxt = (k, u) => [k.dumbbells.length ? `DB ${fmtWu(k.dumbbells[0], u).split(" ")[0]}–${fmtWu(k.dumbbells.at(-1), u)}` : "", ...k.other].filter(Boolean).join(", ") || "Body weight only";
+// Sport days come first (ADR-030): a training day right before one keeps legs light
+const dayBefore = (days, sportDays) => sportDays.map(d => WEEKDAYS[(WEEKDAYS.indexOf(d) + 6) % 7]).filter(d => days.includes(d));
+
+function viewOnboard() {
+  const o = S.onb, st = o.step, N = 10;
+  const pick = (a, v, on, title, sub = "") => `<button class="choice ${on ? "sel" : ""}" aria-pressed="${on}" data-a="${a}" data-v="${esc(v)}"><span class="t-title">${title}</span>${sub ? `<span class="muted t-label">${sub}</span>` : ""}</button>`;
+  const chip = (a, v, on, label = v, cls = "") => `<button class="chip ${cls} ${on ? "on" : ""}" aria-pressed="${on}" data-a="${a}" data-v="${esc(v)}">${esc(label)}</button>`;
+  let body = "", ok = true, skip = false;
+  if (st === 1) {
+    body = `<div class="t-display mt">IronLog</div>
+      <p class="t-title" style="font-weight:500">Plans today's workout around your time, place and body.</p>
+      <div class="howto-fig">${howImg("boxsquat")}</div>
+      ${[["Plans around your day", "Time, place and how today feels"], ["Logs in one tap", "Repeat a set without typing"], ["Knows your joints", "A knee that needs care stays safe"]]
+        .map(([t, d]) => `<div class="card" style="padding:var(--m) var(--l)"><b>${t}</b><br><span class="muted t-label">${d}</span></div>`).join("")}
+      <p class="t-caption muted mt">ⓘ General guidance, not medical advice. Takes about 2 minutes; change anything later in Settings.</p>`;
+  } else if (st === 2) {
+    body = `<div class="t-headline">Keep your log in sync?</div><p class="muted t-label">Sync needs an IronLog server and an invite. You can join later in Settings.</p>
+      ${[["join", "Join with an invite", "Phone and PC share one log"], ["signin", "Sign in", "You already have an account"]].map(([k, t, d]) =>
+        `<button class="choice" style="display:flex;align-items:center;gap:var(--s)" data-a="info" data-v="${k}"><span class="grow"><span class="t-title">${t}</span><span class="muted t-label">${d}</span></span><span class="chev" aria-hidden="true"></span></button>`).join("")}
+      ${pick("onbSet", "acct:local", true, "Not now", "Keep everything on this phone")}`;
+    skip = true;
+  } else if (st === 3) {
+    body = `<div class="t-headline">What's your main goal?</div><p class="muted t-label">It sets your weekly plan. You can change it any time.</p>
+      ${GOALS.map(([g, d]) => pick("onbSet", `goal:${g}`, o.goal === g, esc(g), esc(d))).join("")}`;
+    ok = !!o.goal;
+  } else if (st === 4) {
+    body = `<div class="t-headline">Units and training days</div>
+      <div class="over mt2">Weights in</div><div class="seg big mt" style="width:200px">${["lb", "kg"].map(u => `<button class="${o.units === u ? "on" : ""}" aria-pressed="${o.units === u}" data-a="onbSet" data-v="units:${u}">${u}</button>`).join("")}</div>
+      <div class="over mt2">Training days</div><div class="chips mt">${WEEKDAYS.map(d => chip("onbDay", d, o.days.includes(d))).join("")}</div>
+      <p class="muted t-label mt"><b>${o.days.length} a week.</b> ${o.goal === "Badminton singles" ? "Your goal suggests 3 strength days; the 2 cardio walks fit around them." : "3 a week suggested; 2–5 works."}</p>`;
+    ok = o.days.length > 0;
+  } else if (st === 5) {
+    const all = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
+    body = `<div class="t-headline">Where do you train?</div>
+      <div class="grid3 mt">${[["home", "Home"], ["gym", "Gym"], ["both", "Both"]].map(([k, t]) => `<button class="choice ${o.place === k ? "sel" : ""}" aria-pressed="${o.place === k}" style="margin:0;text-align:center" data-a="onbSet" data-v="place:${k}"><span class="t-title">${t}</span></button>`).join("")}</div>
+      ${o.place !== "gym" ? `<div class="over mt2">Your home kit</div><p class="muted t-label">Pre-filled with a common home kit. Tap to change.</p>
+        <div class="t-label mt"><b>Dumbbells (${o.units === "lb" ? "lb" : "kg ≈"})</b></div>
+        <div class="chips mt">${all.map(w => chip("onbDb", w, o.kit.dumbbells.includes(w), fmtWu(w, o.units).split(" ")[0], "n")).join("")}</div>
+        <div class="t-label mt"><b>Other</b></div><div class="chips mt">${HOME_KIT.map(i => chip("onbKit", i, o.kit.other.includes(i))).join("")}</div>` : ""}
+      ${o.place !== "home" ? `<div class="card info t-label">Gym: barbell, cables, machines and dumbbells to ${fmtWu(50, o.units)} are assumed. Edit it later in Settings → Places.</div>` : ""}`;
+  } else if (st === 6) {
+    body = `<div class="t-headline">Any joint that needs care?</div><p class="muted t-label">Plans stay inside it. You say how it feels; IronLog never diagnoses.</p>
+      <div class="grid2 mt">${[["no", "No"], ["yes", "Yes"]].map(([k, t]) => `<button class="choice ${o.care === k ? "sel" : ""}" aria-pressed="${o.care === k}" style="margin:0" data-a="onbSet" data-v="care:${k}"><span class="t-title">${t}</span></button>`).join("")}</div>
+      ${o.care === "yes" ? `<div class="over mt2">Which joint?</div><div class="chips mt">${JOINTS.map(j => chip("onbJoint", j, o.joints.some(x => x.joint === j))).join("")}</div>
+        ${o.joints.map((l, i) => `<div class="card"><div class="t-title">${esc(l.joint)}</div>
+          <div class="seg big mt">${["Left", "Right", "Both"].map(sd => `<button class="${l.side === sd ? "on" : ""}" aria-pressed="${l.side === sd}" data-a="onbJSide" data-v="${i}:${sd}">${sd}</button>`).join("")}</div>
+          <div class="t-label mt"><b>What feels OK now?</b></div>
+          ${[1, 2, 3, 4].map(sg => pick("onbJStage", `${i}:${sg}`, l.stage === sg, `Stage ${sg}`, esc(feelText(l.joint, sg)))).join("")}
+          <p class="t-caption muted mt">${esc(stageUse(l.joint, l.stage))}</p></div>`).join("")}` : ""}
+      <div class="card info"><b>Health check first (PAR-Q+)</b><br><span class="t-label">7 yes/no questions. Any yes? Check with a doctor first. You can still continue.</span><br>
+        <button class="btn text" style="padding:0" data-a="info" data-v="parq">Open the PAR-Q+ ›</button></div>`;
+    ok = o.care === "no" || o.joints.length > 0; skip = true;
+  } else if (st === 7) {
+    body = `<div class="t-headline">A sport to protect?</div><p class="muted t-label">Your sport days come first.</p>
+      <div class="chips mt">${SPORTS.map(sp => chip("onbSport", sp, o.sport === sp)).join("")}</div>
+      ${o.sport !== "None" ? `<div class="over mt2">Usual ${esc(o.sport.toLowerCase())} days</div><div class="chips mt">${WEEKDAYS.map(d => chip("onbSportDay", d, o.sportDays.includes(d))).join("")}</div>
+        ${o.sportDays.length ? "" : `<p class="muted t-label mt">Pick at least one day.</p>`}
+        <div class="card info t-label">No hard leg session the day before. <b>Train now → Before my sport</b> gives a moving warm-up; static stretches wait until after play.</div>` : ""}`;
+    ok = o.sport === "None" || o.sportDays.length > 0; skip = true;
+  } else if (st === 8) {
+    const s = STARTS.find(x => x[0] === o.start);
+    body = `<div class="t-headline">When did you last train regularly?</div>
+      ${STARTS.map(([k, t, d]) => pick("onbSet", `start:${k}`, o.start === k, t, d)).join("")}
+      ${s && s[0] !== "month" ? `<div class="card info t-label"><b>Lighter start.</b> Week 1 uses about 60 % of your normal sets, then +10 % a week until full. Your body catches up safely.</div>` : ""}`;
+    ok = !!o.start;
+  } else if (st === 9) {
+    body = `<div class="t-headline">Play it like a game?</div><p class="muted t-label">Same plan and log either way. You can switch any time in Settings.</p>
+      <div class="grid2 mt">
+        <button class="choice ${o.game === "on" ? "sel" : ""}" aria-pressed="${o.game === "on"}" style="margin:0" data-a="onbSet" data-v="game:on"><span class="t-title">Game on</span><span class="muted t-label">Levels, body map, weekly quests</span>
+          <div class="preview"><div class="row between"><b>Legs</b><span>Lvl 1</span></div><div class="bar xp mt" style="height:8px"><i style="width:40%"></i></div><div class="mt">Quest 1 of 3 ✓</div></div></button>
+        <button class="choice ${o.game === "off" ? "sel" : ""}" aria-pressed="${o.game === "off"}" style="margin:0" data-a="onbSet" data-v="game:off"><span class="t-title">Game off</span><span class="muted t-label">Plain progress and charts</span>
+          <div class="preview"><div class="row between"><b>This week</b><span>1 of 3</span></div><div class="bar mt" style="height:8px"><i style="width:33%"></i></div><div class="mt">Sets per muscle</div></div></button>
+      </div>`;
+    ok = !!o.game;
+  } else {
+    const row = (step, label, value) => `<button class="listrow chev" data-a="onbEdit" data-v="${step}"><span class="grow"><span class="t-label muted">${label}</span><br><b>${esc(value)}</b></span></button>`;
+    const lims = o.care === "yes" ? o.joints.map(l => `${l.joint}${l.side !== "Both" ? ` (${l.side.toLowerCase()})` : ""} · stage ${l.stage}`).join(", ") : "None";
+    const near = o.sport === "None" ? [] : dayBefore(o.days, o.sportDays);
+    body = `<div class="t-headline">Your first plan is ready</div><p class="muted t-label">Tap a line to change it.</p>
+      <div class="card">${row(3, "Goal", o.goal)}${row(4, "Days and units", `${o.days.join(" ")} · ${o.units}`)}
+        ${row(5, "Places", o.place === "gym" ? "Gym" : `${o.place === "both" ? "Home and gym" : "Home"} · ${kitTxt(o.kit, o.units)}`)}
+        ${row(6, "Joints that need care", lims)}${row(7, "Sport", o.sport === "None" ? "None" : `${o.sport} · ${o.sportDays.join(", ")}`)}
+        ${row(8, "Last trained regularly", STARTS.find(x => x[0] === o.start)[1])}${row(9, "Game", o.game === "on" ? "On" : "Off")}</div>
+      ${near.length ? `<div class="card info t-label"><b>${near.join(", ")}</b> ${near.length > 1 ? "are days" : "is the day"} before ${esc(o.sport.toLowerCase())}: legs stay light then.</div>` : ""}
+      <div class="card info t-label">Each morning a ${routineMin("morning")}-minute stretch waits on Today. Static holds only — never right before your sport.</div>
+      <p class="t-caption muted mt">ⓘ General guidance, not medical advice. Stop on sharp pain.</p>`;
+  }
+  const back = st > 1 || o.replay;
+  const bottom = st === 1 ? `<button class="primary" data-a="onbNext">GET STARTED</button><button class="btn text" data-a="info" data-v="signin">I have an account</button>`
+    : st === N ? `<button class="primary" data-a="onbDone" data-v="train">▶  TRAIN NOW</button><button class="btn text" data-a="onbDone" data-v="look">Look around first</button>`
+    : `<button class="primary" data-a="onbNext" ${ok ? "" : "disabled"}>${o.edit ? "DONE" : "NEXT"}</button>${skip && !o.edit ? `<button class="btn text" data-a="onbSkip">Skip</button>` : ""}`;
+  return `<div class="top">${back ? `<button class="btn icon" data-a="onbBack" aria-label="${st === 1 ? "Close" : "Back"}">‹</button>` : ""}<h1>${st === 1 ? "Welcome" : "Set up"}</h1><span class="t-label muted">Step ${st}/${N}</span></div>
+    <div style="padding:0 var(--l)"><div class="stepdots onb" aria-hidden="true">${Array.from({ length: N }, (_, i) => `<i class="${i < st ? "on" : ""}"></i>`).join("")}</div></div>
+    <div class="scroll mt" data-scroll="onb${st}">${body}</div>
+    <div class="bottom">${bottom}</div>`;
 }
 
 function viewPlan() {
@@ -1194,7 +1334,7 @@ function viewSettings() {
   const nav = (label, value, a, v) => `<button class="listrow chev" data-a="${a}" data-v="${v || ""}"><span class="grow">${label}</span><span class="t-label muted">${value}</span></button>`;
   return `<div class="top"><button class="btn icon" data-a="closeOverlay" aria-label="Back">‹</button><h1>Settings</h1></div>
     <div class="scroll" data-scroll="settings">
-      <div class="card"><div class="over">Profile</div>${nav("Goal program", "Badminton singles", "info", "program")}${nav("Training days", "3 a week", "info", "days")}${nav("Body limitations", esc(limitsSummary()), "openLimits")}${nav("Sport", `${esc(S.sport.name)} · ${S.sport.day}`, "why", "sport")}</div>
+      <div class="card"><div class="over">Profile</div>${nav("Goal program", esc(S.goal), "info", "program")}${nav("Training days", `${S.days.length} a week`, "info", "days")}${nav("Body limitations", esc(limitsSummary()), "openLimits")}${nav("Sport", esc(sportTxt()), "why", "sport")}</div>
       <div class="card"><div class="over">Places &amp; equipment</div>${nav("Home", "DB 5–25 lb, bands…", "openEquip", "home")}${nav("Gym", "full gym", "openEquip", "gym")}${nav("Limited", "cramming checklist", "openEquip", "limited")}</div>
       <div class="card"><div class="over">Training</div>
         <div class="listrow" style="cursor:default"><span class="grow">Units</span>${seg("units", ["kg", "lb"])}</div>
@@ -1203,6 +1343,7 @@ function viewSettings() {
       <div class="card"><div class="over">Look</div><div class="listrow" style="cursor:default"><span class="grow">Theme</span>${seg("theme", ["System", "Light", "Dark"]).replace('width:180px', 'width:220px')}</div>${sw("reduceMotion", "Reduce motion")}</div>
       <div class="card"><div class="over">Privacy &amp; data</div>${nav("Account &amp; sync", "● synced", "info", "account")}${nav("Photo lock &amp; key backup", S.recoverySaved ? "code saved" : "not set up", "info", "keys")}${nav("Backups &amp; CSV export", "", "info", "backups")}</div>
       <div class="card"><div class="over">About</div>${nav("Not medical advice · credits", "", "info", "about")}</div>
+      <div class="card"><div class="over">Prototype only</div>${nav("Replay first run", "ON-1…10", "onbStart", "replay")}</div>
     </div>`;
 }
 
@@ -1352,6 +1493,9 @@ function viewSheet() {
       account: ["Account & sync", "Synced with your IronLog server. New lifters join with an invite created by the server admin (a command on the server)."],
       keys: ["Photo lock & key backup", S.recoverySaved ? "Recovery code saved. You can make a new one here (the old one stops working)." : "Not set up yet — you'll be asked when you take your first photo."],
       backups: ["Backups & CSV export", "Automatic backups (last 7 days) on this device. CSV export of all training records — photos are never exported."],
+      join: ["Join with an invite", "Accounts arrive with online sync in v0.5 (UI spec AC-2): the server admin gives you an invite code. This prototype keeps everything on this phone."],
+      signin: ["Sign in", "Sign-in arrives with online sync in v0.5 (UI spec AC-1). This prototype keeps everything on this phone."],
+      parq: ["PAR-Q+ health check", "A free questionnaire from the PAR-Q+ Collaboration (eparmedx.com). It asks about heart and blood pressure, chest pain, dizziness or fainting, long-term conditions, medicines and bone or joint problems. Any yes means: check with a doctor before you start. IronLog never blocks you. In the app, this opens it in your browser."],
       about: ["About", "General guidance, not medical advice. Stop on sharp pain. Exercise pictures: credits listed per image. Prototype: fake data, nothing is saved."],
     }[sh.key] || ["Info", ""];
     inner = `<div class="t-title">${esc(INFO[0])}</div><p>${esc(INFO[1])}</p><button class="primary" data-a="closeSheet">OK</button>`;
@@ -1440,7 +1584,7 @@ function render() {
   app.className = `app${dark ? " dark" : ""}${S.reduceMotion ? " rm" : ""}`;
   const scrolls = {}; app.querySelectorAll("[data-scroll]").forEach(el => scrolls[el.dataset.scroll] = el.scrollTop);
   const top = S.overlay[S.overlay.length - 1];
-  const OV = { wizard: viewWizard, plan: viewPlan, session: viewSession, review: viewReview, pain: viewPain, settings: viewSettings, equip: viewEquip, recovery: viewRecovery, capture: viewCapture, compare: viewCompare, stretch: viewStretch, limits: viewLimits, flare: viewFlare };
+  const OV = { wizard: viewWizard, plan: viewPlan, session: viewSession, review: viewReview, pain: viewPain, settings: viewSettings, equip: viewEquip, recovery: viewRecovery, capture: viewCapture, compare: viewCompare, stretch: viewStretch, limits: viewLimits, flare: viewFlare, onboard: viewOnboard };
   let html = top ? `<div class="screen ${S.fresh ? "enter" : ""}">${OV[top]()}</div>` : viewTabs();
   html += viewSheet();
   if (S.reveal) html += viewReveal();
@@ -1707,6 +1851,34 @@ const A = {
 
   // Settings
   openSettings: () => go(() => S.overlay.push("settings")),
+  /* First run (F5, UI spec ON-1 … ON-10): a draft, applied on the last step */
+  onbStart: v => go(() => { S.onb = { step: 1, replay: v !== "boot", edit: false, goal: null, units: S.units, days: ["Mon", "Wed", "Fri"],
+      place: "home", kit: { dumbbells: [5, 10, 15, 20, 25], other: ["Bands", "Mat"] }, care: "no", joints: [], sport: "None", sportDays: [], start: null, game: null };
+    S.sheet = null; S.overlay = ["onboard"]; }),
+  onbNext: () => go(() => { const o = S.onb; o.step = o.edit ? 10 : o.step + 1; o.edit = false; }),
+  onbBack: () => go(() => { const o = S.onb; if (o.edit) { o.step = 10; o.edit = false; } else if (o.step > 1) o.step--; else { S.onb = null; S.overlay = []; } }),
+  onbSkip: () => { const o = S.onb; if (o.step === 6) { o.care = "no"; o.joints = []; } if (o.step === 7) { o.sport = "None"; o.sportDays = []; } A.onbNext(); },
+  onbEdit: v => go(() => { S.onb.step = +v; S.onb.edit = true; }),
+  onbSet: v => { const i = v.indexOf(":"); S.onb[v.slice(0, i)] = v.slice(i + 1); render(); },
+  onbDay: v => { const o = S.onb; o.days = o.days.includes(v) ? o.days.filter(d => d !== v) : sortDays([...o.days, v]); render(); },
+  onbSportDay: v => { const o = S.onb; o.sportDays = o.sportDays.includes(v) ? o.sportDays.filter(d => d !== v) : sortDays([...o.sportDays, v]); render(); },
+  onbSport: v => { const o = S.onb; o.sport = v; o.sportDays = v === "None" ? [] : o.sportDays; render(); },   // no guessed day: the user picks
+  onbDb: v => { const k = S.onb.kit, w = +v; k.dumbbells = k.dumbbells.includes(w) ? k.dumbbells.filter(x => x !== w) : [...k.dumbbells, w].sort((a, b) => a - b); render(); },
+  onbKit: v => { const k = S.onb.kit; k.other = k.other.includes(v) ? k.other.filter(x => x !== v) : [...k.other, v]; render(); },
+  onbJoint: v => { const o = S.onb, i = o.joints.findIndex(l => l.joint === v); i < 0 ? o.joints.push({ joint: v, side: "Both", stage: 1 }) : o.joints.splice(i, 1); render(); },
+  onbJSide: v => { const [i, sd] = v.split(":"); S.onb.joints[+i].side = sd; render(); },
+  onbJStage: v => { const [i, sg] = v.split(":").map(Number); S.onb.joints[i].stage = sg; render(); },
+  onbDone: v => { const o = S.onb;
+    // Apply the answers. The sample history stays, so the rest of the prototype still has something to show.
+    S.goal = o.goal; S.units = o.units; S.days = [...o.days]; S.game = o.game === "on";
+    if (o.place !== "gym") S.equip.home = { dumbbells: [...o.kit.dumbbells], other: [...o.kit.other] };
+    S.last.place = o.place === "gym" ? "gym" : "home";
+    S.limitations = o.care === "yes" ? o.joints.map(l => ({ ...l })) : [];
+    S.sport = o.sport === "None" ? null : { name: o.sport, days: [...o.sportDays] };
+    S.ramp = o.start === "month" ? null : { week: 1 };
+    S.onb = null; S.overlay = []; S.tab = "today";
+    if (v === "train") return A.trainNow();
+    snack("All set. Change any answer in You → Settings"); go(() => {}); },
   openEquip: v => go(() => { S.equipPlace = v; S.overlay.push("equip"); }),
   eqDb: v => { const a = S.equip[S.equipPlace].dumbbells, w = +v, i = a.indexOf(w); i < 0 ? a.push(w) : a.splice(i, 1); a.sort((x, y) => x - y); render(); },
   eqOther: v => { const a = S.equip[S.equipPlace].other, i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); render(); },
@@ -1770,7 +1942,7 @@ setInterval(() => {
   const ring = document.querySelector('[data-t="sring"]'); if (ring) ring.setAttribute("stroke-dashoffset", C * (1 - left / total));
 }, 250);
 
-render();
+if (location.hash === "#first-run") A.onbStart("boot"); else render();
 </script>
 </body>
 </html>

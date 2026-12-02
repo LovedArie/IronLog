@@ -88,6 +88,7 @@ Same rules as TickTimer's backlog (TickTimer = the owner's earlier Qt timer app,
   - Body limitations → starting stages (F25); PAR-Q+ link.
   - "How long since you trained regularly?" → return ramp (P9).
   - Sport and its usual days (F28).
+  - Screens: [UI spec ON-1…10](ui-spec/09-onboarding-and-account.md) (prototyped).
 - **F25** **Body limitations** (ADR-026; plan-to-features F25). *(L)*
   - Joint + side + stage, for 7 joints. Ladders per joint as data files.
   - Safety filter: every exercise's joint stress ≤ what each stage allows.
