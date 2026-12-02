@@ -1,6 +1,6 @@
 # ADR-029: Cardio program from a talk-test baseline
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-02)
 - **Date:** 2026-11-23
 - **Deciders:** owner
 - **Supersedes:** —
