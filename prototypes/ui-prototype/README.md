@@ -1,5 +1,7 @@
 # UI prototype — 4-tab phone layout
 
+> The written contract for every screen is the [UI specification](../../docs/ui-spec/README.md). When this prototype and the spec disagree, the spec wins and the prototype gets fixed.
+
 **Question it answers:** does the 4-tab layout ([ADR-023](../../docs/adr/ADR-023-four-tab-navigation.md))
 house every feature without clutter, on a real phone, before any QML is written?
 

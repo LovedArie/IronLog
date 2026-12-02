@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-23
+- **See also:** the [UI specification](../ui-spec/README.md) details every screen.
 - **Deciders:** owner
 
 ## Context

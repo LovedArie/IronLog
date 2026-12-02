@@ -211,6 +211,7 @@ Details and reasoning: **[docs/adr/](docs/adr/README.md)** — one record per de
 | [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) | Symptom → cause → fix |
 | [reviews/](docs/reviews/README.md) | Doc review findings with sources, and the doc rules checklist |
 | [assets/exercises](assets/exercises/README.md) | Exercise pictures and clips, and how to make more |
+| [ui-spec/](docs/ui-spec/README.md) | **UI specification**: every screen, its layout, actions, states and rules, with screenshots |
 | [prototypes/](prototypes/README.md) | Throwaway experiments (clickable 4-tab phone UI) |
 | [question-bank.md](question-bank.md) | Self-review questions with answers |
 

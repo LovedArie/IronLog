@@ -105,7 +105,7 @@ vision: [01_Vision.md](01_Vision.md). Use cases: [02_UseCaseModel.md](02_UseCase
 
 | Goal / problem | Approach | Section |
 |---|---|---|
-| Phone + web + desktop from one codebase | **Qt Quick (QML) UI** over the existing C++ layers | ADR-012 |
+| Phone + web + desktop from one codebase | **Qt Quick (QML) UI** over the existing C++ layers; screens built to the [UI specification](ui-spec/README.md) | ADR-012, ADR-023 |
 | Safe, explainable plans | **Rule-based planner** as a pure C++ function; rules come from the owner's written training decisions | 8.5, ADR-013 |
 | Safe for any joint, not just a knee | **Body limitations as data**; the safety filter runs first and can't be overridden | 8.18, ADR-026 |
 | Plans that adapt over weeks | **One engine** for gates, goal tests and "ready for…" triggers, over derived state | 8.19, ADR-027 |
@@ -471,7 +471,7 @@ Server errors use distinct codes (`auth`, `forbidden`, `conflict`,
 | Core rules | Catch2 | planner never breaks constraints; decay stopped during every pause reason; merge is commutative for appends |
 | Services | Catch2 + Qt Core | store migration v1→v2; controller signals; sync state machine |
 | Server | Catch2 + live process | register/login/409 against a real `ironlog-server` on a temp port |
-| UI | manual QA checklist + screenshots | phone layout, web build loads |
+| UI | manual QA checklist + screenshots against the [UI spec](ui-spec/README.md) | each screen's layout, states and rules; phone layout; web build loads |
 
 ### 8.12 Time
 

@@ -1,7 +1,7 @@
 # Backlog — IronLog
 
 *The one queue. Read it at the start of every working session; it answers
-"what next?". Everything else in `docs/` is a **record**. This file is the
+"what next?". How each screen should look: [ui-spec/](ui-spec/README.md). Everything else in `docs/` is a **record**. This file is the
 opposite: an item exists in order to be **deleted**.*
 
 ---

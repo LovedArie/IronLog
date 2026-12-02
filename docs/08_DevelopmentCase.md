@@ -28,6 +28,7 @@
 | Environment | Development Case (this file) | s | r | | |
 | Environment | How-to guides (`DEVELOPING`, `RELEASING`, `TROUBLESHOOTING`) | | s | r | r |
 | Design | UI prototype (`prototypes/ui-prototype/`) | | s | | |
+| Design | UI specification (`ui-spec/`) | | s | r | r |
 | Implementation | Exercise pictures + `CREDITS.md` (`assets/exercises/`) | | s | r | |
 | Learning | Question bank (`question-bank.md`) | s | r | r | r |
 | Quality | Doc reviews + doc rules (`reviews/`) | | s | r | r |

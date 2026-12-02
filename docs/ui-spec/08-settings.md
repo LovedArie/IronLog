@@ -1,0 +1,47 @@
+# 08 Settings
+
+> **What this is**: the settings list and the equipment editor. **Read it
+> when** you build `SettingsPage.qml`. Back to the [UI spec index](README.md).
+
+---
+
+## SE-1 Settings
+
+<img src="img/settings.png" width="240" alt="Settings: profile, places and equipment, training, game, look, privacy and data, about">
+
+| | |
+|---|---|
+| **Job** | Change anything set during onboarding, plus app behaviour |
+| **Opens from** | You → ⚙ |
+| **Backlog · UC** | F5, F4, F21 · UC-14, UC-23 |
+| **Prototype** | ✅ |
+
+All rows are `SettingsRow` (label · value · chevron / switch / segmented),
+grouped in cards:
+
+| Group | Rows |
+|---|---|
+| **Profile** | Goal program · Training days · **Body limitations** (→ YU-7) · **Sport** (name · day) |
+| **Places & equipment** | Home · Gym · Limited (cramming checklist) → SE-2 |
+| **Training** | Units kg / lb · Default rest (90 s) · Keep screen on in session · Sounds · Vibration |
+| **Game** | Play it like a game (switch) · Game rules v2 — how it works |
+| **Look** | Theme System / Light / Dark · Reduce motion |
+| **Privacy & data** | Account & sync (● synced) · Photo lock & key backup · Backups & CSV export |
+| **About** | Not medical advice · credits |
+
+**Rules**: sounds and vibration are separate (G17); theme default System;
+turning the game off keeps everything (ADR-021).
+
+---
+
+## SE-2 Equipment per place
+
+<img src="img/settings-equipment.png" width="220" alt="Home equipment: dumbbell weights chips, other equipment chips, space options">
+
+**Layout**: ‹ · "Home equipment"; **Dumbbells (lb)**: chips 5–50 (filled =
+owned); **Other (tap to toggle)**: Bands, Mat, Treadmill, Bench, Pull-up
+bar, Box, Kettlebell, Barbell, Cables, Machines; **Space**: Small space ·
+Quiet only; caption "Used by Train now when you pick home. Weights are your
+real dumbbells, so suggested loads always exist."
+
+**Rules**: the planner suggests only weights that exist here (P4, P11).

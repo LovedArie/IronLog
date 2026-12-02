@@ -48,6 +48,7 @@
 | Numbered things stay in order: sections, IDs, versions. | §8 order, Q9/Q10, risks, Vision history (C7, C20, R14) |
 | A table cell holds one idea. More than ~20 words → its own section or sub-table. | Vision Coach/Game cells (R3) |
 | Colour is never the only signal: one hue light → dark, plus text. | Red/orange muscle diagrams failed the UI research check |
+| A new or changed screen updates its [UI spec](../ui-spec/README.md) page and screenshot in the same commit. | The prototype grew beyond the UI research with no written spec (2026-12-02) |
 
 ---
 

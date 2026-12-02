@@ -882,3 +882,21 @@ on your own, or to pull from when you *ask* to be quizzed.
 **M41 🟢 Why does the body map show pain as a number, not just a red dot?**
 > Never colour alone (colour-blind users, and "how bad?" matters). The pin
 > shows the 0–10 level, or "!" for a red flag, and opens the detail.
+
+**M42 🟢 The prototype and the UI spec disagree about a screen. Which one is right?**
+> The spec. It's the written contract; the prototype only shows behaviour
+> and gets fixed to match (ui-spec README, sources of truth).
+
+**M43 🟡 Why does Today show at most one notice card, and in which order?**
+> Several warnings at once get ignored. Priority: next-morning pain check >
+> pause running > pause offer > "ready for…" offer > fading warning. Safety
+> first, then things the user started, then suggestions.
+
+**M44 🟡 Why does the UI spec reference the design tokens instead of copying them?**
+> One fact, one home (DOC-RULES). The tokens live in the UI research's
+> design system v1; a copy would drift the first time a colour changes.
+
+**M45 🔴 Spot the issue: onboarding makes the PAR-Q+ mandatory and blocks the app on any "yes".**
+> The PAR-Q+ says to check with a doctor, not to stop all activity; IronLog
+> isn't a medical gate. It links the PAR-Q+, recommends a doctor on a "yes",
+> and continues with conservative stages (ADR-026, ON-6).
