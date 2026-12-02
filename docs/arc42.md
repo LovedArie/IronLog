@@ -754,7 +754,7 @@ Older, longer reasoning for ADR-001 to 009 is also in
 | [028](adr/ADR-028-daily-stretch.md) | Daily stretch — static in the morning, moving before play | Accepted | 2026-12-02 |
 | [029](adr/ADR-029-cardio-program.md) | Cardio program from a talk-test baseline | Accepted | 2026-12-02 |
 | [030](adr/ADR-030-sport-profile-and-prehab.md) | Sport profiles and prehab blocks as data | Accepted | 2026-12-02 |
-| [031](adr/ADR-031-exercise-choice-filter-then-score.md) | Exercise choice — safety filters first, then a score | Proposed | 2026-11-23 |
+| [031](adr/ADR-031-exercise-choice-filter-then-score.md) | Exercise choice — safety filters first, then a score | Accepted | 2026-12-02 |
 
 **Proposed** decisions are waiting for evidence: ADR-012 (QML) on the I4
 spike, ADR-016 (QHttpServer) on F15.

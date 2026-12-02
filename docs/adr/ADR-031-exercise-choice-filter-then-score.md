@@ -1,6 +1,6 @@
 # ADR-031: Exercise choice — safety filters first, then a score
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-02)
 - **Date:** 2026-11-23
 - **Deciders:** owner
 - **Supersedes:** —
