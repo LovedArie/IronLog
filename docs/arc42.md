@@ -751,7 +751,7 @@ Older, longer reasoning for ADR-001 to 009 is also in
 | [025](adr/ADR-025-exercise-pictures-from-chatgpt.md) | Exercise pictures generated with ChatGPT (anime character + muscle diagram) | Accepted | 2026-11-23 |
 | [026](adr/ADR-026-body-limitations.md) | Body limitations replace the knee-only stage | Accepted | 2026-12-02 |
 | [027](adr/ADR-027-gates-and-triggers.md) | One engine for gates, goal tests and triggers | Accepted | 2026-12-02 |
-| [028](adr/ADR-028-daily-stretch.md) | Daily stretch — static in the morning, moving before play | Proposed | 2026-11-23 |
+| [028](adr/ADR-028-daily-stretch.md) | Daily stretch — static in the morning, moving before play | Accepted | 2026-12-02 |
 | [029](adr/ADR-029-cardio-program.md) | Cardio program from a talk-test baseline | Proposed | 2026-11-23 |
 | [030](adr/ADR-030-sport-profile-and-prehab.md) | Sport profiles and prehab blocks as data | Proposed | 2026-11-23 |
 | [031](adr/ADR-031-exercise-choice-filter-then-score.md) | Exercise choice — safety filters first, then a score | Proposed | 2026-11-23 |

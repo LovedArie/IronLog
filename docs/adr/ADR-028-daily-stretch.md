@@ -1,6 +1,6 @@
 # ADR-028: Daily stretch — static in the morning, moving before play
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-02)
 - **Date:** 2026-11-23
 - **Deciders:** owner
 - **Supersedes:** —
