@@ -37,12 +37,14 @@ namespace MyApp {
 
 ## This project's layout
 
-Folders mirror the three layers, and includes always name the folder:
+Folders mirror the layers (`ui (QML) → vm → services → core`), and includes
+always name the folder:
 
 ```cpp
-#include "core/Workout.h"              // pure C++ — never includes Qt
-#include "services/TrainingController.h" // Qt Core only
-#include "ui/MainWindow.h"             // Qt Widgets
+#include "core/Planner.h"          // pure C++17: never includes Qt, never reads the clock
+#include "services/Controller.h"   // Qt Core/Gui: files, JSON, the one write path, undo
+#include "vm/App.h"                // QML singletons: turn the log into plain data for screens
 ```
 
+The screens themselves are QML files in `ui-qml/` (no headers).
 `catch.hpp` (Catch2 v2) also lives here so tests can `#include "catch.hpp"`.

@@ -310,3 +310,105 @@ is only as good as the DLLs it finds at launch.
 - When a fix "works", keep the evidence: the diagnostic step stays in
   `ci.yml` so the next DLL surprise is visible in the log.
 
+
+---
+
+### QML: text is black on a dark button — a theme colour named `onPrimary` reads as `undefined`
+
+**SYMPTOM**
+A colour token in `Theme.qml` such as `property color onPrimary` has no
+effect. Text that uses it stays black. No error is printed.
+
+**CAUSE**
+In QML, any name that starts with `on` + a capital letter is a **signal
+handler** (`onClicked`, `onPrimaryChanged`…). `onPrimary: "#fff"` is read
+as "run this when the signal `primary` fires", not as a property.
+
+**FIX**
+Renamed the text tokens: `ink`, `inkMuted`, `inkOnPrimary`, `inkOnInverse`.
+
+**PREVENT**
+Never start a QML property name with `on`. The design tokens in the UI spec
+say "on-primary"; in code they are `inkOnPrimary`.
+
+---
+
+### QML: `Screen is not a type` / a component named like a Qt Quick type behaves oddly
+
+**SYMPTOM**
+A file `Screen.qml` in our module: other files that use `Screen { }` fail to
+load, or pick up Qt Quick's own `Screen` (the attached type with the display
+size) instead of ours.
+
+**CAUSE**
+Our QML files share one module, and Qt Quick's names are imported next to
+them. Two types with one name: which one wins depends on import order.
+
+**FIX**
+Renamed ours to `AppScreen`.
+
+**PREVENT**
+Never name a QML file after a Qt Quick type (`Screen`, `Flow`, `Item`,
+`Text`, `Timer`, `Row`…). Base names must also be unique inside `ui-qml/`,
+because the build puts every file into one flat module (`QT_RESOURCE_ALIAS`).
+
+---
+
+### `expected unqualified-id before 'protected'` on a member called `slots` (or `signals`, `emit`)
+
+**SYMPTOM**
+A plain C++ struct with a member `slots` or a local variable `signals`
+compiles in the Qt-free core build but fails as soon as a Qt header is
+included before it.
+
+**CAUSE**
+`slots`, `signals` and `emit` are **macros** in Qt (`slots` expands to
+nothing, `signals` to `public`). The preprocessor rewrites our names.
+
+**FIX**
+Renamed them (`slotPatterns`, `fired`).
+
+**PREVENT**
+Don't use `slots`, `signals`, `emit`, `foreach` or `forever` as C++ names,
+also not in the pure core — its headers are included by Qt code.
+
+---
+
+### Headless screenshot (`QT_QPA_PLATFORM=offscreen`) shows boxes but no text
+
+**SYMPTOM**
+`IronLog --screenshot x.png` under the offscreen platform on Windows: the
+layout is right, every label is empty. stderr says
+`QFontDatabase: Cannot find font directory …/lib/fonts`.
+
+**CAUSE**
+The offscreen platform plugin does not use the Windows font system. It looks
+for font files in Qt's own `lib/fonts` folder, which is empty.
+
+**FIX**
+Point it at the system fonts: `QT_QPA_FONTDIR=C:/Windows/Fonts`. (Linux uses
+fontconfig and needs nothing.)
+
+**PREVENT**
+The full command is in README → Developer options. Add
+`QT_FORCE_STDERR_LOGGING=1` too: a Windows GUI program prints QML warnings
+to the debugger, not the terminal, unless told otherwise.
+
+---
+
+### `QGuiApplication::beep` — `is not a member of 'QGuiApplication'`
+
+**SYMPTOM**
+Compile error in a QML app that never links Qt Widgets.
+
+**CAUSE**
+`beep()` belongs to `QApplication` (Widgets). A Qt Quick app uses
+`QGuiApplication`, which has no sound at all.
+
+**FIX**
+`MessageBeep(MB_OK)` on Windows inside `App::beep()`; phones will play a
+bundled sound through Qt Multimedia.
+
+**PREVENT**
+Before calling a `QApplication` function from the QML app, check the class
+it is declared in.

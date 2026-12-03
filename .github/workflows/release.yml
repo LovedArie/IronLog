@@ -96,7 +96,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist/IronLog | Out-Null
           Copy-Item build/IronLog.exe dist/IronLog/
-          windeployqt --compiler-runtime --no-translations dist/IronLog/IronLog.exe
+          # --qmldir: windeployqt reads our QML to find the Qt Quick modules to ship.
+          windeployqt --compiler-runtime --no-translations --qmldir ui-qml dist/IronLog/IronLog.exe
+          # Exercise pictures and clips travel beside the exe (App looks in <exe>/assets first).
+          Copy-Item -Recurse assets dist/IronLog/assets
           Copy-Item README.md dist/IronLog/
           Compress-Archive -Path dist/IronLog -DestinationPath "IronLog-$env:TAG-windows.zip"
 
@@ -110,10 +113,11 @@ jobs:
         timeout-minutes: 5
         run: |
           $env:PATH = "C:\Windows\system32;C:\Windows"
+          $env:QT_QUICK_BACKEND = "software"   # the runner has no GPU
           $shot = Join-Path $env:RUNNER_TEMP "smoke.png"
           $data = Join-Path $env:RUNNER_TEMP "smoke.json"
           $p = Start-Process -FilePath "dist/IronLog/IronLog.exe" `
-                 -ArgumentList "--data", $data, "--demo", "--screenshot", $shot `
+                 -ArgumentList "--data", $data, "--demo", "--date", "2026-11-23", "--screenshot", $shot `
                  -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "IronLog.exe exited with $($p.ExitCode)" }
           if (-not (Test-Path $shot) -or (Get-Item $shot).Length -eq 0) { throw "no screenshot" }
