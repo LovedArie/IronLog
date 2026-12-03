@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "joint": "Ankle",
+  "stages": [
+    {
+      "stage": 1,
+      "text": "Low ankle stress: step-ups, balance holds, easy walking.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 2,
+      "text": "+ medium: lunges, faster walking, side shuffles.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 3,
+      "text": "+ high: split squats, quick direction changes.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 4,
+      "text": "Everything, incl. jumps and running (after a readiness gate).",
+      "unlocks": ""
+    }
+  ]
+}

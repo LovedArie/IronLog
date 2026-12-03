@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "joint": "Shoulder",
+  "stages": [
+    {
+      "stage": 1,
+      "text": "Low shoulder stress: rows, band work, planks. No pressing overhead.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 2,
+      "text": "+ medium: push-ups and bench press, in a range that feels fine.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 3,
+      "text": "+ high: overhead pressing, overhead triceps work.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 4,
+      "text": "Everything, incl. fast overhead moves.",
+      "unlocks": ""
+    }
+  ]
+}
