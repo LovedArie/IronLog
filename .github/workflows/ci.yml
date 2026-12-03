@@ -100,6 +100,14 @@ jobs:
         with:
           name: spec-shots-account
           path: ${{ runner.temp }}/spec-shots/*.png
+      # Only on the "Run workflow" button: the same PNGs as text in the log,
+      # for a session that can read logs but not download artifacts.
+      - name: Print the account screenshots as base64 (Run workflow only)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          for f in "$RUNNER_TEMP"/spec-shots/*.png; do
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w 0 "$f"; echo; echo "SHOT-END"
+          done
 
   windows:
     name: Full build (Windows, Qt 6.8 MinGW)
@@ -191,8 +199,23 @@ jobs:
           "$QT_ROOT_DIR/bin/qt-cmake" -S . -B build-android -DCMAKE_BUILD_TYPE=Release \
             -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
             -DQT_ANDROID_ABIS=arm64-v8a -DIRONLOG_ANDROID_OPENSSL="$RUNNER_TEMP/android_openssl"
+      # Gradle downloads its own tools from Maven Central on every run, and
+      # Maven Central answers 429 (Too Many Requests) to busy CI runners now
+      # and then (2026-12-03). A cache makes that rare; one retry covers it.
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-qt683-${{ runner.os }}-v1
       - name: Build the APK
-        run: cmake --build build-android --parallel 4 --target apk
+        run: |
+          cmake --build build-android --parallel 4 --target apk || {
+            echo "::warning::APK build failed; retrying once in 60 s (Maven Central rate limit?)"
+            sleep 60
+            cmake --build build-android --parallel 4 --target apk
+          }
       - name: Check what was packed (permissions, OpenSSL, version)
         run: |
           APK="$(find build-android -name '*.apk' | head -1)"
