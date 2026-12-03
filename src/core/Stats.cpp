@@ -1,5 +1,3 @@
-// Stats.cpp
-
 #include "core/Stats.h"
 
 #include <algorithm>
@@ -8,99 +6,173 @@ namespace ironlog::stats {
 
 namespace {
 
-// The day's best e1RM for one exercise, or nullopt if not done that day.
-std::optional<double> dayBest(const Workout& w, std::string_view exercise) {
-    std::optional<double> best;
-    for (const SetEntry& s : w.sets()) {
-        if (!sameExerciseName(s.exercise(), exercise)) continue;
-        const double e = s.estimatedOneRepMax();
-        if (!best || e > *best) best = e;
+bool counts(const StrengthSet& s) { return !s.deleted && s.type != "warmup"; }
+
+double valueOf(const StrengthSet& s) {
+    return s.timed() ? static_cast<double>(s.seconds) : epleyOneRepMax(s.weightKg(), s.reps);
+}
+
+// Bodyweight rep sets have e1RM 0 for every rep count; rank those by reps.
+double rankOf(const StrengthSet& s) {
+    if (s.timed()) return s.seconds;
+    return s.weight > 0 ? epleyOneRepMax(s.weightKg(), s.reps) : s.reps;
+}
+
+std::vector<ProgressPoint> history(const Log& log, const std::string& exerciseId, bool timed) {
+    std::vector<ProgressPoint> out;
+    for (const StrengthSet& s : setsOf(log, exerciseId)) {
+        if (!counts(s) || s.timed() != timed) continue;
+        const double v = timed ? valueOf(s) : rankOf(s);
+        if (!out.empty() && out.back().date == s.date) out.back().value = std::max(out.back().value, v);
+        else out.push_back({s.date, v});
     }
-    return best;
+    return out;
 }
 
 } // namespace
 
-std::vector<ProgressPoint> e1rmHistory(const TrainingLog& log, std::string_view exercise) {
-    std::vector<ProgressPoint> points;
-    // workouts() is already date-sorted (TrainingLog's invariant), so the
-    // result is chronological for free.
-    for (const Workout& w : log.workouts())
-        if (auto best = dayBest(w, exercise)) points.push_back({w.date(), *best});
-    return points;
+double epleyOneRepMax(double weight, int reps) {
+    if (reps <= 1) return weight;
+    return weight * (1.0 + reps / 30.0);
 }
 
-std::optional<double> bestE1rmBefore(const TrainingLog& log, std::string_view exercise, Date date) {
-    std::optional<double> best;
-    for (const Workout& w : log.workouts()) {
-        if (w.date() >= date) break; // sorted: everything after is later too
-        if (auto b = dayBest(w, exercise); b && (!best || *b > *best)) best = b;
+std::vector<StrengthSet> setsOf(const Log& log, const std::string& exerciseId) {
+    std::vector<StrengthSet> out;
+    for (const StrengthSet& s : log.sets)
+        if (!s.deleted && s.exerciseId == exerciseId) out.push_back(s);
+    std::stable_sort(out.begin(), out.end(), earlier<StrengthSet>);
+    return out;
+}
+
+std::vector<StrengthSet> lastSets(const Log& log, const std::string& exerciseId, std::optional<Date> before) {
+    std::vector<StrengthSet> all = setsOf(log, exerciseId);
+    if (before)
+        all.erase(std::remove_if(all.begin(), all.end(),
+                                 [&](const StrengthSet& s) { return s.date >= *before; }),
+                  all.end());
+    if (all.empty()) return {};
+    const Date last = all.back().date;
+    std::vector<StrengthSet> out;
+    for (const StrengthSet& s : all)
+        if (s.date == last && s.type != "warmup") out.push_back(s);
+    return out;
+}
+
+std::vector<ProgressPoint> e1rmHistory(const Log& log, const std::string& exerciseId) {
+    return history(log, exerciseId, false);
+}
+
+std::vector<ProgressPoint> holdHistory(const Log& log, const std::string& exerciseId) {
+    return history(log, exerciseId, true);
+}
+
+std::vector<Id> personalRecords(const Log& log) {
+    std::vector<const StrengthSet*> all;
+    for (const StrengthSet& s : log.sets)
+        if (counts(s)) all.push_back(&s);
+    std::stable_sort(all.begin(), all.end(),
+                     [](const StrengthSet* a, const StrengthSet* b) { return earlier(*a, *b); });
+
+    struct Best {
+        double before = -1.0;   // best of all EARLIER days
+        double today = -1.0;    // best so far on the current day
+        Date day;
+        Id prToday;
+        bool any = false;
+    };
+    std::map<std::string, Best> best;
+    std::vector<Id> out;
+    auto closeDay = [&](Best& b) {
+        if (!b.prToday.empty()) out.push_back(b.prToday);
+        b.before = std::max(b.before, b.today);
+        b.prToday.clear();
+        b.today = -1.0;
+    };
+    for (const StrengthSet* s : all) {
+        Best& b = best[s->exerciseId + (s->timed() ? "#t" : "")];
+        if (b.any && s->date != b.day) closeDay(b);
+        b.day = s->date;
+        const double v = rankOf(*s);
+        // Strictly above every earlier day AND above today's sets so far:
+        // the badge lands on the day's top set, first one if tied.
+        if (b.before >= 0.0 && v > b.before && v > b.today) b.prToday = s->id;
+        b.today = std::max(b.today, v);
+        b.any = true;
     }
-    return best;
+    for (auto& kv : best) closeDay(kv.second);
+    return out;
 }
 
-std::optional<double> allTimeBestE1rm(const TrainingLog& log, std::string_view exercise) {
-    std::optional<double> best;
-    for (const Workout& w : log.workouts())
-        if (auto b = dayBest(w, exercise); b && (!best || *b > *best)) best = b;
-    return best;
-}
-
-std::optional<SetEntry> lastSet(const TrainingLog& log, std::string_view exercise) {
-    // Walk BACKWARDS (newest day first, last set first) and stop at the
-    // first match: crbegin/crend are reverse iterators.
-    const auto& days = log.workouts();
-    for (auto w = days.crbegin(); w != days.crend(); ++w)
-        for (auto s = w->sets().crbegin(); s != w->sets().crend(); ++s)
-            if (sameExerciseName(s->exercise(), exercise)) return *s;
-    return std::nullopt;
-}
-
-std::vector<std::size_t> personalRecordIndices(const TrainingLog& log, const Workout& w) {
-    std::vector<std::size_t> prs;
-    const auto& sets = w.sets();
-    for (std::size_t i = 0; i < sets.size(); ++i) {
-        const SetEntry& s = sets[i];
-
-        // Only judge each exercise once: at its first appearance today.
-        bool seenEarlierToday = false;
-        for (std::size_t j = 0; j < i; ++j)
-            if (sameExerciseName(sets[j].exercise(), s.exercise())) { seenEarlierToday = true; break; }
-        if (seenEarlierToday) continue;
-
-        const auto previous = bestE1rmBefore(log, s.exercise(), w.date());
-        if (!previous) continue; // first-ever session: nothing to beat
-
-        // Find the FIRST set today with the day's top e1RM for this exercise.
-        std::size_t topIndex = i;
-        double top = s.estimatedOneRepMax();
-        for (std::size_t j = i + 1; j < sets.size(); ++j) {
-            if (!sameExerciseName(sets[j].exercise(), s.exercise())) continue;
-            if (sets[j].estimatedOneRepMax() > top) { top = sets[j].estimatedOneRepMax(); topIndex = j; }
-        }
-        if (top > *previous) prs.push_back(topIndex);
+bool wouldBePr(const Log& log, const StrengthSet& c) {
+    double before = -1.0;
+    for (const StrengthSet& s : log.sets) {
+        if (!counts(s) || s.exerciseId != c.exerciseId || s.timed() != c.timed()) continue;
+        if (s.id == c.id) continue;
+        if (s.date > c.date) continue;
+        before = std::max(before, rankOf(s));
     }
-    std::sort(prs.begin(), prs.end());
-    return prs;
+    return before >= 0.0 && rankOf(c) > before;
 }
 
-VolumeStatus classify(int sets, VolumeTarget target) {
+std::map<std::string, double> weeklyMuscleSets(const Log& log, const Catalog& catalog, Date anyDay) {
+    const Date monday = anyDay.mondayOfWeek();
+    const Date sunday = monday.addDays(6);
+    std::map<std::string, double> out;
+    for (const StrengthSet& s : log.sets) {
+        if (!counts(s) || s.date < monday || s.date > sunday) continue;
+        const Exercise* e = catalog.exercise(s.exerciseId);
+        if (!e) continue;
+        for (const std::string& m : e->mainMuscles) out[m] += 1.0;
+        for (const std::string& m : e->helperMuscles) out[m] += 0.5;
+    }
+    return out;
+}
+
+std::array<double, kSkillCount> weeklySkillSets(const Log& log, const Catalog& catalog, Date anyDay) {
+    const Date monday = anyDay.mondayOfWeek();
+    const Date sunday = monday.addDays(6);
+    std::array<double, kSkillCount> out{};
+    for (const StrengthSet& s : log.sets) {
+        if (!counts(s) || s.date < monday || s.date > sunday) continue;
+        const Exercise* e = catalog.exercise(s.exerciseId);
+        if (!e) continue;
+        std::array<double, kSkillCount> share{};
+        for (const std::string& m : e->helperMuscles)
+            share[static_cast<std::size_t>(skillOfMuscle(m))] = 0.5;
+        for (const std::string& m : e->mainMuscles)
+            share[static_cast<std::size_t>(skillOfMuscle(m))] = 1.0;
+        if (e->mainMuscles.empty() && e->helperMuscles.empty())
+            share[static_cast<std::size_t>(e->skill)] = 1.0;
+        for (std::size_t i = 0; i < kSkillCount; ++i) out[i] += share[i];
+    }
+    return out;
+}
+
+VolumeStatus classify(double sets, VolumeTarget target) {
     if (sets < target.low) return VolumeStatus::Below;
     if (sets > target.high) return VolumeStatus::Above;
     return VolumeStatus::InRange;
 }
 
-MuscleCounts weeklySets(const TrainingLog& log, const ExerciseLibrary& library, Date anyDay) {
-    MuscleCounts counts{}; // {} zero-initialises every element
-    const Date monday = anyDay.mondayOfWeek();
-    const Date nextMonday = monday.addDays(7);
-    for (const Workout& w : log.workouts()) {
-        if (w.date() < monday) continue;
-        if (w.date() >= nextMonday) break; // sorted -> done
-        for (const SetEntry& s : w.sets())
-            if (const Exercise* e = library.find(s.exercise())) ++counts[indexOf(e->primary)];
+std::map<long, int> activeDays(const Log& log) {
+    std::map<long, int> mask;
+    for (const StrengthSet& s : log.sets) if (!s.deleted) mask[s.date.toDayNumber()] |= 1;
+    for (const CardioEntry& c : log.cardio) if (!c.deleted) mask[c.date.toDayNumber()] |= 2;
+    for (const MobilityEntry& m : log.mobility) if (!m.deleted) mask[m.date.toDayNumber()] |= 4;
+    for (auto& kv : mask) {
+        int n = 0;
+        for (int bit = 1; bit <= 4; bit <<= 1) if (kv.second & bit) ++n;
+        kv.second = n;
     }
-    return counts;
+    return mask;
+}
+
+std::vector<Session> sessionsOn(const Log& log, Date day) {
+    std::vector<Session> out;
+    for (const Session& s : log.sessions)
+        if (!s.deleted && s.date == day) out.push_back(s);
+    std::stable_sort(out.begin(), out.end(), earlier<Session>);
+    return out;
 }
 
 } // namespace ironlog::stats

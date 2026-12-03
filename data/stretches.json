@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "stretches": [
+    {"id": "neck", "name": "Neck side tilt", "area": "Neck", "how": "Ear toward the shoulder. Keep both shoulders down.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-neck"},
+    {"id": "crossbody", "name": "Cross-body shoulder", "area": "Shoulders", "how": "Arm straight across your chest. Hug it in at the elbow.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-crossbody"},
+    {"id": "towel", "name": "Towel stretch", "area": "Shoulders", "how": "Top hand pulls up, bottom hand pulls down. Walk the hands closer each week.", "sides": ["Right hand on top", "Left hand on top"], "reps": "", "tight": true, "kneeling": false, "picture": "stretch-towel"},
+    {"id": "doorway", "name": "Doorway chest", "area": "Chest", "how": "Forearm on the door frame at shoulder height. Turn your chest away.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-doorway"},
+    {"id": "catcow", "name": "Cat-cow", "area": "Spine", "how": "Hands and knees. Breathe in: belly down. Breathe out: round up.", "sides": [], "reps": "8–10 slow rounds", "tight": false, "kneeling": true, "picture": "catcow"},
+    {"id": "child", "name": "Child's pose", "area": "Lower back", "how": "Hips back to the heels, arms long. Knee unhappy? A pillow under the hips.", "sides": ["Hold"], "reps": "", "tight": false, "kneeling": true, "picture": "stretch-child"},
+    {"id": "hipflex", "name": "Kneeling hip flexor", "area": "Hip flexors", "how": "Back knee on a pad. Squeeze that glute, hips forward, chest up.", "sides": ["Right side", "Left side"], "reps": "", "tight": true, "kneeling": true, "picture": "hipflex"},
+    {"id": "fig4", "name": "Figure-four glute", "area": "Glutes", "how": "On your back, ankle over the other knee. Pull the thigh in.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-fig4"},
+    {"id": "hamstring", "name": "Seated hamstring", "area": "Hamstrings", "how": "Long back. Hinge from the hips toward the toes — don't round to reach.", "sides": ["Right side", "Left side"], "reps": "", "tight": true, "kneeling": false, "picture": "stretch-hamstring"},
+    {"id": "quad", "name": "Standing quad", "area": "Quads", "how": "Hold on for balance. Heel to your butt, knees together. Towel if the knee strains.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-quad"},
+    {"id": "calf", "name": "Calf on the slant board", "area": "Calves", "how": "Heels low, hold on. Legs straight first, then knees slightly bent.", "sides": ["Legs straight", "Knees bent"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-calf"},
+    {"id": "armcircle", "name": "Arm circles", "area": "Shoulders", "how": "Arms out to the sides. Small circles, growing bigger.", "sides": [], "reps": "10 forward · 10 back", "tight": false, "kneeling": false, "picture": "stretch-armcircle"},
+    {"id": "wristflex", "name": "Wrist flexor", "area": "Forearms", "how": "Arm out, palm up. Gently pull the fingers down and back.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-wristflex"},
+    {"id": "wristext", "name": "Wrist extensor", "area": "Forearms", "how": "Arm out, palm down. Gently pull the back of the hand toward you.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-wristext"},
+    {"id": "overhead", "name": "Overhead triceps + lat", "area": "Triceps & lats", "how": "Hand behind your head. Pull the elbow back, lean away a little.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-overhead"},
+    {"id": "sleeper", "name": "Sleeper stretch", "area": "Back of shoulder", "how": "On your side, elbow at 90°. Press the forearm down gently. Mild only.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": ""},
+    {"id": "butterfly", "name": "Butterfly", "area": "Inner thighs", "how": "Soles together, knees out. Let the knees drop.", "sides": ["Hold"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-butterfly"},
+    {"id": "sidelunge", "name": "Side lunge stretch", "area": "Inner thighs", "how": "Feet wide. Shift to one side; bent knee over the toes.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-sidelunge"},
+    {"id": "openbook", "name": "Open book", "area": "Spine rotation", "how": "On your side, knees stacked. Sweep the top arm over, eyes follow.", "sides": [], "reps": "5 slow per side", "tight": false, "kneeling": false, "picture": "stretch-openbook"},
+    {"id": "sidebend", "name": "Standing side bend", "area": "Obliques", "how": "Reach one arm overhead and lean gently away.", "sides": ["Right side", "Left side"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-sidebend"},
+    {"id": "kneeschest", "name": "Knees to chest", "area": "Lower back", "how": "On your back, hug both knees. Rock gently side to side.", "sides": ["Hold"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-kneeschest"},
+    {"id": "childreach", "name": "Child's pose side reach", "area": "Lats", "how": "In child's pose, walk both hands to one side.", "sides": ["Hands right", "Hands left"], "reps": "", "tight": false, "kneeling": true, "picture": "stretch-childreach"},
+    {"id": "shin", "name": "Kneeling shin", "area": "Shins & ankles", "how": "Tops of the feet flat, sit back gently. Knee unhappy? Ankle circles instead.", "sides": ["Hold"], "reps": "", "tight": false, "kneeling": true, "picture": "stretch-shin"},
+    {"id": "footroll", "name": "Foot roll", "area": "Feet", "how": "Seated, roll the sole over a ball or bottle.", "sides": ["Right foot", "Left foot"], "reps": "", "tight": false, "kneeling": false, "picture": "stretch-footroll"}
+  ],
+  "routines": [
+    {"id": "morning", "title": "Morning stretch", "stretches": ["neck", "crossbody", "towel", "doorway", "catcow", "child", "hipflex", "fig4", "hamstring", "quad", "calf", "armcircle"], "defaultHold": 30},
+    {"id": "addons", "title": "Add-on stretches", "stretches": ["wristflex", "wristext", "overhead", "sleeper", "butterfly", "sidelunge", "openbook", "sidebend", "kneeschest", "childreach", "shin", "footroll"], "defaultHold": 30}
+  ]
+}

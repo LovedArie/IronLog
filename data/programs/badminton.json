@@ -1,0 +1,86 @@
+{
+  "id": "badminton",
+  "name": "Badminton singles",
+  "blurb": "Full-body strength 3× a week, zone 2 twice. Legs, core and shoulders for the court.",
+  "week": [
+    {
+      "kind": "strength",
+      "title": "Strength"
+    },
+    {
+      "kind": "cardio",
+      "title": "Zone 2 walk"
+    },
+    {
+      "kind": "strength",
+      "title": "Strength"
+    },
+    {
+      "kind": "cardio",
+      "title": "Zone 2 walk"
+    },
+    {
+      "kind": "strength",
+      "title": "Strength"
+    }
+  ],
+  "slots": {
+    "A": [
+      "squat",
+      "push",
+      "pull",
+      "core"
+    ],
+    "B": [
+      "hinge",
+      "lunge",
+      "pull",
+      "push",
+      "core"
+    ]
+  },
+  "targets": {
+    "default": [
+      8,
+      16
+    ],
+    "quads": [
+      10,
+      18
+    ],
+    "glutes": [
+      10,
+      18
+    ],
+    "abs": [
+      8,
+      16
+    ],
+    "calves": [
+      4,
+      10
+    ],
+    "biceps": [
+      4,
+      10
+    ],
+    "triceps": [
+      4,
+      10
+    ],
+    "forearms": [
+      2,
+      8
+    ]
+  },
+  "slotOrder": [
+    "A",
+    "B"
+  ],
+  "prehabPerWeek": 3,
+  "examWeek": {
+    "strength": 2,
+    "cardio": 1
+  },
+  "version": 1
+}

@@ -1,0 +1,75 @@
+{
+  "id": "lean-lower",
+  "name": "Lean & toned · lower focus",
+  "blurb": "Three full-body days with extra legs and glutes. Two walks.",
+  "week": [
+    {
+      "kind": "strength",
+      "title": "Strength"
+    },
+    {
+      "kind": "cardio",
+      "title": "Zone 2 walk"
+    },
+    {
+      "kind": "strength",
+      "title": "Strength"
+    },
+    {
+      "kind": "cardio",
+      "title": "Zone 2 walk"
+    },
+    {
+      "kind": "strength",
+      "title": "Strength"
+    }
+  ],
+  "slots": {
+    "A": [
+      "squat",
+      "hinge",
+      "push",
+      "lunge",
+      "core"
+    ],
+    "B": [
+      "hinge",
+      "lunge",
+      "pull",
+      "squat",
+      "core"
+    ]
+  },
+  "targets": {
+    "default": [
+      8,
+      16
+    ],
+    "quads": [
+      12,
+      20
+    ],
+    "glutes": [
+      12,
+      20
+    ],
+    "hamstrings": [
+      10,
+      18
+    ],
+    "calves": [
+      6,
+      12
+    ]
+  },
+  "slotOrder": [
+    "A",
+    "B"
+  ],
+  "prehabPerWeek": 3,
+  "examWeek": {
+    "strength": 2,
+    "cardio": 1
+  },
+  "version": 1
+}

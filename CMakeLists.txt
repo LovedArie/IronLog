@@ -1,19 +1,23 @@
-# IronLog — a bodybuilding training log (C++17 + Qt 6 Widgets).
+# IronLog — a phone-first training coach (C++17 + Qt 6 Quick/QML).
 #
-# Three layers, one target each (folder names match):
-#   ironlog_core      core/     — pure C++17 domain. NO Qt. Builds anywhere.
-#   ironlog_services  services/ — controller + JSON store. Qt Core only.
-#   IronLog           ui/       — Qt Widgets: window, models, chart.
-#   test_*            tests/    — Catch2 tests (catch.hpp ships in include/).
-# Arrows only point DOWN: ui -> services -> core. Never upward.
+# Layers, one target each (folder names match; arrows only point DOWN):
+#   ironlog_core      src/core/      pure C++17 domain. NO Qt. Builds anywhere.
+#   ironlog_services  src/services/  JSON store + the one controller. Qt Core/Gui.
+#   IronLog           src/vm/ + ui-qml/   view models (QML singletons) + QML screens.
+#   test_core / test_services        Catch2 tests (catch.hpp ships in include/).
+# Content (exercises, programs, ladders, rules) is JSON in data/, bundled as
+# Qt resources under ":/data" (arc42 §8.22).
+#
+# Sources are found with GLOBs on purpose: adding a .cpp, .qml or .json file
+# needs NO edit here (CONFIGURE_DEPENDS re-checks the folders on every build).
 #
 # The core builds and tests even on a machine without Qt:
 #     cmake -S . -B build -DIRONLOG_BUILD_APP=OFF
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 
 project(IronLog
-    VERSION 0.1.0
-    DESCRIPTION "Bodybuilding training log: sets, PRs, weekly volume, e1RM progress"
+    VERSION 0.6.0
+    DESCRIPTION "Phone-first training coach: plans, guided sessions, progress, an optional game"
     LANGUAGES CXX
 )
 
@@ -21,8 +25,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(IRONLOG_BUILD_APP   "Build the Qt Widgets application" ON)
-option(IRONLOG_BUILD_TESTS "Build the Catch2 unit tests"      ON)
+option(IRONLOG_BUILD_APP     "Build the Qt Quick application" ON)
+option(IRONLOG_BUILD_TESTS   "Build the Catch2 unit tests"    ON)
+option(IRONLOG_BUNDLE_ASSETS "Put the exercise pictures inside the executable (phones, releases)" OFF)
 
 # Warnings are free bug reports. Turn them on for our own targets only.
 function(ironlog_warnings target)
@@ -34,80 +39,84 @@ function(ironlog_warnings target)
 endfunction()
 
 # ---------------------------------------------------------------------------
-# 1. Domain core — pure C++. Everything the app KNOWS about training lives
-#    here, so it can be unit-tested fast and reused (e.g. a future mobile UI).
+# 1. Domain core — pure C++. Everything the app KNOWS about training.
 # ---------------------------------------------------------------------------
-add_library(ironlog_core STATIC
-    src/core/Date.cpp
-    src/core/Exercise.cpp
-    src/core/SetEntry.cpp
-    src/core/Workout.cpp
-    src/core/Stats.cpp
-    src/core/SampleData.cpp
-    include/core/Date.h
-    include/core/Exercise.h
-    include/core/SetEntry.h
-    include/core/Workout.h
-    include/core/Stats.h
-    include/core/SampleData.h
-)
-# PUBLIC: anything that links ironlog_core also gets include/ on its path.
+file(GLOB CORE_SOURCES CONFIGURE_DEPENDS src/core/*.cpp include/core/*.h)
+add_library(ironlog_core STATIC ${CORE_SOURCES})
 target_include_directories(ironlog_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 ironlog_warnings(ironlog_core)
 
 # ---------------------------------------------------------------------------
-# 2. Qt application
+# 2. Services + application
 # ---------------------------------------------------------------------------
 if(IRONLOG_BUILD_APP)
-    # Adding a Qt module is ALWAYS two edits: this COMPONENTS list AND the
+    # Adding a Qt module is ALWAYS two edits: this COMPONENTS list AND a
     # target_link_libraries line below. (TickTimer lesson — TROUBLESHOOTING.)
-    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets)
-    qt_standard_project_setup()   # turns on AUTOMOC / AUTOUIC for Qt targets
+    find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
+    find_package(Qt6 QUIET COMPONENTS Multimedia)   # optional: exercise clips
+    qt_standard_project_setup(REQUIRES 6.5)
 
-    # Services: the application layer (TrainingController) and technical
-    # services (JsonStore). Qt Core only — no widgets — so test_services
-    # can test the controller without opening a window.
-    add_library(ironlog_services STATIC
-        src/services/JsonStore.cpp
-        src/services/TrainingController.cpp
-        include/services/JsonStore.h
-        include/services/QtConvert.h
-        # Q_OBJECT headers MUST be listed, or AUTOMOC never scans them and
-        # the link fails with "undefined reference to vtable".
-        # (Password Manager lesson — see docs/TROUBLESHOOTING.md.)
-        include/services/TrainingController.h
-    )
-    target_link_libraries(ironlog_services PUBLIC ironlog_core Qt6::Core)
+    # Services: store, JSON, the controller every write goes through.
+    # No QML here, so test_services runs without a window.
+    file(GLOB SERVICES_SOURCES CONFIGURE_DEPENDS src/services/*.cpp include/services/*.h)
+    add_library(ironlog_services STATIC ${SERVICES_SOURCES})
+    target_link_libraries(ironlog_services PUBLIC ironlog_core Qt6::Core Qt6::Gui)
     ironlog_warnings(ironlog_services)
 
-    qt_add_executable(IronLog
-        src/ui/main.cpp
-        src/ui/WorkoutTableModel.cpp
-        src/ui/WeeklyVolumeModel.cpp
-        src/ui/ProgressChart.cpp
-        src/ui/AddExerciseDialog.cpp
-        src/ui/MainWindow.cpp
-        include/ui/WorkoutTableModel.h   # all Q_OBJECT -> all listed
-        include/ui/WeeklyVolumeModel.h
-        include/ui/ProgressChart.h
-        include/ui/AddExerciseDialog.h
-        include/ui/MainWindow.h
+    # Training content → ":/data/…"
+    file(GLOB_RECURSE DATA_FILES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} data/*.json)
+    # The picture index and the body-map outlines are small; always bundled.
+    set(SMALL_ASSETS assets/exercises/exercises.json assets/game/bodymap-paths.json assets/game/ironlog-bodymap-key.png)
+
+    # The app: view models (C++ QML singletons) + QML files.
+    file(GLOB VM_SOURCES CONFIGURE_DEPENDS src/vm/*.cpp include/vm/*.h)
+    file(GLOB_RECURSE QML_FILES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ui-qml/*.qml)
+    foreach(f ${QML_FILES})
+        # Flatten: every QML file lands in ONE folder of the module, so files
+        # see each other without imports. File names must be unique.
+        get_filename_component(base ${f} NAME)
+        set_source_files_properties(${f} PROPERTIES QT_RESOURCE_ALIAS ${base})
+        if(f MATCHES "^ui-qml/singletons/")
+            set_source_files_properties(${f} PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+        endif()
+    endforeach()
+
+    qt_add_executable(IronLog src/app/main.cpp)
+    qt_add_qml_module(IronLog
+        URI IronLog
+        VERSION 1.0
+        QML_FILES ${QML_FILES}
+        SOURCES ${VM_SOURCES}
     )
-    target_link_libraries(IronLog PRIVATE ironlog_services Qt6::Widgets)
-    # One source of truth for the version: project(VERSION) above.
-    target_compile_definitions(IronLog PRIVATE IRONLOG_VERSION="${PROJECT_VERSION}")
+    qt_add_resources(IronLog "content" PREFIX "/" FILES ${DATA_FILES} ${SMALL_ASSETS})
+
+    # qmltyperegistrar includes view-model headers by bare file name.
+    target_include_directories(IronLog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include/vm)
+    target_link_libraries(IronLog PRIVATE ironlog_services Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+    target_compile_definitions(IronLog PRIVATE
+        IRONLOG_VERSION="${PROJECT_VERSION}"
+        IRONLOG_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    if(Qt6Multimedia_FOUND)
+        target_link_libraries(IronLog PRIVATE Qt6::Multimedia)
+        target_compile_definitions(IronLog PRIVATE IRONLOG_HAS_MULTIMEDIA)
+    endif()
+    if(IRONLOG_BUNDLE_ASSETS)
+        file(GLOB PICTURES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
+             assets/exercises/*.jpg assets/exercises/clips/*.mp4)
+        qt_add_resources(IronLog "pictures" PREFIX "/" BIG_RESOURCES FILES ${PICTURES})
+        target_compile_definitions(IronLog PRIVATE IRONLOG_BUNDLED_ASSETS)
+    endif()
     ironlog_warnings(IronLog)
 
     # WIN32_EXECUTABLE: no extra black console window behind the app on
     # Windows. MACOSX_BUNDLE: a proper .app on macOS.
-    set_target_properties(IronLog PROPERTIES
-        WIN32_EXECUTABLE ON
-        MACOSX_BUNDLE ON
-    )
+    set_target_properties(IronLog PROPERTIES WIN32_EXECUTABLE ON MACOSX_BUNDLE ON)
 endif()
 
 # ---------------------------------------------------------------------------
 # 3. Tests — run with:  ctest --test-dir build --output-on-failure
+#    tests/core/*.cpp     → test_core      (no Qt)
+#    tests/services/*.cpp → test_services  (Qt Core/Gui, no window)
 # ---------------------------------------------------------------------------
 if(IRONLOG_BUILD_TESTS)
     enable_testing()
@@ -116,13 +125,16 @@ if(IRONLOG_BUILD_TESTS)
     add_library(catch_main OBJECT tests/test_main.cpp)
     target_include_directories(catch_main PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-    add_executable(test_core tests/test_core.cpp $<TARGET_OBJECTS:catch_main>)
+    file(GLOB TEST_CORE_SOURCES CONFIGURE_DEPENDS tests/core/*.cpp)
+    add_executable(test_core ${TEST_CORE_SOURCES} $<TARGET_OBJECTS:catch_main>)
     target_link_libraries(test_core PRIVATE ironlog_core)
     add_test(NAME core COMMAND test_core)
 
     if(IRONLOG_BUILD_APP)
-        add_executable(test_services tests/test_services.cpp $<TARGET_OBJECTS:catch_main>)
+        file(GLOB TEST_SERVICES_SOURCES CONFIGURE_DEPENDS tests/services/*.cpp)
+        add_executable(test_services ${TEST_SERVICES_SOURCES} $<TARGET_OBJECTS:catch_main>)
         target_link_libraries(test_services PRIVATE ironlog_services)
+        target_compile_definitions(test_services PRIVATE IRONLOG_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         add_test(NAME services COMMAND test_services)
     endif()
 endif()

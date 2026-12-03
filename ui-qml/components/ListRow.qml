@@ -1,0 +1,34 @@
+import QtQuick
+
+// One row of a list or settings card: title, optional subtitle, a value or
+// any trailing item on the right, optional chevron.
+Item {
+    id: root
+    property string title: ""
+    property string subtitle: ""
+    property string value: ""
+    property bool chevron: false
+    property bool divider: true
+    property alias trailing: trail.data
+    signal clicked()
+    width: parent ? parent.width : 0
+    implicitHeight: Math.max(Theme.tap, texts.implicitHeight + 2 * Theme.s)
+    Accessible.role: Accessible.ListItem
+    Accessible.name: title
+    Rectangle { visible: root.divider; width: parent.width; height: 1; color: Theme.surfaceVariant }
+    MouseArea { anchors.fill: parent; onClicked: root.clicked() }
+    Column {
+        id: texts
+        anchors { left: parent.left; right: right.left; rightMargin: Theme.s; verticalCenter: parent.verticalCenter }
+        Txt { width: parent.width; text: root.title }
+        Txt { width: parent.width; kind: "caption"; muted: true; text: root.subtitle; visible: text !== "" }
+    }
+    Row {
+        id: right
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+        spacing: Theme.s
+        Txt { anchors.verticalCenter: parent.verticalCenter; kind: "label"; muted: true; text: root.value; visible: text !== "" }
+        Row { id: trail; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.s }
+        Text { anchors.verticalCenter: parent.verticalCenter; visible: root.chevron; text: "›"; font.pixelSize: 22; color: Theme.inkMuted }
+    }
+}

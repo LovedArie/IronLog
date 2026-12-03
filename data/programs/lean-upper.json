@@ -1,0 +1,83 @@
+{
+  "id": "lean-upper",
+  "name": "Lean & toned · upper focus",
+  "blurb": "Three full-body days with extra chest, back, shoulders and arms. Two walks.",
+  "week": [
+    {
+      "kind": "strength",
+      "title": "Strength"
+    },
+    {
+      "kind": "cardio",
+      "title": "Zone 2 walk"
+    },
+    {
+      "kind": "strength",
+      "title": "Strength"
+    },
+    {
+      "kind": "cardio",
+      "title": "Zone 2 walk"
+    },
+    {
+      "kind": "strength",
+      "title": "Strength"
+    }
+  ],
+  "slots": {
+    "A": [
+      "push",
+      "pull",
+      "squat",
+      "push",
+      "core"
+    ],
+    "B": [
+      "pull",
+      "push",
+      "hinge",
+      "pull",
+      "core"
+    ]
+  },
+  "targets": {
+    "default": [
+      8,
+      16
+    ],
+    "chest": [
+      12,
+      20
+    ],
+    "lats": [
+      12,
+      20
+    ],
+    "upperBack": [
+      12,
+      20
+    ],
+    "frontDelt": [
+      10,
+      18
+    ],
+    "biceps": [
+      8,
+      14
+    ],
+    "triceps": [
+      8,
+      14
+    ]
+  },
+  "slotOrder": [
+    "A",
+    "B"
+  ],
+  "prehabPerWeek": 3,
+  "examWeek": {
+    "strength": 2,
+    "cardio": 1
+  },
+  "version": 1
+}
