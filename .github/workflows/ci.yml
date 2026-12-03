@@ -1,8 +1,11 @@
 # CI — build and test IronLog on every push to main and every pull request.
 #
-# Three jobs, from fastest to most realistic:
+# Four jobs, from fastest to most realistic:
 #   core       Linux, NO Qt. Proves the domain core stays Qt-free (arc42 Q7).
+#   server     Linux, Ubuntu's own Qt 6.4 (apt). The sync server exactly as
+#              the box builds it (docs/rollout/02), started once.
 #   linux-qt   Linux, Qt 6.8 LTS (GCC). Builds the QML app, runs every test,
+#              (also the live sync tests, which start the real server),
 #              starts the app headless and keeps a screenshot.
 #   windows    Windows, Qt 6.8 LTS MinGW — the owner's compiler family
 #              (MinGW 13.1, same as Qt 6.11's).
@@ -37,7 +40,29 @@ jobs:
       - name: Build
         run: cmake --build build --parallel
       - name: Test
-        run: ctest --test-dir build --output-on-failure --timeout 120
+        run: ctest --test-dir build --output-on-failure --timeout 300
+
+  server:
+    name: Sync server (Linux, apt Qt 6.4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt from Ubuntu (what the box has)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev
+      - name: Configure (server only)
+        run: cmake -S . -B build -DIRONLOG_BUILD_APP=OFF -DIRONLOG_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Start it, ask for its version, stop it
+        run: |
+          test -x build/ironlog-server
+          ./build/ironlog-server --bind 127.0.0.1 --port 18081 --data "$RUNNER_TEMP/data" --invite ci &
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS http://127.0.0.1:18081/version && break; sleep 1; done
+          curl -fsS http://127.0.0.1:18081/version | grep -q '"version"'
+          kill %1
 
   linux-qt:
     name: Full build (Linux, Qt 6.8)
@@ -63,7 +88,7 @@ jobs:
       - name: Build
         run: cmake --build build --parallel
       - name: Test
-        run: ctest --test-dir build --output-on-failure --timeout 120
+        run: ctest --test-dir build --output-on-failure --timeout 300
       - name: Smoke test — launch the real app and screenshot it
         run: |
           ./build/IronLog --data "$RUNNER_TEMP/smoke.json" --demo --date 2026-11-23 \
@@ -134,4 +159,4 @@ jobs:
       # --timeout: a hang now fails in 2 minutes instead of 25.
       - name: Test
         shell: pwsh
-        run: ctest --test-dir build --output-on-failure --timeout 120
+        run: ctest --test-dir build --output-on-failure --timeout 300

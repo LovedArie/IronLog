@@ -1,13 +1,30 @@
-# CD — build the Windows app, package it with its DLLs, and publish a
-# GitHub Release. Two ways to start it (docs/RELEASING.md):
-#   A. push a tag:        git tag v0.2.0 && git push origin v0.2.0
-#   B. press a button:    Actions → Release → Run workflow → version 0.2.0
+# CD — build everything IronLog ships and publish a GitHub Release.
+# Two ways to start it (docs/RELEASING.md):
+#   A. push a tag:        git tag v0.7.1 && git push origin v0.7.1
+#   B. press a button:    Actions → Release → Run workflow → version 0.7.1
 #      (the workflow then creates the tag itself — no local git needed)
 # Either way it refuses unless the version matches project(VERSION) in
 # CMakeLists.txt, and (for B) unless that tag doesn't exist yet.
 #
-# Later milestones add: Android APK (v0.3), web bundle (v0.3), and the VPS
-# deploy + /version check (v0.5, backlog I6).
+# The button has a second switch, "publish". Off = a rehearsal: everything is
+# built and kept as run artifacts, but no tag and no release are made.
+#
+# What a release holds:
+#   IronLog-vX-windows.zip                    the app + ironlog-server.exe
+#   IronLog-vX-arm64-v8a.apk                  Android, signed with the owner's key
+#   IronLog-vX-web.tar.gz                     the web app folder (iPhone route)
+#   ironlog-server-vX-ubuntu24.04-x86_64.tar.gz   the sync server for the box
+#
+# The APK is signed with the key in these repository secrets
+# (Settings → Secrets and variables → Actions):
+#   IRONLOG_KEYSTORE_B64    the keystore file, base64
+#   IRONLOG_KEYSTORE_PASS   its password
+#   IRONLOG_KEY_ALIAS       the name of the key in it
+#   IRONLOG_KEY_PASS        (optional) the key's own password, if different
+# Without them a rehearsal signs with a throw-away debug key; a real release
+# stops, because an APK with another key can't update the installed app.
+#
+# Not here yet: copying the files to the box (backlog I6).
 
 name: Release
 
@@ -17,55 +34,83 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to release, e.g. 0.2.0 — must equal project(VERSION) in CMakeLists.txt'
+        description: 'Version to release, e.g. 0.7.1 — must equal project(VERSION) in CMakeLists.txt'
         required: true
+      publish:
+        description: 'Publish the release (off = rehearsal: build everything, publish nothing)'
+        type: boolean
+        default: true
 
 permissions:
-  contents: write   # needed to create the release
+  contents: read
+
+env:
+  QT_VERSION: '6.11.1'        # the owner's version; the phone kits need the exact pair below
+  AQT_VERSION: '3.3.0'
+  ANDROID_NDK_VERSION: '27.2.12479018'
+  ANDROID_PLATFORM: 'android-36'
+  ANDROID_BUILD_TOOLS: '36.0.0'
+  ANDROID_OPENSSL_REF: 'b71f1470962019bd89534a2919f5925f93bc5779'   # KDAB/android_openssl, 2026-01-26
+  EMSDK_VERSION: '4.0.7'      # the emscripten Qt 6.11 was built with
 
 jobs:
-  windows-release:
-    name: Windows zip → GitHub Release
-    runs-on: windows-latest
-    timeout-minutes: 40
-    defaults:
-      run:
-        shell: bash
+  # TickTimer lesson: a version is an ACT, declared once by a human.
+  # The requested version and CMakeLists.txt must agree, or nothing ships.
+  # The button's text arrives via env, never pasted into the script with
+  # ${{ }} — that would let a crafted input run shell code (Actions
+  # "script injection"). Then it must look like 1.2.3 or we stop.
+  check:
+    name: Version check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.decide.outputs.tag }}
+      publish: ${{ steps.decide.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
-
-      # TickTimer lesson: a version is an ACT, declared once by a human.
-      # The requested version and CMakeLists.txt must agree, or nothing ships.
-      # The button's text arrives via env, never pasted into the script with
-      # ${{ }} — that would let a crafted input run shell code (Actions
-      # "script injection"). Then it must look like 1.2.3 or we stop.
       - name: Decide the tag and check it against project(VERSION)
+        id: decide
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
         run: |
+          PUBLISH=true
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             if ! [[ "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
               echo "::error::Version must look like 1.2.3, got '$INPUT_VERSION'"; exit 1
             fi
             TAG="v$INPUT_VERSION"
-            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            [ "$INPUT_PUBLISH" = "true" ] || PUBLISH=false
+            if [ "$PUBLISH" = "true" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
               echo "::error::Tag $TAG already exists. Bump the version."; exit 1
             fi
           else
             TAG="$GITHUB_REF_NAME"
           fi
           CMAKE_VERSION="$(sed -n 's/^ *VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)"
-          echo "tag=$TAG  CMakeLists.txt=$CMAKE_VERSION"
+          echo "tag=$TAG  CMakeLists.txt=$CMAKE_VERSION  publish=$PUBLISH"
           if [ "${TAG#v}" != "$CMAKE_VERSION" ]; then
             echo "::error::$TAG does not match project(VERSION $CMAKE_VERSION). Bump CMakeLists.txt first."
             exit 1
           fi
-          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
 
-      # Pinned to 6.8.3 (LTS): the installer behind this action (aqtinstall)
-      # could not locate Qt 6.11.3's package data on 2026-11-23 — see
-      # docs/TROUBLESHOOTING.md. Linux CI covers 6.4, the owner builds 6.11
-      # locally, so 6.4 / 6.8 / 6.11 are all exercised.
+  windows:
+    name: Windows zip
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pinned to 6.8.3 (LTS) like CI: this is the pair CI tests on every
+      # push. Qt's own MinGW 13.1, never the runner's (TROUBLESHOOTING).
       - name: Install Qt 6.8 LTS + MinGW 13.1
         uses: jurplel/install-qt-action@v4
         with:
@@ -84,7 +129,7 @@ jobs:
           cmake --build build --parallel
       - name: Test (PowerShell — see ci.yml for why not Git Bash)
         shell: pwsh
-        run: ctest --test-dir build --output-on-failure --timeout 120
+        run: ctest --test-dir build --output-on-failure --timeout 300
 
       # windeployqt copies every Qt DLL + the platforms/ plugin folder next
       # to the exe; --compiler-runtime adds MinGW's libstdc++ & co. Without
@@ -96,19 +141,20 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist/IronLog | Out-Null
           Copy-Item build/IronLog.exe dist/IronLog/
+          Copy-Item build/ironlog-server.exe dist/IronLog/
           # --qmldir: windeployqt reads our QML to find the Qt Quick modules to ship.
           windeployqt --compiler-runtime --no-translations --qmldir ui-qml dist/IronLog/IronLog.exe
+          windeployqt --no-translations dist/IronLog/ironlog-server.exe
           # Exercise pictures and clips travel beside the exe (App looks in <exe>/assets first).
           Copy-Item -Recurse assets dist/IronLog/assets
           Copy-Item README.md dist/IronLog/
           Compress-Archive -Path dist/IronLog -DestinationPath "IronLog-$env:TAG-windows.zip"
 
-      # Proof point: the packaged exe starts with a PATH that has NO Qt and
-      # no MinGW on it — only Windows itself — so every DLL must come from
-      # the zip. It uses the real "windows" platform plugin windeployqt
-      # shipped. Start-Process -Wait because IronLog is a GUI-subsystem exe
-      # (PowerShell would not wait for it otherwise).
-      - name: Smoke test the packaged app
+      # Proof point: the packaged programs start with a PATH that has NO Qt
+      # and no MinGW on it — only Windows itself — so every DLL must come
+      # from the zip. Start-Process -Wait because IronLog is a GUI-subsystem
+      # exe (PowerShell would not wait for it otherwise).
+      - name: Smoke test the packaged app and server
         shell: pwsh
         timeout-minutes: 5
         run: |
@@ -121,21 +167,267 @@ jobs:
                  -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "IronLog.exe exited with $($p.ExitCode)" }
           if (-not (Test-Path $shot) -or (Get-Item $shot).Length -eq 0) { throw "no screenshot" }
-          Write-Output "Packaged app started, rendered, and exited cleanly."
+          $v = & "dist/IronLog/ironlog-server.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "ironlog-server.exe exited with $LASTEXITCODE" }
+          Write-Output "Packaged app started, rendered, and exited cleanly. Server: $v"
 
       - name: Keep the screenshot
         uses: actions/upload-artifact@v4
         with:
           name: smoke-screenshot-windows-release
           path: ${{ runner.temp }}/smoke.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: IronLog-*-windows.zip
+          if-no-files-found: error
+          compression-level: 0
 
-      - name: Publish the GitHub Release
+  server:
+    name: Sync server (Ubuntu 24.04)
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      # Ubuntu's own Qt 6.4: the binary then runs on a 24.04 box that has
+      # only `apt install libqt6network6` (docs/rollout/02).
+      - name: Install Qt from Ubuntu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev
+      - name: Build (server only)
+        run: |
+          cmake -S . -B build -DIRONLOG_BUILD_APP=OFF -DIRONLOG_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+      - name: Start it once
+        run: |
+          ./build/ironlog-server --bind 127.0.0.1 --port 18081 --data "$RUNNER_TEMP/data" --invite ci &
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS http://127.0.0.1:18081/version && break; sleep 1; done
+          curl -fsS http://127.0.0.1:18081/version | grep -q "\"version\": *\"${TAG#v}\""
+          kill %1
+      - name: Pack it with the deploy files
+        run: |
+          NAME="ironlog-server-$TAG-ubuntu24.04-x86_64"
+          mkdir "$NAME"
+          cp build/ironlog-server "$NAME/"
+          strip "$NAME/ironlog-server"
+          cp -r deploy "$NAME/deploy"
+          tar -czf "$NAME.tar.gz" "$NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-server
+          path: ironlog-server-*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  web:
+    name: Web app (WebAssembly)
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cache Qt
+        id: qt
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/Qt
+          key: qt-${{ env.QT_VERSION }}-linux-wasm_singlethread-aqt${{ env.AQT_VERSION }}
+      - name: Install Qt (Linux host kit + WebAssembly kit)
+        if: steps.qt.outputs.cache-hit != 'true'
+        run: |
+          pip install "aqtinstall==$AQT_VERSION"
+          aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -O "$RUNNER_TEMP/Qt"
+          aqt install-qt all_os wasm "$QT_VERSION" wasm_singlethread -O "$RUNNER_TEMP/Qt"
+      - name: Install emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+      - name: Install ninja
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
+      - name: Build
+        run: |
+          QT="$RUNNER_TEMP/Qt/$QT_VERSION"
+          chmod +x "$QT/wasm_singlethread/bin/"* || true
+          "$QT/wasm_singlethread/bin/qt-cmake" -S . -B build-wasm -G Ninja \
+              -DQT_HOST_PATH="$QT/gcc_64" -DCMAKE_BUILD_TYPE=Release -DIRONLOG_BUILD_TESTS=OFF
+          cmake --build build-wasm --target IronLog
+          cmake -DSRC="$PWD" -DBIN="$PWD/build-wasm" -P tools/assemble-web.cmake
+      - name: Pack the folder to serve
+        run: |
+          test -s build-wasm/serve/index.html
+          test -s build-wasm/serve/IronLog.wasm
+          tar -czf "IronLog-$TAG-web.tar.gz" -C build-wasm/serve .
+          ls -la build-wasm/serve "IronLog-$TAG-web.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: IronLog-*-web.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  android:
+    name: Android APK
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+      PUBLISH: ${{ needs.check.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # Qt 6.11's Gradle wants JDK 21 (docs/ANDROID.md, trap 5).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache Qt
+        id: qt
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/Qt
+          key: qt-${{ env.QT_VERSION }}-linux-android_arm64_v8a-aqt${{ env.AQT_VERSION }}
+      - name: Install Qt (Linux host kit + Android kit)
+        if: steps.qt.outputs.cache-hit != 'true'
+        run: |
+          pip install "aqtinstall==$AQT_VERSION"
+          aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -O "$RUNNER_TEMP/Qt"
+          aqt install-qt all_os android "$QT_VERSION" android_arm64_v8a -O "$RUNNER_TEMP/Qt"
+      - name: Install the Android NDK, platform and build tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+              "ndk;$ANDROID_NDK_VERSION" "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "platform-tools" > /dev/null
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
+      # Android gives apps no OpenSSL; Qt needs it for HTTPS (docs/ANDROID.md).
+      - name: Fetch OpenSSL for Android (KDAB, pinned)
+        run: |
+          git init -q "$RUNNER_TEMP/android_openssl"
+          cd "$RUNNER_TEMP/android_openssl"
+          git remote add origin https://github.com/KDAB/android_openssl
+          git fetch -q --depth 1 origin "$ANDROID_OPENSSL_REF"
+          git checkout -q FETCH_HEAD
+          test -f android_openssl.cmake
+
+      # The key. Secrets arrive through env, never on a command line, and
+      # androiddeployqt reads the four QT_ANDROID_KEYSTORE_* variables itself.
+      - name: Choose the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.IRONLOG_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.IRONLOG_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.IRONLOG_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.IRONLOG_KEY_PASS }}
+        run: |
+          KS="$RUNNER_TEMP/signing.jks"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+            echo "::add-mask::$KEYSTORE_PASS"
+            [ -z "$KEY_PASS" ] || echo "::add-mask::$KEY_PASS"
+            {
+              echo "QT_ANDROID_KEYSTORE_PATH=$KS"
+              echo "QT_ANDROID_KEYSTORE_ALIAS=$KEY_ALIAS"
+              echo "QT_ANDROID_KEYSTORE_STORE_PASS=$KEYSTORE_PASS"
+              echo "QT_ANDROID_KEYSTORE_KEY_PASS=${KEY_PASS:-$KEYSTORE_PASS}"
+              echo "SIGNED_WITH=release"
+            } >> "$GITHUB_ENV"
+            echo "Signing with the owner's key."
+          elif [ "$PUBLISH" = "true" ]; then
+            echo "::error::A release needs the signing secrets IRONLOG_KEYSTORE_B64, IRONLOG_KEYSTORE_PASS and IRONLOG_KEY_ALIAS (Settings → Secrets and variables → Actions). An APK with another key can't update the installed app."
+            exit 1
+          else
+            keytool -genkeypair -keystore "$KS" -storepass android -keypass android -alias androiddebugkey \
+                    -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Android Debug,O=Android,C=US" 2> /dev/null
+            {
+              echo "QT_ANDROID_KEYSTORE_PATH=$KS"
+              echo "QT_ANDROID_KEYSTORE_ALIAS=androiddebugkey"
+              echo "QT_ANDROID_KEYSTORE_STORE_PASS=android"
+              echo "QT_ANDROID_KEYSTORE_KEY_PASS=android"
+              echo "SIGNED_WITH=debug"
+            } >> "$GITHUB_ENV"
+            echo "::warning::Rehearsal without signing secrets: the APK is signed with a throw-away debug key."
+          fi
+
+      - name: Build the APK
+        run: |
+          QT="$RUNNER_TEMP/Qt/$QT_VERSION"
+          NDK="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          chmod +x "$QT/android_arm64_v8a/bin/"* || true
+          "$QT/android_arm64_v8a/bin/qt-cmake" -S . -B build-android -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DQT_HOST_PATH="$QT/gcc_64" \
+              -DANDROID_SDK_ROOT="$ANDROID_HOME" \
+              -DANDROID_NDK_ROOT="$NDK" \
+              -DANDROID_OPENSSL_DIR="$RUNNER_TEMP/android_openssl" \
+              -DQT_ANDROID_SIGN_APK=ON
+          cmake --build build-android --target apk
+
+      # Same checks as tools/build-android.bat: the signature verifies, a
+      # release never carries a debug key, and OpenSSL is inside.
+      - name: Check and name the APK
+        run: |
+          MADE=build-android/android-build/build/outputs/apk/release/android-build-release-signed.apk
+          test -s "$MADE"
+          "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" verify --print-certs "$MADE" | tee cert.txt
+          if [ "$SIGNED_WITH" = "release" ] && grep -q "CN=Android Debug" cert.txt; then
+            echo "::error::The APK is signed with a debug key."; exit 1
+          fi
+          unzip -l "$MADE" | grep -q "libssl_3.so"
+          unzip -l "$MADE" | grep -q "libcrypto_3.so"
+          "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/aapt2" dump badging "$MADE" | head -3
+          if [ "$SIGNED_WITH" = "release" ]; then APK="IronLog-$TAG-arm64-v8a.apk"; else APK="IronLog-$TAG-arm64-v8a-DEBUGKEY.apk"; fi
+          cp "$MADE" "$APK"
+          ls -la "$APK"
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/signing.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: IronLog-*.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish the GitHub Release
+    needs: [check, windows, server, web, android]
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # needed to create the tag and the release
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: out
+      - name: List what ships
+        run: |
+          ls -la out
+          test "$(ls out | wc -l)" -eq 4
+          ! ls out | grep -q DEBUGKEY
+          (cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         # --target: when started by the button, the tag doesn't exist yet;
         # gh creates it on exactly the commit this run built and tested.
         run: |
-          gh release create "$TAG" "IronLog-${TAG}-windows.zip" \
+          gh release create "$TAG" out/* \
             --target "$GITHUB_SHA" \
             --title "IronLog ${TAG#v}" \
             --generate-notes
