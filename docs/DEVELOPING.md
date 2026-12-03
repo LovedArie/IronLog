@@ -69,7 +69,7 @@ three clients. **iPhone uses the web version — there is no native iOS app.**
 | Platform | Today | How it ships | When |
 |---|---|---|---|
 | **Windows desktop** | ✅ runs (the QML app) | zip from the Release button | now |
-| **Android phone** | ❌ not yet | APK (Qt for Android, arm64-v8a) — GitHub Release + `/download/` on your VPS | spike **I4** (v0.2), shipped from v0.3 |
+| **Android phone** | 🟡 the APK builds and runs on the emulator ([ANDROID.md](ANDROID.md)); not yet on a real phone | APK (Qt for Android, arm64-v8a) — GitHub Release + `/download/` on your VPS | spike **I4** (v0.2), shipped from v0.3 |
 | **iPhone** | ❌ not yet | web app (Qt for WebAssembly) at `https://ironlog.<domain>/app/` | spike **I4** (v0.2), shipped from v0.3 |
 | **UI prototype** | ✅ any browser, any phone | `prototypes/ui-prototype/index.html` | now |
 

@@ -25,10 +25,23 @@
 #include "services/Controller.h"
 #include "vm/Prefs.h"
 
+#ifdef Q_OS_ANDROID
+#include <cstdlib>
+#include <unistd.h>
+#endif
+
 using namespace ironlog;
 
 int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
+#ifdef Q_OS_ANDROID
+    // After main() returns, Qt calls exit(). Android's own drawing threads are
+    // still alive then, and the normal clean-up aborts under them ("pthread_mutex_lock
+    // called on a destroyed mutex": a crash report on every quit). So leave at
+    // once instead. Our objects are gone by then and the data is on disk.
+    // (docs/ANDROID.md)
+    std::atexit([] { _exit(0); });
+#endif
     // Only the application name (no organization): data goes to
     // AppData/Roaming/IronLog/, not a doubled IronLog/IronLog/ (ADR-009).
     QGuiApplication::setApplicationName(QStringLiteral("IronLog"));
