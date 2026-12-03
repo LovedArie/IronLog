@@ -439,3 +439,53 @@ readonly property var offer: App.rev >= 0 ? RulesVM.currentOffer() : ({})   // a
 Never write a bare `something;` in a binding to "touch" it. After any
 change to a view model, drive the change from a `--init` script and
 screenshot the screen that was already open.
+
+---
+
+### MinGW: `too many sections` / `file too big` when compiling a test
+
+**SYMPTOM**
+```
+as.exe: test_sync_live.cpp.obj: too many sections (36025)
+Fatal error: can't write 182 bytes to section .text: 'file too big'
+```
+Only on Windows (MinGW), only in a Debug build, only for one big test file.
+
+**CAUSE**
+A Windows object file holds at most 32 768 sections. `catch.hpp` with
+`CATCH_CONFIG_RUNNER` (all of Catch2 in one file) **plus** Qt templates
+**plus** many tests went over that.
+
+**FIX**
+Two things, both in the repo: Catch2's runner has its own small file
+(`tests/sync/sync_main.cpp`), and the target gets `-Wa,-mbig-obj` on MinGW
+(`CMakeLists.txt`).
+
+**PREVENT**
+Never put `#define CATCH_CONFIG_RUNNER` / `CATCH_CONFIG_MAIN` in a file
+that also holds tests.
+
+---
+
+### `curl -I` says the web app is not compressed, but it is
+
+**SYMPTOM**
+`curl -sI -H "Accept-Encoding: zstd,gzip" https://…/app/IronLog.wasm`
+shows no `Content-Encoding` line.
+
+**CAUSE**
+Not fully separated. In the container rehearsal (Caddy 2.6.2) the first try
+used `curl -I` (a `HEAD` request) and a plain `encode zstd gzip`: no
+`Content-Encoding`. The second try used a real GET and a site file that
+lists the content types (`application/wasm*` …): compressed. Both changes
+are now in the repo, so which one mattered was not tested alone.
+
+**FIX**
+Ask with a real GET and throw the body away:
+```powershell
+curl.exe -s -o NUL -D - -H "Accept-Encoding: zstd,gzip" "https://$APP.$DOMAIN/app/IronLog.wasm"
+```
+
+**PREVENT**
+Measure what a browser does (GET), not a shortcut. Seen in the container
+rehearsal of the runbook, 2026-12-03.

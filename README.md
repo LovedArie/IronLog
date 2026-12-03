@@ -30,17 +30,31 @@ or shoulder. The training log is one JSON file on your device.
 | **Log and progress** | Edit or delete anything, with undo and redo. e1RM charts *(e1RM = estimated one-rep max)*, PRs, weekly sets per muscle against your program, weight and waist with a trend line, progress photos. |
 | **Your data** | Atomic saves, seven daily backups, restore, CSV export as a zip. An unreadable file is moved aside, never overwritten. A v0.1 log is migrated and a copy is kept. |
 
+| **Sync, per user** | Join with an invite code, sign in on your PC, your Android phone and your iPhone (web app). Each user has their own log on the server. Offline changes wait and merge by record: no conflict screen. The password never leaves the device. |
+
 Dark theme, kg or lb, reduce motion, man or woman exercise pictures: Settings.
+
+### Where it runs
+
+| Device | How | Built and run here? |
+|---|---|---|
+| Windows PC | `IronLog.exe` (zip with its Qt DLLs) | ✅ |
+| Android phone | Signed APK, installed from a link ([ANDROID](docs/ANDROID.md)) | ✅ built; run on an emulator, not yet on a real phone |
+| iPhone, any browser | Web app, *Add to Home Screen* ([WEB](docs/WEB.md)) | ✅ built; run in desktop Chrome, not yet in Safari |
+| The server | `ironlog-server` behind Caddy on a small Linux box ([rollout](docs/rollout/README.md)) | ✅ built and tested; rehearsed in a container, **not yet on a real box** |
+
+Putting it on your server and phones is a runbook: [docs/rollout](docs/rollout/README.md).
 
 ### Not built yet
 
 | Missing | Why | Backlog |
 |---|---|---|
-| Server, accounts, sync between devices | Needs the VPS and Qt HttpServer. The merge rule itself (`sync::merge`) is written and tested. The Account screen says "This phone only". | I5, I6, F15, F16, F17 |
-| Photo encryption and recovery code | Belongs to sync. Photos stay in a folder beside the log, behind a cover (not a lock). | F21 |
+| The server on a real box, with your domain | Needs you: a VPS, a domain, an afternoon with [docs/rollout](docs/rollout/README.md). | I5, I6 |
+| Photo sync, photo encryption, recovery code | Photos stay on the device that took them. The log syncs; the pictures don't. | F21, ADR-020 |
+| Change password in the app | The server can do it (`POST /password`); there is no screen. Forgot it: the admin runs `ironlog-server passwd`. | F15 |
 | Camera capture | Qt Multimedia is not part of the build. Photos are imported from a file. | F21 |
 | Exercise clips | Shown only when Qt Multimedia is installed; otherwise the still picture. | F23 |
-| Android APK and the web build for iPhone | The code is one QML app, but only the Windows desktop build has been run. | I4, I7 |
+| A real phone in hand | Android ran on an emulator, the web app in desktop Chrome. Touch keyboard, Safari and *Add to Home Screen* are unchecked. Photo import and CSV export don't work in the web app yet. | I4, I7 |
 
 ---
 
@@ -95,7 +109,8 @@ ctest --test-dir build --output-on-failure
 | Test exe | Covers | Needs Qt? |
 |---|---|---|
 | `test_core` | Dates, stats and PRs, body limitations and pain rules, planner (with a random test that a plan never breaks a limitation), session review, stretching, prehab, cardio program, gates and triggers, game rules, CSV, sync merge | No |
-| `test_services` | Save and load, v1 migration, broken files, backups, the content in `data/` loads, zip export | Qt Core only |
+| `test_services` | Save and load, v1 migration, broken files, backups, the content in `data/` loads, zip export, the password stretch against published vectors | Qt Core only |
+| `test_sync_live` | Starts a real `ironlog-server` on a free port: invite, login brake, revisions and 409, two devices merging, offline then back, sign-out, two users on one phone | Qt Core + Network |
 
 The screens are checked by headless screenshots (below), not by unit tests.
 
@@ -226,6 +241,9 @@ Details and reasoning: **[docs/adr/](docs/adr/README.md)** — one record per de
 | [research/](docs/research/) | Feature research rounds 1–2 ([1](docs/research/feature-research.md), [2](docs/research/feature-research-2.md)) and [UI research](docs/research/ui-research.md) |
 | [DEVELOPING](docs/DEVELOPING.md) | Our git workflow; running on Windows, Android, iPhone |
 | [ANDROID](docs/ANDROID.md) | Building the Android APK: tools, commands, signing, traps |
+| [WEB](docs/WEB.md) | Building the web app (iPhone): how it remembers, traps |
+| [rollout/](docs/rollout/README.md) | Runbook: server, Android, iPhone, every release |
+| [deploy/](deploy/README.md) | The files the runbook copies onto the server |
 | [RELEASING](docs/RELEASING.md) | CI/CD pipelines and the release routine |
 | [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) | Symptom → cause → fix |
 | [reviews/](docs/reviews/README.md) | Doc review findings with sources, and the doc rules checklist |

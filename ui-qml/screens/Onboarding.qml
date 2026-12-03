@@ -67,6 +67,12 @@ AppScreen {
                 else if (root.step === 10) root.finish(false)
                 else { ProfileVM.skip(root.stepName); root.next() }
             }
+        },
+        Btn {
+            fill: true; kind: "text"
+            visible: root.step === 1 && !root.replay && !SyncVM.signedIn
+            text: "I have an account"
+            onClicked: Nav.open("SignIn", { firstRun: true })
         }
     ]
 
@@ -101,8 +107,7 @@ AppScreen {
                 Row {
                     visible: !SyncVM.signedIn
                     spacing: Theme.s
-                    Btn { kind: "tonal"; text: "I have an account"; onClicked: Nav.open("SignIn", { firstRun: true }) }
-                    Btn { kind: "text"; text: "Join with an invite"; onClicked: Nav.open("Join", { firstRun: true }) }
+                    Btn { kind: "tonal"; text: "Join with an invite"; onClicked: Nav.open("Join", { firstRun: true }) }
                 }
             }
             Txt {

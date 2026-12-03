@@ -127,14 +127,14 @@ vision: [01_Vision.md](01_Vision.md). Use cases: [02_UseCaseModel.md](02_UseCase
 |---|---|---|---|
 | `core/` | Pure C++17 | All training knowledge: log, catalog, stats, body limitations, planner, rules engine, game, sync merge | ✅ all but the server-side use of merge |
 | `data/` | JSON, bundled as Qt resources | Training content: exercise catalog, goal programs, stage ladders, stretch routines, sport profiles, gates and triggers (§8.22) | ✅ |
-| `services/` | Qt Core + Network | Controller (every write), JSON store, content loaders, export; sync and auth | ✅ all but sync and auth |
+| `services/` | Qt Core + Network | Controller (every write), JSON store, content loaders, export; `SyncClient` (account + sync), `LoginKey`, `Persist` (browser storage) | ✅ |
 | `vm/` | Qt Qml | View models: QML singletons that turn the log into plain data for screens | ✅ |
-| `ui-qml/` | Qt Quick | Phone-first screens: tabs **Today · Log · Progress · You** (ADR-023); Train now questions, guided session + mini bar, "How was it?", Why? sheet | ✅ (Windows desktop build; phone builds not run yet) |
+| `ui-qml/` | Qt Quick | Phone-first screens: tabs **Today · Log · Progress · You** (ADR-023); Train now questions, guided session + mini bar, "How was it?", Why? sheet | ✅ Windows; Android on an emulator; web in desktop Chrome. No real phone yet |
 | `ui/` | Qt Widgets | v0.1 desktop UI | removed (H1) |
-| `server/` | Qt Core + HttpServer | Accounts, sessions, revisioned log storage | planned |
+| `server/` | Qt Core + Network | `ironlog-server`: accounts by invite, device tokens, one revisioned log per user (ADR-033, ADR-034) | ✅ tested against a real process; not on the real box yet |
 
 **Rule**: dependencies point down only (`ui → services → core`). The server
-reuses `core/` only for validation, never the UI. (Larman Ch. 13 Layers;
+shares one header with the app (`services/LoginKey.h`) and never parses a log. (Larman Ch. 13 Layers;
 *Software Architecture in Practice* Ch. 8: the allowed-to-use relation must
 be one-way.)
 
@@ -246,10 +246,13 @@ bonus up to today. Same inputs → same levels on every device.
 |---|---|
 | Hostname | `ironlog.<domain>` (A record → VPS IP; DNS on Cloudflare) |
 | Caddy | New site block: API → `reverse_proxy 127.0.0.1:8081`; `/app*` → web files; `/download/*` → APK |
-| Service | `/etc/systemd/system/ironlog.service`, user `ironlog`, `--bind 127.0.0.1 --port 8081 --data /var/lib/ironlog --invite …`, systemd hardening as TickTimer's unit |
-| Data | `/var/lib/ironlog/{accounts.json, devices.json, logs/<user>.json, photos/<user>/}` — all writes via `QSaveFile` |
-| Backups | `ironlog-backup.timer` nightly 03:00 → `/var/backups/ironlog`, 30 days; off-box copy manual for now |
+| Service | `/etc/systemd/system/ironlog.service` (from `deploy/myapp.service.example`), user `ironlog`, `--bind 127.0.0.1 --port 8081 --data /var/lib/ironlog`, invite code in `IRONLOG_INVITE=`, systemd hardening |
+| Data | `/var/lib/ironlog/{accounts.json, devices.json, logs/<user>.json}` — all writes via `QSaveFile`. No photos yet |
+| Backups | `app-backup@ironlog.timer` (shared tool, `deploy/app-backup.sh`) nightly 03:00 → `/var/backups/ironlog`, 30 days; off-box copy manual for now |
 | Firewall | `ufw` allow 22, 80, 443 only (open item on the shared box, also TickTimer's) |
+
+How to do it, step by step: [rollout/](rollout/README.md). Status 2026-12-03:
+rehearsed in an Ubuntu 24.04 container (Qt 6.4.2, Caddy 2.6.2), not yet on the box.
 
 ### 7.2 Clients
 
@@ -311,6 +314,12 @@ Every record also carries `updatedAt` and `deleted` (tombstone) for sync.
 
 ### 8.3 Sync and conflicts
 
+- **Built** (v0.7): `server/Backend.cpp`, `services/SyncClient.cpp`, live tests in `tests/sync/`.
+  All endpoints: `/version` · `/prelogin` · `/register` · `/login` · `/logout` · `/account` ·
+  `/devices/<id>` · `/password` · `/log`. `GET /log?have=<revision>` answers 204 when nothing is new.
+- **An empty server never empties a device**: revision 0 means "upload mine".
+  **Two people on one phone** don't mix: signing in as another user takes the
+  server's copy and keeps the old file aside.
 - **Wire protocol = TickTimer's**: `GET /log` → `{revision, data}`;
   `PUT /log` with `baseRevision` → new revision or **409**. The server stores
   an opaque blob and never parses training data.
@@ -437,9 +446,10 @@ suggestions are always weights that physically exist.
   Qt's docs say Qt HTTP Server should not be exposed to the internet —
   Caddy is the only thing that talks to it.
 - Invite code on `/register`. **Unlike TickTimer, the password never
-  reaches the server**: the client derives a *login key* from it (§8.14)
-  and the server stores a salted, stretched hash of that key. Session
-  tokens in memory; device tokens stored hashed; login brake in the server
+  reaches the server**: the client derives a *login key* from it
+  (PBKDF2-HMAC-SHA256 for now, not §8.14's Argon2id: ADR-034)
+  and the server stores a salted, stretched hash of that key. One
+  token per device, stored hashed (no separate session tokens); login brake in the server
   (stock Caddy has no rate limiting).
 - **Password rules** (the login is password only, so NIST SP 800-63B-4
   §3.1.1.2 applies): at least 15 characters; at least 64 allowed; no
