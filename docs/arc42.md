@@ -684,7 +684,7 @@ From the plan's treadmill part, scaled to any starting point.
 | Step | Rule |
 |---|---|
 | Baseline | 10-minute talk test: raise the pace until you can talk but not sing; that speed + incline is week 1. After each session for 2 weeks: "Too easy / About right / Too hard" adjusts the next step |
-| Weekly table | 2 weeks per step: +5 min until 40–45 min, then speed, then incline. **One change at a time** (P10) |
+| Weekly table | 2 weeks per step: +5 min until 40–45 min, then speed, then incline. **One change at a time** (P10). The minutes are the main block; warm-up and cool-down come on top. A redone talk test changes the pace from the next walk and keeps the current week (UI spec CP-3) |
 | Session | 5 min easy → main block → 5 min easy; no holding the rails |
 | Intervals | a gate after 4 weeks of base: once a week, 6 × (1 min faster + 2 min easy) |
 | Jogging | a trigger (§8.19), only if no limitation forbids impact |

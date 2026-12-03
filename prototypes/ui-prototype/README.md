@@ -46,6 +46,10 @@ reload to start over.
     *Down* → Sync now (▲ Can't sync) → *Online* (it syncs by itself). *Sign out of this phone* →
     *Sign in* → password `wrong` three times (the login brake) → *Forgot password?* (the code is on
     the screen). Last, *Backups & CSV export* → Restore → **Undo**.
+14. **Coach+**: You → Programs → *Cardio* → **Start today's walk** → *⏩ skip 1 min* a few times
+    (beep at each part) → ⌄ (the mini bar) → Finish → Save. Back in Cardio → *Redo the talk test*
+    → *⏩ skip 2 min* and answer 5 times. Progress → Body → **Do them now** (3 goal tests). Today →
+    *Prehab* **Start**. You → Programs → *Sport*.
 
 ## What's real, what's fake
 
@@ -59,6 +63,7 @@ reload to start over.
 | Body limitations: safety filter before anything else, swaps named in the plan, pain 0–10 + next-morning check, red flags (ADR-026) | Joint stress per exercise is typed into `STRESS`; only the knee has a full stage ladder |
 | Skill detail and flare-ups: tap a body part; pain log per joint, pins on the map, red flags until cleared | Skill numbers come from `SKILL_INFO` sample data, not computed from the log |
 | First run: 10 steps, a draft saved only at the end, summary rows to change an answer ([spec ON-1…10](../../docs/ui-spec/09-onboarding-and-account.md)) | PAR-Q+ opens an info sheet; saving keeps the sample history |
+| Coach+: goal tests (timer, steppers, choice), cardio program table built by one-change-per-step, talk test, cardio session with parts and intervals, prehab block, sport profile ([spec CP-1…6](../../docs/ui-spec/10-coach-plus.md)) | ⏩ skip buttons stand in for real minutes; only the badminton profile and the knee block are written |
 | Account screens: password rules (15+ characters, leaked-password check, Show), errors, login brake, sync states, sign out, restore + undo ([spec AC-1…5](../../docs/ui-spec/09-onboarding-and-account.md#account-screens-shared-rules)) | No network: a *Network* switch fakes it; magic words (`wrong`, `bad`) show errors; the leaked list is 6 samples; the CSV is a preview |
 | One "ready for…" offer at a time, with its reason (ADR-027) | The offer, goal-test results, cardio week and prehab block are fixed sample data, not computed |
 
@@ -79,6 +84,8 @@ reload to start over.
 | Body map | `BODY`, `bodyMap()` | Outlines from `assets/game/bodymap-paths.json`; fill = level shade, or stripes when fading; tap → `skillTap` opens the skill detail sheet |
 | First run | `S.onb`, `viewOnboard()`, `onb…` actions | Answers live in a draft (`S.onb`); `onbDone` copies them into `S` in one go, so Back never loses anything |
 | Account forms | `S.form`, `field()`, `pwField()`, `formOk()`, `formRefresh()` | Typing updates `S.form` **without** a re-render (a re-render would drop focus); `formRefresh()` only flips the button and the hints |
+| Cardio program | `cardioSteps()`, `cardioIdx()` | The table is computed from the talk-test pace, one change per step (P10). Rows are looked up by index: each call builds new objects, so `===` between two calls is never true |
+| Cardio session | `S.cs`, `csWhere()`, `_csTick()` | One function turns elapsed time into "which part, which interval, time left"; the tick only re-renders when that answer changes |
 | Sync status | `syncState()`, `SYNC` | One function decides the state; Today, Settings and AC-3 all read it, so they never disagree |
 | Missing diagram | `NO_DIAGRAM` | Plank and dead bug show a box; the muscle names below still say it all |
 
@@ -92,6 +99,7 @@ QML screens that only display it, and actions that change the state.
 
 Headless Chrome clicked through all the flows above at 390 × 844 (44 screens, plus
 the 10 first-run steps with every NEXT, Back, Skip and summary edit, and the
-account screens typed into key by key: errors, brake, network states, restore + undo),
+account screens typed into key by key: errors, brake, network states, restore + undo,
+and every Coach+ screen: tests, talk test, walks with intervals, prehab, sport),
 and a gallery script rendered every exercise at 5 points of its loop (light + dark):
 no JavaScript errors, no tap target under 44 px.

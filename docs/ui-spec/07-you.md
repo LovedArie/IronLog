@@ -134,9 +134,9 @@ Part of YU-1 and YU-3 (see their screenshots).
 | Row | Shows | Opens |
 |---|---|---|
 | Goal program | Badminton singles · Strength A/B, 3 a week | Program info |
-| Cardio | Week 3 of 8 · 30 min · 2.8–3.0 mph · 5–6 % · next step: speed only | Why? (F27) |
-| Sport | Badminton · Sat · no hard legs the day before | Why? (F28) |
-| Prehab | Knee stability, stage 1 · 2 of 3 this week · 10–12 min | Why? (F28) |
+| Cardio | Week 5 of 8 · 35 min · 2.8 mph · 5 % · next: +5 min | [CP-3](10-coach-plus.md#cp-3-cardio-program-and-talk-test) |
+| Sport | Badminton · Sat · no hard legs the day before (or "none · Pick one…") | [CP-6](10-coach-plus.md#cp-6-sport-profile) |
+| Prehab | Knee stability · stage 1 · 1 of 3 this week · ~10 min (only with a block) | Why? (F28) |
 | Body limitations | Knee (right) · stage 2 | [YU-7](#yu-7-body-limitations) |
 
 ---

@@ -947,3 +947,30 @@ on your own, or to pull from when you *ask* to be quizzed.
 > now ran the backup restore. Fix: a unique name (`restoreBackup`). ESLint's
 > `no-dupe-keys` rule catches it. (C++ contrast: declaring the same data
 > member twice in one class is a compile error.)
+
+**M55 🟡 Why does the cardio table change only one thing every 2 weeks?**
+> Planner rule P10. If time, speed and incline all rise together and the
+> walk feels too hard, you can't tell which change did it. One change per
+> step makes each step easy to judge and to undo (arc42 §8.20).
+
+**M56 🔴 Spot the issue: `rows.indexOf(cardioNow())` always returned −1, so "this week" was never marked.**
+> `cardioNow()` called `cardioSteps()` again, which builds **new** row
+> objects. `indexOf` and `===` compare object identity, not contents, so
+> a row from one call never equals a row from another. Fix: work with the
+> index (`cardioIdx()`). C++ contrast: `std::find` on a vector of structs
+> uses `operator==`, which you define to compare contents.
+
+**M57 🟡 Why does a prehab block never tick a weekly-quest session?**
+> Prehab counts in the weekly plan, not the quest (arc42 §8.21). If it were
+> a quest item, skipping a 10-minute block could break a streak, and the
+> game would push extra joint work for points.
+
+**M58 🟢 What are the three input kinds in a goal test, and an example of each?**
+> Timer (single-leg balance, counting up), stepper (reach test in cm),
+> choice (time before gassed: 10 / 15 / 20 / 25 / 30+ min).
+
+**M59 🔴 Spot the issue: `go(() => S.overlay.pop()); snack("Saved")` — the "Saved" message never shows.**
+> `go()` renders right away; `snack()` only sets state and doesn't render.
+> So the message only appears if something else renders within 5 s;
+> otherwise the snack timer clears it unseen. Fix: call `snack()` **before** `go()`. The prototype had
+> this bug in three older places, including the flare-up result.

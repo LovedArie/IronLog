@@ -28,7 +28,10 @@
 4. **Card 3, Today**: `DayDots` for the morning stretch over the last 7
    days; rows *Morning stretch · ~12 min · 12 stretches* **[Start]**, then
    everything done today (✓ name · meta · XP badge), then *Add-on
-   stretches* **[Start]**; link *Why stretch in the morning?*
+   stretches* **[Start]**, then *Prehab · knee stability · stage 1 · ~10 min
+   · 1 of 3 this week* **[Start]** ([CP-5](10-coach-plus.md#cp-5-prehab-block),
+   only with a limitation that has a block, until 3 this week); link *Why
+   stretch in the morning?*
 5. **Bottom**: **▶ TRAIN NOW** (primary), *Same as last time: 30′ · Normal ·
    Home* (secondary).
 
@@ -86,7 +89,7 @@ Only **one** shows, in this order of priority:
 | 1 | **How does it feel this morning?** "After reverse lunge yesterday (4/10 during)" or "Your knee flared up yesterday (7/10)" + 0–10 chips | First open the morning after a pain report or flare-up | Tap a number → verdict snackbar; the rule applies (P7) | <img src="img/today-morning-check.png" width="110" alt="Morning pain check"> |
 | 2 | **Paused · Exams**: "14 days · nothing fades · quest: 2 strength + 1 cardio" | A pause is running | End pause | <img src="img/today-pause.png" width="110" alt="Pause notice"> |
 | 3 | **3 cramming days this week**: offers an exams pause | 3rd cramming day in a week, not dismissed | Start exams pause · Not now | — |
-| 4 | **Ready for…** (offer): title, reason, question | A trigger fired (ADR-027) | Add it · Not now · Why? | see TD-1 |
+| 4 | **Ready for…** or **Goal tests are due** ([CP-1](10-coach-plus.md#cp-1-offer-card-on-today)) | A trigger fired, or tests are due (ADR-027) | Add it / Start · Not now · Why? | see TD-1 |
 | 5 | **Back starts fading in 3 days.** Train now will add a back move | A skill fades within 3 days | Why? | — |
 
 **Rules**

@@ -21,7 +21,7 @@ grouped in cards:
 
 | Group | Rows |
 |---|---|
-| **Profile** | Goal program · Training days · **Body limitations** (→ YU-7) · **Sport** (name · days) |
+| **Profile** | Goal program · Training days · **Body limitations** (→ YU-7) · **Sport** (name · days → [CP-6](10-coach-plus.md#cp-6-sport-profile)) |
 | **Places & equipment** | Home · Gym · Limited (cramming checklist) → SE-2 |
 | **Training** | Units kg / lb · Default rest (90 s) · Keep screen on in session · Sounds · Vibration |
 | **Game** | Play it like a game (switch) · Game rules v2 — how it works |

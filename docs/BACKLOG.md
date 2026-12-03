@@ -148,16 +148,19 @@ Same rules as TickTimer's backlog (TickTimer = the owner's earlier Qt timer app,
   - One engine, rules in data files: gates (criteria + minimum time),
     triggers ("ready for…", stall → deload), goal tests every 4 weeks.
   - Always an offer the user accepts; never automatic. At most one on Today.
+  - Screens: [UI spec CP-1, CP-2](ui-spec/10-coach-plus.md#cp-2-goal-tests) (prototyped).
 - **F27** **Cardio program**. *(M)*
   - Talk-test baseline; a weekly table built from it; one change at a time
     (ADR-029). "Too easy / About right / Too hard" for the first 2 weeks.
   - Intervals after 4 weeks of base (a gate); jogging as a trigger, only if
     no limitation forbids impact.
+  - Screens: [UI spec CP-3, CP-4](ui-spec/10-coach-plus.md#cp-3-cardio-program-and-talk-test) (prototyped).
 - **F28** **Sport profile and prehab blocks** (ADR-030). *(M)*
   - Sport as data: body areas it loads, RAMP warm-up, weak spots.
   - No hard legs within 24 h before a sport day; sport warm-up before play.
   - 10–12 min prehab blocks from limitations + sport, with stages and a
-    weekly target.
+    weekly target. Not part of the quest.
+  - Screens: [UI spec CP-5, CP-6](ui-spec/10-coach-plus.md#cp-5-prehab-block) (prototyped).
 
 ## Features — game
 

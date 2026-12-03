@@ -49,9 +49,10 @@ never next to XP bars (colour rule).
 2. **Weight · 6 weeks** (−3.0 lb) and **Waist · 6 weeks** (−2.0 cm) line charts.
 3. **Behind-the-back reach · 8 weeks** "lower = better": chart (left hand on
    top) + both sides' latest value and change.
-4. **Goal tests · every 4 weeks** "next in 5 days": rows (Badminton: time
-   before gassed 25 min (+7) · Single-leg balance 30 s each leg ✓ · Reach
-   test weekly); *How goal tests work*.
+4. **Goal tests · every 4 weeks** "next in 5 days" (or "due now"): rows
+   (Badminton: time before gassed 25 min · Single-leg balance 30 s · 30 s ✓
+   · Reach test weekly); **Do them now** (→ [CP-2](10-coach-plus.md#cp-2-goal-tests))
+   · *How they work*.
 5. **Progress photos** "last: 1 week ago" ›.
 
 ---

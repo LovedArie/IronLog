@@ -264,6 +264,11 @@ textarea, input[type=text], input[type=password] { width:100%; min-height:var(--
 .field .hint { font-size:12px; line-height:16px; color:var(--onVar); margin-top:var(--xs); min-height:16px; }
 .field .hint.bad { color:var(--danger); font-weight:600; }   /* ▲ in the words too: never colour alone */
 input.code { font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; }
+/* Coach+ */
+.ctable { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+.ctable th { text-align:left; font-size:12px; color:var(--onVar); font-weight:600; padding:var(--xs) 2px; }
+.ctable td { padding:var(--s) 2px; border-top:1px solid var(--outlineVar, var(--surfaceVar)); }
+.ctable tr.now td { font-weight:700; background:color-mix(in srgb, var(--primary) 10%, transparent); }
 .csv { font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:11px; line-height:16px; white-space:pre; overflow-x:auto;
        background:var(--surfaceVar); border-radius:8px; padding:var(--s); margin-top:var(--s); }
 .preview { margin-top:var(--s); padding:var(--s); border-radius:8px; background:var(--surfaceVar); font-size:12px; line-height:16px; }
@@ -346,7 +351,13 @@ const S = {
   redFlags: [],          // joints with a red flag: everything loading them is out until cleared
   flare: null,           // the flare-up form
   offer: { id: "intervals" },          // one "ready for…" offer (F26, ADR-027)
-  sport: { name: "Badminton", days: ["Sat"] }, cardioWeek: 3, intervalsOn: false,
+  sport: { name: "Badminton", days: ["Sat"] }, cardioWeek: 5, intervalsOn: false,
+  // Coach+ (F26–F28 · UI spec CP-1 … CP-6)
+  cardioBase: { speed: 2.8, incline: 5, date: "Mon 26 Oct" },   // from the talk test; the weekly table is built from it
+  railTip: true,         // "Don't hold the rails" shows until the first walk is saved
+  cs: null, tt: null, gt: null,   // cardio session, talk test, goal-test run
+  goalTests: { gassed: 25, bal: { r: 30, l: 30 }, nextIn: 5 },
+  prehabDone: 1,         // prehab blocks this week (target 3); counts in the plan, not the quest
   goal: "Badminton singles", days: ["Mon", "Wed", "Fri"],
   ramp: null,            // return ramp (P9) after a long break: set by first run
   onb: null,             // first-run draft (ON-1 … ON-10); applied only on the last step
@@ -414,6 +425,10 @@ const EX = {
   ramp2: { name: "Activate: glute bridges, band side steps, 1-leg balance", kind: "hold", sets: 1, sec: 120, w: 0, skill: "Legs", last: "—", why: "RAMP 2 — wake up the knee's helpers", whyKey: "sportwarm", alts: [] },
   ramp3: { name: "Mobilise: arm circles, twists, leg swings, lunge + reach", kind: "hold", sets: 1, sec: 180, w: 0, skill: "Mobility", last: "—", why: "RAMP 3 — move joints through full range", whyKey: "sportwarm", alts: [] },
   ramp4: { name: "Potentiate: shadow footwork, ½ → ¾ speed, shadow swings", kind: "hold", sets: 1, sec: 180, w: 0, skill: "Stamina", last: "—", why: "RAMP 4 — build to game speed", whyKey: "sportwarm", alts: [] },
+  slbal: { name: "Single-leg balance (each leg)", kind: "hold", sets: 2, sec: 30, w: 0, skill: "Legs", last: "30, 30 s", why: "Knee control: the knee's helpers learn to steady it", whyKey: "prehab", alts: [] },
+  stepdown: { name: "Slow step-down", kind: "reps", sets: 2, reps: 8, w: 0, skill: "Legs", last: "body × 8, 8", why: "3 s down from a low step; knee over the middle toes", whyKey: "prehab", alts: [] },
+  sideplank: { name: "Side plank (each side)", kind: "hold", sets: 2, sec: 20, w: 0, skill: "Core", last: "20, 20 s", why: "Side core: steadies the hips on court", whyKey: "prehab", alts: [] },
+  birddog: { name: "Bird dog", kind: "reps", sets: 2, reps: 8, w: 0, skill: "Core", last: "body × 8, 8", why: "Back and hip control without load", whyKey: "prehab", alts: [] },
   legpress: { name: "Leg press", kind: "reps", sets: 3, reps: 10, w: 180, skill: "Legs", last: "180 lb × 10, 10, 10", best: e1rm(180, 10), why: "Heavy legs, back supported", whyKey: "plan-compound", alts: ["boxsquat"] },
 };
 /* Body limitations (F25, ADR-026). Joint stress per exercise: 1 low · 2 medium · 3 high.
@@ -424,6 +439,7 @@ const STRESS = {
   ringrow: { Shoulder: 1, Wrist: 1 }, bandrow: { Shoulder: 1 }, cablerow: { "Lower back": 1, Shoulder: 1 }, dbbench: { Shoulder: 2, Wrist: 1 },
   pushup: { Shoulder: 2, Wrist: 2 }, revlunge: { Knee: 2, Ankle: 1 }, stepup: { Knee: 1, Ankle: 1 }, plank: { Shoulder: 1, "Lower back": 1 },
   deadbug: {}, catcow: { Wrist: 1 }, hipflex: { Knee: 1, Hip: 1 }, walk: { Knee: 1, Ankle: 1 }, legpress: { Knee: 2, "Lower back": 1 },
+  slbal: { Knee: 1, Ankle: 1 }, stepdown: { Knee: 1 }, sideplank: { Shoulder: 1 }, birddog: {},
   ramp1: { Knee: 2, Ankle: 2 }, ramp2: { Knee: 1 }, ramp3: { Shoulder: 1 }, ramp4: { Knee: 2, Ankle: 2, Shoulder: 2 },
 };
 const KNEELING = new Set(["hipflex", "catcow", "revlunge"]);
@@ -811,6 +827,11 @@ function viewToday() {
     cards.push(`<div class="card info"><div class="t-title">${S.crammingThisWeek} cramming days this week</div>
       <div class="muted">Exams coming? A pause lowers the weekly target to 2 strength + 1 cardio${S.game ? " and stops fading" : ""}.</div>
       <div class="row mt"><button class="btn tonal" data-a="openPause" data-v="Exams">Start exams pause</button><button class="btn text" data-a="dismissPauseOffer">Not now</button></div></div>`);
+  } else if (S.offer && S.offer.id === "goaltests") {   // CP-1 kind 2: tests are due (every 4 weeks)
+    cards.push(`<div class="card"><div class="row between"><span class="over">Goal tests are due</span><button class="whybtn" data-a="why" data-v="goaltests">Why?</button></div>
+      <div class="t-title mt">3 tests · about 10 min</div>
+      <div class="muted">Balance, reach and time before gassed. They show what's getting better.</div>
+      <div class="row mt"><button class="btn tonal" data-a="offerYes">Start</button><button class="btn text" data-a="offerNo">Not now</button></div></div>`);
   } else if (S.offer) {
     cards.push(`<div class="card"><div class="row between"><span class="over">Ready for…</span><button class="whybtn" data-a="why" data-v="offer">Why?</button></div>
       <div class="t-title mt">Intervals, once a week</div>
@@ -830,6 +851,8 @@ function viewToday() {
     ${stretchRow("morning")}
     ${S.doneToday.map(d => `<div class="listrow" style="cursor:default"><span class="grow">✓ ${esc(d.name)} <span class="muted t-label">· ${esc(d.meta)}</span></span>${S.game && d.xp ? `<span class="badge xp">${esc(d.xp)}</span>` : ""}</div>`).join("")}
     ${stretchRow("addons")}
+    ${(pb => pb && S.prehabDone < 3 ? `<div class="listrow" style="cursor:default"><span class="grow"><b>Prehab · ${esc(pb.title.toLowerCase())}</b> <span class="muted t-label">· ~${pb.min} min · ${S.prehabDone} of 3 this week</span></span>
+      <button class="btn" data-a="startPrehab">Start</button></div>` : "")(prehabBlock())}
     <button class="btn text" data-a="why" data-v="stretch">Why stretch in the morning?</button></div>`);
   const L = S.last;
   return `<div class="top"><h1>Today</h1><span class="t-label muted">Mon 23 Nov · ${syncBadge()}</span></div>
@@ -884,11 +907,11 @@ function viewProgress() {
       <div class="card"><div class="row between"><span class="over">Behind-the-back reach · 8 weeks</span><span class="t-label muted">lower = better</span></div>
         ${lineChart(S.reach.left, { h: 120, label: "Towel stretch hand gap, left hand on top, centimetres", lowerIsBetter: true })}
         <div class="t-label">Hand gap · left on top <b class="num">${S.reach.left.at(-1)} cm</b> (${S.reach.left.at(-1) - S.reach.left[0]}) · right on top <b class="num">${S.reach.right.at(-1)} cm</b> (${S.reach.right.at(-1) - S.reach.right[0]})</div></div>
-      <div class="card"><div class="row between"><span class="over">Goal tests · every 4 weeks</span><span class="t-label muted">next in 5 days</span></div>
-        <div class="listrow" style="cursor:default"><span class="grow">Badminton: time before gassed</span><b class="num">25 min</b><span class="t-label muted">&nbsp;(+7)</span></div>
-        <div class="listrow" style="cursor:default"><span class="grow">Single-leg balance</span><b class="num">30 s</b><span class="t-label muted">&nbsp;each leg ✓</span></div>
+      ${(G => `<div class="card"><div class="row between"><span class="over">Goal tests · every 4 weeks</span><span class="t-label muted">${G.nextIn > 0 ? `next in ${G.nextIn} days` : "due now"}</span></div>
+        <div class="listrow" style="cursor:default"><span class="grow">Badminton: time before gassed</span><b class="num">${G.gassed === 30 ? "30+" : G.gassed} min</b></div>
+        <div class="listrow" style="cursor:default"><span class="grow">Single-leg balance</span><b class="num">${G.bal.r} s · ${G.bal.l} s</b><span class="t-label muted">&nbsp;${G.bal.r >= 30 && G.bal.l >= 30 ? "✓" : ""}</span></div>
         <div class="listrow" style="cursor:default"><span class="grow">Reach test</span><span class="t-label muted">weekly · chart above</span></div>
-        <button class="btn text" data-a="why" data-v="goaltests">How goal tests work</button></div>
+        <div class="row mt"><button class="btn tonal" data-a="openGoalTests">${G.nextIn > 0 ? "Do them now" : "Start the tests"}</button><button class="btn text" data-a="why" data-v="goaltests">How they work</button></div></div>`)(S.goalTests)}
       <button class="card listrow chev" data-a="seg" data-v="photos" style="width:100%"><span class="grow"><b>Progress photos</b><br><span class="muted t-label">last: 1 week ago</span></span></button>`;
   } else {
     if (!S.photosUnlocked) {
@@ -915,9 +938,9 @@ function viewYou() {
   const unlocks = `<button class="listrow chev" data-a="why" data-v="unlock"><span class="grow"><b>${S.game ? "Unlocks (2)" : "New exercises available"}</b><br><span class="muted t-label">Reverse lunge — 3 pain-free weeks · Ring row</span></span></button>`;
   const programs = `<div class="card"><div class="over">Programs</div>
       <button class="listrow chev" data-a="info" data-v="program"><span class="grow"><b>${esc(S.goal)}</b><br><span class="muted t-label">Strength A/B, ${S.days.length} a week</span></span></button>
-      <button class="listrow chev" data-a="why" data-v="cardio"><span class="grow"><b>Cardio · week ${S.cardioWeek} of 8</b><br><span class="muted t-label">30 min · 2.8–3.0 mph · 5–6 % · next step: speed only${S.intervalsOn ? " · + intervals weekly" : ""}</span></span></button>
-      ${S.sport ? `<button class="listrow chev" data-a="why" data-v="sport"><span class="grow"><b>Sport · ${esc(S.sport.name)}</b><br><span class="muted t-label">${S.sport.days.join(", ")} · no hard legs the day before</span></span></button>` : ""}
-      ${S.limitations.length ? `<button class="listrow chev" data-a="why" data-v="prehab"><span class="grow"><b>Prehab · ${esc(S.limitations[0].joint.toLowerCase())} stability, stage 1</b><br><span class="muted t-label">2 of 3 this week · 10–12 min</span></span></button>` : ""}
+      ${(c => `<button class="listrow chev" data-a="openCardio"><span class="grow"><b>Cardio · week ${S.cardioWeek} of 8</b><br><span class="muted t-label">${c.min} min · ${spd(c.sp)} · ${c.inc} % · next: ${cardioNext() ? cardioNext().change : "speed"}${S.intervalsOn ? " · + intervals weekly" : ""}</span></span></button>`)(cardioNow())}
+      <button class="listrow chev" data-a="openSport"><span class="grow"><b>Sport · ${S.sport ? esc(S.sport.name) : "none"}</b><br><span class="muted t-label">${S.sport ? `${S.sport.days.join(", ")} · no hard legs the day before` : "Pick one to protect its days"}</span></span></button>
+      ${prehabBlock() ? `<button class="listrow chev" data-a="why" data-v="prehab"><span class="grow"><b>Prehab · ${esc(prehabBlock().title.toLowerCase())}</b><br><span class="muted t-label">${S.prehabDone} of 3 this week · ~${prehabBlock().min} min</span></span></button>` : ""}
       <button class="listrow chev" data-a="openLimits"><span class="grow"><b>Body limitations</b><br><span class="muted t-label">${esc(limitsSummary())}</span></span></button></div>`;
   if (!S.game) {
     const cells = Array.from({ length: 84 }, (_, i) => `<i class="${[0, 2, 4, 7, 9, 10, 15, 17, 19, 22, 24, 28, 30, 32, 35, 37, 38, 43, 45, 47, 50, 52, 56, 58, 60, 63, 65, 66, 71, 73, 75, 77, 78, 79].includes(i) ? (i % 3 ? "d2" : "d1") : ""}"></i>`).join("");
@@ -1092,6 +1115,204 @@ function viewWizard() {
     <div style="padding:0 var(--l)">${dots}</div>
     <div class="scroll mt2">${q}</div>
     <div class="bottom">${needsBuild ? `<button class="primary" data-a="wizBuild">BUILD MY PLAN  ›</button>` : ""}<button class="btn text" data-a="wizBack" style="align-self:flex-start">‹ ${backLabel}</button></div>`;
+}
+
+/* =====================================================================
+   Coach+ (F26–F28 · UI spec CP-1 … CP-6): goal tests, cardio program +
+   talk test + cardio session, prehab blocks, sport profile.
+   Timers use stored start times like the strength session (G10).
+   ===================================================================== */
+const spd = mph => S.units === "kg" ? `${(mph * 1.609).toFixed(1)} km/h` : `${mph.toFixed(1)} mph`;
+const CARDIO_START_MIN = 25, CARDIO_MAX_MIN = 40;
+// One change per 2-week step (P10): +5 min until 40, then speed (+0.2 mph) and incline (+1 %) take turns
+const cardioSteps = () => { const b = S.cardioBase, rows = []; let min = CARDIO_START_MIN, sp = b.speed, inc = b.incline, turn = 0;
+  for (let st = 0; st < 4; st++) {
+    let change = "talk test";
+    if (st > 0) { if (min < CARDIO_MAX_MIN) { min += 5; change = "+5 min"; } else if (turn++ % 2 === 0) { sp = +(sp + .2).toFixed(1); change = "+0.2 mph"; } else { inc += 1; change = "+1 %"; } }
+    rows.push({ weeks: [st * 2 + 1, st * 2 + 2], min, sp, inc, change }); }
+  return rows; };
+// By index, not object identity: each cardioSteps() call builds new row objects
+const cardioIdx = () => { const i = cardioSteps().findIndex(r => S.cardioWeek <= r.weeks[1]); return i < 0 ? 3 : i; };
+const cardioNow = () => cardioSteps()[cardioIdx()];
+const cardioNext = () => cardioSteps()[cardioIdx() + 1];
+const impactOut = () => S.limitations.some(l => ["Knee", "Ankle", "Hip", "Lower back"].includes(l.joint) && l.stage < 4) || S.redFlags.length > 0;
+
+function viewCardioProgram() {   // CP-3
+  const rows = cardioSteps(), now = rows[cardioIdx()], next = rows[cardioIdx() + 1], b = S.cardioBase;
+  return `<div class="top"><button class="btn icon" data-a="closeOverlay" aria-label="Back">‹</button><h1>Cardio program</h1><button class="whybtn" data-a="why" data-v="cardio">Why?</button></div>
+    <div class="scroll" data-scroll="cardio">
+      <div class="card"><div class="t-title">Week ${S.cardioWeek} of 8 · 2 walks a week</div>
+        <p class="t-label muted">Built from your talk test (${b.date}): ${spd(b.speed)} at ${b.incline} %. Each walk adds 5 min easy before and after.</p></div>
+      <div class="card"><table class="ctable"><thead><tr><th>Weeks</th><th>Main</th><th>Speed</th><th>Incline</th><th>Change</th></tr></thead><tbody>
+        ${rows.map(r => { const on = r === now; return `<tr class="${on ? "now" : ""}" ${on ? 'aria-current="true"' : ""}><td>${on ? "▶ " : ""}${r.weeks[0]}–${r.weeks[1]}</td><td>${r.min}′</td><td>${spd(r.sp)}</td><td>${r.inc} %</td><td>${r.change}</td></tr>`; }).join("")}
+      </tbody></table>
+      <p class="t-caption muted mt">▶ = this week. After week 8: speed, then incline, one at a time.</p></div>
+      <div class="card">
+        <div class="listrow" style="cursor:default"><span class="grow"><b>Next change</b><br><span class="t-label muted">One thing every 2 weeks, never two at once</span></span><span class="t-label">${next ? `${next.change} · week ${next.weeks[0]}` : "speed · week 9"}</span></div>
+        <div class="listrow" style="cursor:default"><span class="grow"><b>Intervals</b><br><span class="t-label muted">6 × (1 min faster + 2 min easy)</span></span><span class="t-label">${S.intervalsOn ? "✓ once a week" : S.cardioWeek > 4 ? "offered on Today" : "after week 4"}</span></div>
+        <div class="listrow" style="cursor:default"><span class="grow"><b>Jogging</b><br><span class="t-label muted">${impactOut() ? "Not offered yet: a joint limitation keeps impact out" : "Offered after 2 weeks at 40 min and 8 pain-free weeks"}</span></span></div>
+        <button class="listrow chev" data-a="openTalk"><span class="grow"><b>Redo the talk test</b><br><span class="t-label muted">10 min · finds your easy pace again</span></span></button></div>
+    </div>
+    <div class="bottom"><button class="primary" data-a="startWalk">▶  START TODAY'S ${S.intervalsOn ? "INTERVAL WALK" : "WALK"} · ${now.min + 10}′</button></div>`;
+}
+
+// Talk test (CP-3 baseline): 10 minutes; every 2 minutes "Can you talk, but not sing?"
+const ttElapsed = () => Date.now() - S.tt.start + S.tt.skipMs;
+function viewTalk() {
+  const t = S.tt;
+  if (t.result) return `<div class="top"><button class="btn icon" data-a="ttClose" aria-label="Close">✕</button><h1>Talk test</h1></div>
+    <div class="scroll" data-scroll="talk"><div class="card" style="text-align:center"><div class="over">Your easy (zone 2) pace</div>
+      <div class="t-display num mt">${spd(t.sp)}</div><div class="t-title">at ${t.inc} % incline</div>
+      <p class="t-label muted">You could talk, but not sing. Your walks use this pace from the next one; you stay in week ${S.cardioWeek}.</p></div>
+      <div class="card t-label">${t.answers.map((a, i) => `<div class="listrow" style="cursor:default"><span class="grow">${(i + 1) * 2}:00</span><span>${a}</span></div>`).join("")}</div></div>
+    <div class="bottom"><button class="primary" data-a="ttSave">SAVE PACE</button><button class="btn text" data-a="ttClose">Don't save</button></div>`;
+  const el = ttElapsed(), nextQ = (t.answers.length + 1) * 2;
+  return `<div class="top"><button class="btn icon" data-a="ttClose" aria-label="Stop the test">✕</button><h1>Talk test</h1><span class="t-label muted">10 min</span></div>
+    <div class="scroll" data-scroll="talk">
+      <div class="card" style="text-align:center"><div class="t-display num" data-t="tttime">${mmss(el)}</div><div class="t-label muted">of 10:00 · question ${Math.min(5, t.answers.length + (t.asking ? 1 : 0))} of 5</div>
+        <div class="over mt2">Treadmill</div><div class="t-headline num">${spd(t.sp)} · ${t.inc} %</div></div>
+      ${t.asking ? `<div class="card info" role="alert"><div class="t-title">Can you talk, but not sing?</div>
+          <button class="choice" data-a="ttAnswer" data-v="harder"><span class="t-title">Yes, harder</span><span class="muted t-label">Easy: I could sing → +0.2 mph</span></button>
+          <button class="choice" data-a="ttAnswer" data-v="right"><span class="t-title">That's it</span><span class="muted t-label">Talking works, singing doesn't → keep</span></button>
+          <button class="choice" data-a="ttAnswer" data-v="hard"><span class="t-title">Too hard</span><span class="muted t-label">I can't finish a sentence → −0.2 mph</span></button></div>`
+        : `<div class="card t-label muted">Walk and breathe. The next question comes at ${nextQ}:00. Only the speed changes; keep the incline.</div>`}
+      <p class="t-caption muted">Prototype: <button class="btn text" style="padding:0 var(--s)" data-a="ttSkip">⏩ skip 2 min</button></p>
+    </div>
+    <div class="bottom"><button class="secondary" data-a="ttClose">Stop the test</button></div>`;
+}
+
+// Cardio session (CP-4): 5 min easy → main → 5 min easy. Intervals: the first 18 min of the main block.
+const csElapsed = () => { const c = S.cs; return (c.pausedAt || Date.now()) - c.start - c.pausedMs + c.skipMs; };
+const csWhere = () => { const c = S.cs, t = (c.done ? c.endMs : csElapsed()) / 60000; let acc = 0;
+  for (let i = 0; i < c.segs.length; i++) { const sg = c.segs[i];
+    if (t < acc + sg.min) { const into = t - acc; let iv = null;
+      if (c.ivl && sg.k === "Main" && into < 18) { const n = Math.floor(into / 3), inB = into - n * 3;
+        iv = inB < 1 ? { fast: true, n: n + 1, left: (1 - inB) * 60000 } : { fast: false, n: n + 1, left: (3 - inB) * 60000 }; }
+      return { i, left: (acc + sg.min - t) * 60000, iv }; }
+    acc += sg.min; }
+  return { i: c.segs.length, left: 0, iv: null }; };
+const csPace = w => { const c = S.cs, sg = c.segs[Math.min(w.i, c.segs.length - 1)];
+  return { sp: +(sg.sp + (w.iv && w.iv.fast ? .5 : 0) + c.adj.sp).toFixed(1), inc: Math.max(0, sg.inc + c.adj.inc) }; };
+function viewCardio() {
+  const c = S.cs, w = csWhere(), finished = c.done || w.i >= c.segs.length;
+  const title = c.ivl ? "Interval walk" : "Zone 2 walk";
+  if (finished) {
+    const min = Math.max(1, Math.round((c.endMs || csElapsed()) / 60000)), xp = min * (c.ivl ? 3 : 2), main = c.segs[1];
+    return `<div class="top"><h1>${title} done</h1></div>
+      <div class="scroll" data-scroll="cardio-done">
+        <div class="card"><div class="statrow"><div><b class="num t-number">${min}</b><span class="t-label muted">minutes</span></div><div><b class="num t-number">${spd(main.sp + c.adj.sp).split(" ")[0]}</b><span class="t-label muted">${spd(1).split(" ")[1]}</span></div><div><b class="num t-number">${main.inc + c.adj.inc}</b><span class="t-label muted">% incline</span></div></div>
+          ${S.game ? `<div class="mt"><span class="badge xp">+${xp} Stamina XP</span></div>` : ""}</div>
+        ${S.cardioWeek <= 2 ? `<div class="card"><div class="t-title">How was the pace?</div><p class="t-label muted">Asked in your first 2 weeks. It sets the next walk.</p>
+          ${[["easy", "Too easy", "Next walk +0.2 mph"], ["right", "About right", "Keep it"], ["hard", "Too hard", "Next walk −0.2 mph"]].map(([k, t, d]) => `<button class="choice ${c.feel === k ? "sel" : ""}" aria-pressed="${c.feel === k}" data-a="csFeel" data-v="${k}"><span class="t-title">${t}</span><span class="muted t-label">${d}</span></button>`).join("")}</div>` : ""}
+      </div>
+      <div class="bottom"><button class="primary" data-a="csSave">SAVE WALK</button></div>`;
+  }
+  const sg = c.segs[w.i], pace = csPace(w);
+  return `<div class="top"><button class="btn icon" data-a="csMin" aria-label="Minimise walk">⌄</button><span class="grow t-title">${title}</span><span class="t-label muted">Week ${S.cardioWeek}</span></div>
+    <div class="scroll" data-scroll="cardio-run">
+      <div class="chips">${c.segs.map((s, i) => `<span class="chip ${i === w.i ? "on" : ""}" style="pointer-events:none">${i < w.i ? "✓ " : i === w.i ? "● " : ""}${s.k} · ${s.min}′</span>`).join("")}</div>
+      <div class="card" style="text-align:center"><div class="t-display num" style="font-size:56px;line-height:64px" data-t="cstime">${mmss(w.left)}</div>
+        <div class="t-label muted">${sg.k} left · <span data-t="cstotal">${mmss(csElapsed())}</span> total${c.pausedAt ? " · <b>paused</b>" : ""}</div></div>
+      ${w.iv ? `<div class="card ${w.iv.fast ? "alert" : "info"}" role="status"><div class="row between"><span class="t-headline">${w.iv.fast ? "▲ Faster now — 1 min" : "Easy — 2 min"}</span><span class="t-label">${w.iv.n} of 6</span></div>
+          <div class="t-label muted"><span data-t="csiv">${mmss(w.iv.left)}</span> left in this part</div></div>` : ""}
+      <div class="card">
+        <div class="row between"><b>Speed</b><div class="stepper"><button class="btn" data-a="csAdj" data-v="sp:-1" aria-label="Slower">−</button><span class="val t-number">${spd(pace.sp)}</span><button class="btn" data-a="csAdj" data-v="sp:1" aria-label="Faster">+</button></div></div>
+        <div class="row between mt"><b>Incline</b><div class="stepper"><button class="btn" data-a="csAdj" data-v="inc:-1" aria-label="Less incline">−</button><span class="val t-number">${pace.inc} %</span><button class="btn" data-a="csAdj" data-v="inc:1" aria-label="More incline">+</button></div></div>
+        <p class="t-label mt">${sg.k === "Main" && !(w.iv && w.iv.fast) ? "Talk test: you can talk, but not sing." : sg.k === "Main" ? "Breathing hard is fine for this minute." : "Easy pace: let your breathing settle."}</p>
+        ${S.railTip && sg.k !== "Cool-down" ? `<p class="t-caption muted">Don't hold the rails — fingertips for balance are fine.</p>` : ""}</div>
+      <p class="t-caption muted">Beep + buzz at each change. Prototype: <button class="btn text" style="padding:0 var(--s)" data-a="csSkip">⏩ skip 1 min</button></p>
+    </div>
+    <div class="bottom"><button class="primary" data-a="csPause">${c.pausedAt ? "▶  RESUME" : "PAUSE"}</button><button class="btn text" data-a="csFinish">Finish</button></div>`;
+}
+
+// Goal tests (CP-2): one test per screen, three input kinds — timer, stepper, choice
+const GT = [
+  { id: "balance", name: "Single-leg balance", skill: "Legs", input: "timer",
+    how: "Stand on one leg, hands on your hips. Stop when the other foot touches down or a hand leaves your hip.", safety: "Stand next to a wall or a chair. Stops by itself at 60 s." },
+  { id: "reach", name: "Reach test", skill: "Mobility", input: "stepper",
+    how: "Towel stretch position: one hand over the shoulder, the other up your back. Measure the gap between the fingertips.", safety: "Mild stretch only. No bouncing." },
+  { id: "gassed", name: "Time before gassed", skill: "Stamina", input: "choice",
+    how: "Think of your last badminton game (Sat 21). When did you start to get gassed: out of breath and slower to the shuttle?", safety: "" },
+];
+const delta = (now, before, lowerBetter = false) => { const d = now - before; if (!d) return "same"; const good = lowerBetter ? d < 0 : d > 0; return `${d > 0 ? "+" : "−"}${Math.abs(d)}${good ? " ↑" : " ↓"}`; };
+function viewGoalTest() {
+  const g = S.gt, G = S.goalTests, N = GT.length;
+  const top = `<div class="top"><button class="btn icon" data-a="gtClose" aria-label="Stop the tests">✕</button><h1>Goal tests</h1><span class="t-label muted">${g.i < N ? `${g.i + 1} of ${N}` : "Done"}</span></div>
+    <div style="padding:0 var(--l)"><div class="stepdots onb" aria-hidden="true">${GT.map((_, i) => `<i class="${i <= g.i ? "on" : ""}"></i>`).join("")}</div></div>`;
+  if (g.i >= N) {
+    const rows = [
+      g.bal[1] != null ? ["Single-leg balance", `${g.bal[0]} s right · ${g.bal[1]} s left`, `${delta(g.bal[0], G.bal.r)} · ${delta(g.bal[1], G.bal.l)}`] : ["Single-leg balance", "skipped", ""],
+      g.reach ? ["Reach test (gap)", `${g.reach.right} cm · ${g.reach.left} cm`, `${delta(g.reach.right, S.reach.right.at(-1), true)} · ${delta(g.reach.left, S.reach.left.at(-1), true)}`] : ["Reach test", "skipped", ""],
+      g.gassed ? ["Time before gassed", g.gassed === 30 ? "30+ min" : `${g.gassed} min`, delta(g.gassed, G.gassed)] : ["Time before gassed", g.later ? "after Sat's game" : "skipped", ""]];
+    const gate = g.bal[1] != null && g.bal[0] >= 30 && g.bal[1] >= 30;
+    return `${top}<div class="scroll mt" data-scroll="gt-done">
+        <div class="t-headline">Tests done</div><p class="t-label muted">Saved to Progress → Body. Next tests in 4 weeks.</p>
+        <div class="card">${rows.map(([n, v, d]) => `<div class="listrow" style="cursor:default"><span class="grow"><b>${n}</b><br><span class="t-label muted">${v}</span></span><span class="t-label">${d}</span></div>`).join("")}</div>
+        ${gate ? `<div class="card info t-label">✓ 30 s on each leg: one of the checks for phase 2 (jump training). The rest come from your log.</div>` : ""}
+        ${S.game ? `<p class="t-label">${["Legs", "Mobility", "Stamina"].filter((_, i) => [g.bal[1] != null, !!g.reach, !!g.gassed][i]).map(s => `<span class="badge xp">+10 ${s} XP</span>`).join(" ")}</p>` : ""}
+        <p class="t-caption muted">↑ better · ↓ worse than last time. One test is one day: sleep and stress move it a little.</p></div>
+      <div class="bottom"><button class="primary" data-a="gtFinish">FINISH</button></div>`;
+  }
+  const T = GT[g.i];
+  let body = "", primary = "";
+  if (T.input === "timer") {
+    const leg = g.leg === 0 ? "Right leg" : "Left leg", sec = g.phase === "timing" ? Math.floor((Date.now() - g.t0) / 1000) : null;
+    if (g.phase === "result") {
+      body = `<div class="card"><div class="listrow" style="cursor:default"><span class="grow"><b>Right leg</b></span><b class="num">${g.bal[0]} s</b><span class="t-label">&nbsp;${delta(g.bal[0], G.bal.r)}</span></div>
+        <div class="listrow" style="cursor:default"><span class="grow"><b>Left leg</b></span><b class="num">${g.bal[1]} s</b><span class="t-label">&nbsp;${delta(g.bal[1], G.bal.l)}</span></div>
+        <p class="t-caption muted">Last time: ${G.bal.r} s right · ${G.bal.l} s left</p></div>`;
+      primary = `<button class="primary" data-a="gtNext">NEXT TEST ›</button>`;
+    } else {
+      body = `<div class="card" style="text-align:center"><div class="t-title">${leg}</div>
+        <div class="t-display num" style="font-size:56px;line-height:64px" data-t="gttime">${mmss((sec || 0) * 1000)}</div>
+        <div class="t-label muted">counts up · last time ${g.leg === 0 ? G.bal.r : G.bal.l} s</div>
+        ${g.leg === 1 ? `<p class="t-label">Right leg: <b>${g.bal[0]} s</b></p>` : ""}</div>`;
+      primary = g.phase === "timing" ? `<button class="primary" data-a="gtStop">STOP · ${leg.toUpperCase()}</button>` : `<button class="primary" data-a="gtStart">START · ${leg.toUpperCase()}</button>`;
+    }
+  } else if (T.input === "stepper") {
+    body = `<div class="card">${[["right", "Right hand on top"], ["left", "Left hand on top"]].map(([k, lab]) => `<div class="row between mt"><b>${lab}</b>
+        <div class="stepper"><button class="btn" data-a="gtReach" data-v="${k}:-1" aria-label="Smaller gap">−</button><span class="val t-number">${g.reachPick[k] === 0 ? "Touching" : g.reachPick[k] + " cm"}</span><button class="btn" data-a="gtReach" data-v="${k}:1" aria-label="Bigger gap">+</button></div></div>
+        <div class="t-caption muted">last week ${S.reach[k].at(-1)} cm · smaller is better</div>`).join("")}</div>`;
+    primary = `<button class="primary" data-a="gtNext">NEXT TEST ›</button>`;
+  } else {
+    body = `<div class="card"><div class="t-label"><b>About how many minutes in?</b></div>
+      <div class="chips mt">${[10, 15, 20, 25, 30].map(m => `<button class="chip n ${g.gassed === m ? "on" : ""}" aria-pressed="${g.gassed === m}" data-a="gtGassed" data-v="${m}">${m === 30 ? "30+" : m}</button>`).join("")}</div>
+      <p class="t-caption muted mt">Last time: ${G.gassed} min. Not sure? Answer after your next game.</p></div>`;
+    primary = `<button class="primary" data-a="gtNext" ${g.gassed ? "" : "disabled"}>SEE RESULTS ›</button>`;
+  }
+  return `${top}<div class="scroll mt" data-scroll="gt-${g.i}">
+      <div class="row"><span class="t-headline grow">${T.name}</span><button class="whybtn" data-a="why" data-v="goaltests">Why?</button></div>
+      <p class="t-label">${T.how}</p>${T.safety ? `<p class="t-label muted">ⓘ ${T.safety}</p>` : ""}
+      ${body}</div>
+    <div class="bottom">${primary}${g.phase === "result" ? "" : T.input === "choice" ? `<button class="btn text" data-a="gtLater">Ask me after Saturday's game</button>` : `<button class="btn text" data-a="gtSkip">Skip this test</button>`}</div>`;
+}
+
+// Prehab block (CP-5): data, from limitations + sport (arc42 §8.21). Uses the guided session screens.
+const PREHAB = { Knee: { title: "Knee stability · stage 1", ids: ["slbal", "stepdown", "sideplank", "birddog"], min: 10 } };
+const prehabBlock = () => S.limitations.map(l => PREHAB[l.joint]).find(Boolean);
+
+// Sport profile (CP-6): data per sport (ADR-030). Only badminton is written so far.
+const SPORT_PROFILE = {
+  Badminton: { ramp: ["ramp1", "ramp2", "ramp3", "ramp4"], weak: [
+    ["Wrists and forearms", "Add-on stretches: wrist flexor, wrist extensor"], ["Inner thighs", "Add-on stretches: butterfly, side lunge"],
+    ["Back of the shoulder", "Add-on stretch: sleeper stretch"], ["Spine rotation", "Add-on stretch: open book"],
+    ["Knee control", "Prehab: knee stability (2–3 a week)"]] } };
+function viewSport() {
+  const sp = S.sport, P = sp && SPORT_PROFILE[sp.name];
+  const chip = (a, v, on) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${on}" data-a="${a}" data-v="${v}">${v}</button>`;
+  return `<div class="top"><button class="btn icon" data-a="closeOverlay" aria-label="Back">‹</button><h1>Sport</h1><button class="whybtn" data-a="why" data-v="sport">Why?</button></div>
+    <div class="scroll" data-scroll="sport">
+      <div class="chips">${SPORTS.map(n => chip("spSport", n, sp ? sp.name === n : n === "None")).join("")}</div>
+      ${sp ? `<div class="over mt2">Usual days</div><div class="chips mt">${WEEKDAYS.map(d => chip("spDay", d, sp.days.includes(d))).join("")}</div>
+        <p class="t-label muted mt">No hard leg session within 24 h before a sport day.</p>
+        <div class="card"><div class="row between"><span class="over">Before play · moving warm-up</span><button class="whybtn" data-a="why" data-v="sportwarm">Why?</button></div>
+          ${(P ? P.ramp : ["ramp1", "ramp2", "ramp3", "ramp4"]).map((id, i) => `<div class="listrow" style="cursor:default"><span class="thumbbtn ramp" style="width:44px;height:44px;font-size:18px" aria-hidden="true">${"RAMP"[i]}</span><span class="grow t-label">${esc(EX[id].name)}</span><span class="num t-label">${EX[id].sec / 60}′</span></div>`).join("")}
+          <p class="t-caption muted">Train now → <b>Before my sport</b>. No static holds before play.</p></div>
+        <div class="card"><div class="over">Weak spots and what covers them</div>
+          ${P ? P.weak.map(([a, c]) => `<div class="listrow" style="cursor:default"><span class="grow"><b>${a}</b><br><span class="t-label muted">${c}</span></span></div>`).join("")
+              : `<p class="t-label muted">The ${esc(sp.name.toLowerCase())} profile isn't written yet. You get the general warm-up; no weak spots listed.</p>`}</div>`
+        : `<p class="t-label muted mt">No sport. Pick one to protect its days and get its warm-up.</p>`}
+    </div>`;
 }
 
 /* =====================================================================
@@ -1405,6 +1626,7 @@ function viewSession() {
       <span class="grow t-label num"><span data-t="elapsed">${mmss(Date.now() - s.start)}</span> · ${setsLogged()} of ${setsTotal()} sets</span>
       <button class="btn" data-a="finishAsk">Finish</button></div>
     <div class="scroll" data-scroll="session">
+      ${s.plan.situation === "prehab" ? `<div class="t-label"><b>${esc(s.plan.title)}</b> · ~${s.plan.time} min · block ${S.prehabDone + 1} of 3 this week</div>` : ""}
       <div class="row between"><span class="t-label muted">${s.i + 1} of ${s.ex.length}</span>${e.isNew ? '<span class="badge new">NEW</span>' : ""}</div>
       <div class="row"><span class="t-headline grow">${esc(e.name)}</span><button class="whybtn" data-a="why" data-v="${e.whyKey}">Why?</button></div>
       <div class="why">why: ${esc(e.why)}</div><div class="t-label muted">Last time: ${esc(e.last)}</div>
@@ -1472,7 +1694,7 @@ function viewSettings() {
   const nav = (label, value, a, v) => `<button class="listrow chev" data-a="${a}" data-v="${v || ""}"><span class="grow">${label}</span><span class="t-label muted">${value}</span></button>`;
   return `<div class="top"><button class="btn icon" data-a="closeOverlay" aria-label="Back">‹</button><h1>Settings</h1></div>
     <div class="scroll" data-scroll="settings">
-      <div class="card"><div class="over">Profile</div>${nav("Goal program", esc(S.goal), "info", "program")}${nav("Training days", `${S.days.length} a week`, "info", "days")}${nav("Body limitations", esc(limitsSummary()), "openLimits")}${nav("Sport", esc(sportTxt()), "why", "sport")}</div>
+      <div class="card"><div class="over">Profile</div>${nav("Goal program", esc(S.goal), "info", "program")}${nav("Training days", `${S.days.length} a week`, "info", "days")}${nav("Body limitations", esc(limitsSummary()), "openLimits")}${nav("Sport", esc(sportTxt()), "openSport")}</div>
       <div class="card"><div class="over">Places &amp; equipment</div>${nav("Home", (k => k.length > 2 ? k.slice(0, 2).join(", ") + "…" : k.join(", "))(kitTxt(S.equip.home, S.units).split(", ")), "openEquip", "home")}${nav("Gym", "full gym", "openEquip", "gym")}${nav("Limited", "cramming checklist", "openEquip", "limited")}</div>
       <div class="card"><div class="over">Training</div>
         <div class="listrow" style="cursor:default"><span class="grow">Units</span>${seg("units", ["kg", "lb"])}</div>
@@ -1586,11 +1808,11 @@ function skillSheet(n) {
     const mornings = [...S.stretchWeek.slice(0, 6), S.stretchDone.morning].filter(Boolean).length;
     const body = stam
       ? sec("This week", `<div class="statrow"><div><b class="num t-number">95</b><span class="t-label muted">minutes</span></div><div><b class="num t-number">2</b><span class="t-label muted">sessions</span></div><div><b class="num t-number">+190</b><span class="t-label muted">XP</span></div></div>
-          <div class="listrow" style="cursor:default"><span class="grow">Zone 2 walk · Fri 20</span><span class="num">35 min · 3.0 mph · 6 %</span></div>
+          <div class="listrow" style="cursor:default"><span class="grow">Zone 2 walk · Fri 20</span><span class="num">${cardioNow().min} min · ${spd(cardioNow().sp)} · ${cardioNow().inc} %</span></div>
           <div class="listrow" style="cursor:default"><span class="grow">Badminton · Sun 22</span><span class="num">60 min</span></div>`)
         + sec("Minutes per week", weekBars([120, 140, 95, 95], "Minutes"))
         + sec("Program and test", `<div class="listrow" style="cursor:default"><span class="grow">Cardio program</span><span class="num">week ${S.cardioWeek} of 8</span></div>
-          <div class="listrow" style="cursor:default"><span class="grow">Time before gassed (badminton)</span><span class="num">25 min (+7)</span></div>`)
+          <div class="listrow" style="cursor:default"><span class="grow">Time before gassed (badminton)</span><span class="num">${S.goalTests.gassed === 30 ? "30+" : S.goalTests.gassed} min</span></div>`)
       : sec("This week", `<div class="statrow"><div><b class="num t-number">${mornings * 12}</b><span class="t-label muted">minutes</span></div><div><b class="num t-number">${mornings}/7</b><span class="t-label muted">mornings</span></div><div><b class="num t-number">+${mornings * 24}</b><span class="t-label muted">XP</span></div></div>`)
         + sec("Minutes per week", weekBars([40, 55, 48, mornings * 12], "Minutes"))
         + sec("Reach test (hand gap, lower = better)", `<div class="listrow" style="cursor:default"><span class="grow">Right hand on top</span>${spark(S.reach.right)}<b class="num">&nbsp;${S.reach.right.at(-1)} cm</b></div>
@@ -1720,6 +1942,8 @@ function viewTabs() {
   const mini = S.session && S.session.minimized ? (() => {
     const e = curEx(), k = e.done.findIndex(d => !d), left = S.session.restEnds ? S.session.restEnds - Date.now() : 0;
     return `<button class="mini" data-a="restore">▶ <span class="grow">${esc(e.name)} · ${k === -1 ? "done" : `set ${k + 1} of ${e.sets}`}${left > 0 ? ` · rest <span data-t="minirest">${mmss(left)}</span>` : ""}</span>⌃</button>`;
+  })() : S.cs && S.cs.minimized ? (() => { const w = csWhere();
+    return `<button class="mini" data-a="csRestore">▶ <span class="grow">${S.cs.ivl ? "Interval walk" : "Zone 2 walk"} · ${w.i < S.cs.segs.length ? S.cs.segs[w.i].k : "done"} · <span data-t="csmini">${mmss(w.left)}</span> left</span>⌃</button>`;
   })() : "";
   const body = { today: viewToday, log: viewLog, progress: viewProgress, you: viewYou }[S.tab]();
   return `<div class="screen ${S.fresh ? "enter" : ""}">${body}${mini}
@@ -1734,7 +1958,8 @@ function render() {
   const scrolls = {}; app.querySelectorAll("[data-scroll]").forEach(el => scrolls[el.dataset.scroll] = el.scrollTop);
   const top = S.overlay[S.overlay.length - 1];
   const OV = { wizard: viewWizard, plan: viewPlan, session: viewSession, review: viewReview, pain: viewPain, settings: viewSettings, equip: viewEquip, recovery: viewRecovery, capture: viewCapture, compare: viewCompare, stretch: viewStretch, limits: viewLimits, flare: viewFlare, onboard: viewOnboard,
-    signin: viewSignin, join: viewJoin, forgot: viewForgot, account: viewAccount, backups: viewBackups };
+    signin: viewSignin, join: viewJoin, forgot: viewForgot, account: viewAccount, backups: viewBackups,
+    cardioProgram: viewCardioProgram, talk: viewTalk, cardio: viewCardio, gtest: viewGoalTest, sportp: viewSport };
   let html = top ? `<div class="screen ${S.fresh ? "enter" : ""}">${OV[top]()}</div>` : viewTabs();
   html += viewSheet();
   if (S.reveal) html += viewReveal();
@@ -1807,10 +2032,10 @@ const A = {
     const meta = `${min} min · ${st.doneIds.length} stretches`;
     S.doneToday.push({ name: R.title, meta, xp: `+${xp} Mobility` }); (S.log["Mon 23"] ||= []).push({ t: R.title, meta });
     const mob = S.skills.find(s => s.n === "Mobility"); mob.xp = Math.min(need(mob) - 1, mob.xp + xp);
-    S.stretch = null; go(() => S.overlay.pop()); snack(`${R.title} saved${S.game ? ` · +${xp} Mobility XP` : ""}`); },
+    S.stretch = null; snack(`${R.title} saved${S.game ? ` · +${xp} Mobility XP` : ""}`); go(() => S.overlay.pop()); },
   stClose: () => { const st = S.stretch, R = ROUTINE[st.r];
     if (st.phase === "done") return A.stSave();
-    S.stretch = null; keepAwake(false); go(() => S.overlay.pop()); snack(`${R.title} stopped · ${st.doneIds.length} of ${R.ids.length} done`); },
+    S.stretch = null; keepAwake(false); snack(`${R.title} stopped · ${st.doneIds.length} of ${R.ids.length} done`); go(() => S.overlay.pop()); },
   skillTap: v => { if (!S.skills.find(x => x.n === v)) return; S.sheet = { kind: "skill", n: v }; render(); },
   skillTrain: () => { S.sheet = null; A.trainNow(); },
   tab: v => go(() => { S.tab = v; }),
@@ -1900,7 +2125,8 @@ const A = {
     const alt = EX[p.id].alts.find(a => fitsLimits(a).ok);
     snack(act === "drop" ? `${p.ex} drops a stage for 2 weeks${alt ? ` — ${EX[alt].name} instead` : ""}` : act === "hold" ? `Hold: ${p.ex} at the same load next time` : `${m}/10 and settled — keep going`);
     S.painPending = null; render(); },
-  offerYes: () => { S.offer = null; S.intervalsOn = true; snack("Intervals added — one walk a week, from next week"); render(); },
+  offerYes: () => { if (S.offer.id === "goaltests") { S.offer = null; return A.openGoalTests(); }
+    S.offer = null; S.intervalsOn = true; snack("Intervals added — one walk a week, from next week"); render(); },
   offerNo: () => { S.offer = null; snack("Hidden for 7 days"); render(); },
   openLimits: () => go(() => S.overlay.push("limits")),
   openLimitsFromSheet: () => { S.sheet = null; A.openLimits(); },
@@ -1920,16 +2146,18 @@ const A = {
       else msg = `${j} flare-up (${F.level}/10) registered — stays at stage 1`;
       S.painPending = { joint: j, side: F.side, ex: `your ${j.toLowerCase()}`, during: F.level };
     } else { S.painPending = { joint: j, side: F.side, ex: `your ${j.toLowerCase()}`, during: F.level }; msg = `${j} ${F.level}/10 registered — we'll ask tomorrow morning`; }
-    S.flare = null; go(() => S.overlay.pop()); snack(msg); },
+    S.flare = null; snack(msg); go(() => S.overlay.pop()); },
   limStage: v => { const [i, d] = v.split(":").map(Number), l = S.limitations[i]; l.stage = Math.max(1, Math.min(4, l.stage + d)); render(); },
   limSide: v => { const [i, sd] = v.split(":"); S.limitations[+i].side = sd; render(); },
   limRemove: v => { const l = S.limitations.splice(+v, 1)[0]; snack(`${l.joint} removed`, () => S.limitations.splice(+v, 0, l)); render(); },
   limAdd: v => { S.limitations.push({ joint: v, side: "Both", stage: 1 }); snack(`${v} added at stage 1 — the safest start`); render(); },
   _finalize: () => go(() => {
-    const s = S.session, kind = ["sore", "sport"].includes(s.plan.situation) ? "cardio" : "str";
+    const s = S.session, kind = ["sore", "sport"].includes(s.plan.situation) ? "cardio" : "str", prehab = s.plan.situation === "prehab";
     const wasComplete = questComplete();
-    const item = questItems().find(x => !x.done && x.k === kind) || questItems().find(x => !x.done);
+    // Prehab counts in the weekly plan, not the quest (arc42 §8.21): it never ticks a quest session
+    const item = prehab ? null : questItems().find(x => !x.done && x.k === kind) || questItems().find(x => !x.done);
     if (item) item.done = true;
+    if (prehab) S.prehabDone++;
     const nowComplete = questComplete() && !wasComplete;
     let tokenFull = false; if (nowComplete) { if (S.tokens < 2) S.tokens++; else tokenFull = true; }
     // XP to skills (stand-in for computeSheet); first skill to level up is celebrated
@@ -2001,6 +2229,69 @@ const A = {
 
   // Settings
   openSettings: () => go(() => S.overlay.push("settings")),
+  /* Coach+ (UI spec CP-2 … CP-6) */
+  openCardio: () => go(() => S.overlay.push("cardioProgram")),
+  openTalk: () => go(() => { const b = S.cardioBase; S.tt = { start: Date.now(), skipMs: 0, sp: Math.max(1.5, +(b.speed - .3).toFixed(1)), inc: b.incline, asking: false, answers: [], result: null }; S.overlay.push("talk"); }),
+  ttAnswer: v => { const t = S.tt; t.sp = +Math.max(1, t.sp + (v === "harder" ? .2 : v === "hard" ? -.2 : 0)).toFixed(1);
+    t.answers.push(v === "harder" ? `easy → ${spd(t.sp)}` : v === "hard" ? `too hard → ${spd(t.sp)}` : `that's it · ${spd(t.sp)}`); t.asking = false;
+    if (t.answers.length >= 5) t.result = { sp: t.sp, inc: t.inc };
+    render(); },
+  ttSkip: () => { S.tt.skipMs += 120000; A._ttTick(); },
+  ttSave: () => { const t = S.tt; S.cardioBase = { speed: t.sp, incline: t.inc, date: "Mon 23 Nov" }; S.tt = null;
+    snack(`Saved: ${spd(t.sp)} at ${t.inc} % from your next walk`); go(() => S.overlay.pop()); },
+  ttClose: () => { S.tt = null; go(() => S.overlay.pop()); },
+  _ttTick: () => { const t = S.tt; if (!t || t.asking || t.result) return render();
+    if (ttElapsed() >= (t.answers.length + 1) * 120000) { t.asking = true; beep(880); buzz(200); } render(); },
+  startWalk: () => go(() => { const r = cardioNow(), easy = { sp: +(r.sp - .5).toFixed(1), inc: Math.max(0, r.inc - 4) };
+    S.cs = { ivl: S.intervalsOn, start: Date.now(), pausedMs: 0, pausedAt: null, skipMs: 0, adj: { sp: 0, inc: 0 }, lastI: 0, lastFast: null, feel: "right", done: false,
+      segs: [{ k: "Warm-up", min: 5, ...easy }, { k: "Main", min: r.min, sp: r.sp, inc: r.inc }, { k: "Cool-down", min: 5, ...easy }] };
+    S.overlay = ["cardio"]; keepAwake(true); }),
+  csAdj: v => { const [k, d] = v.split(":"), a = S.cs.adj; if (k === "sp") a.sp = +(a.sp + d * .1).toFixed(1); else a.inc += +d; render(); },
+  csPause: () => { const c = S.cs; if (c.pausedAt) { c.pausedMs += Date.now() - c.pausedAt; c.pausedAt = null; } else c.pausedAt = Date.now(); render(); },
+  csSkip: () => { S.cs.skipMs += 60000; A._csTick(true); },
+  csMin: () => go(() => { S.cs.minimized = true; S.overlay = []; S.tab = "today"; keepAwake(false); }),
+  csRestore: () => go(() => { S.cs.minimized = false; S.overlay = ["cardio"]; keepAwake(true); }),
+  csFinish: () => { const c = S.cs; c.endMs = csElapsed(); c.done = true; keepAwake(false); render(); },
+  csFeel: v => { S.cs.feel = v; render(); },
+  csSave: () => { const c = S.cs, min = Math.max(1, Math.round(c.endMs / 60000)), xp = min * (c.ivl ? 3 : 2), m = c.segs[1], name = c.ivl ? "Interval walk" : "Zone 2 walk";
+    const meta = `${min} min · ${spd(m.sp + c.adj.sp)} · ${m.inc + c.adj.inc} %`;
+    const item = questItems().find(x => !x.done && x.k === "cardio"); if (item) item.done = true;
+    const st = S.skills.find(x => x.n === "Stamina"); if (st) st.xp += xp;
+    S.doneToday.push({ name, meta, xp: `+${xp} XP` }); (S.log["Mon 23"] = S.log["Mon 23"] || []).push({ t: name, meta });
+    if (S.cardioWeek <= 2 && c.feel !== "right") S.cardioBase.speed = +(S.cardioBase.speed + (c.feel === "easy" ? .2 : -.2)).toFixed(1);
+    S.railTip = false; S.cs = null; S.overlay = []; S.tab = "today";
+    snack(`Saved: ${name}, ${min} min${S.game ? ` · +${xp} Stamina XP` : ""}`); render(); },
+  // Every 250 ms (and after a skip): beep at each change, full render only when the part changes
+  _csTick: force => { const c = S.cs; if (!c || c.done || c.pausedAt && !force) return;
+    const w = csWhere();
+    if (w.i >= c.segs.length) { c.endMs = c.segs.reduce((a, x) => a + x.min, 0) * 60000; c.done = true; beep(); buzz(300); keepAwake(false); return render(); }
+    const fast = w.iv ? w.iv.fast : null;
+    if (w.i !== c.lastI || fast !== c.lastFast) { if (w.i !== c.lastI) c.adj = { sp: 0, inc: 0 }; c.lastI = w.i; c.lastFast = fast; beep(fast ? 1100 : 880); buzz(300); return render(); }
+    if (force) return render();
+    const set = (k, t) => { const el = document.querySelector(`[data-t="${k}"]`); if (el) el.textContent = t; };
+    set("cstime", mmss(w.left)); set("cstotal", mmss(csElapsed())); set("csmini", mmss(w.left)); if (w.iv) set("csiv", mmss(w.iv.left)); },
+  openGoalTests: () => go(() => { S.gt = { i: 0, leg: 0, phase: "ready", bal: [null, null], reach: null, reachPick: { right: S.reach.right.at(-1), left: S.reach.left.at(-1) }, gassed: null, later: false };
+    S.overlay.push("gtest"); }),
+  gtStart: () => { Object.assign(S.gt, { phase: "timing", t0: Date.now() }); beep(990); buzz(60); render(); },
+  gtStop: (auto) => { const g = S.gt, sec = Math.min(60, Math.round((Date.now() - g.t0) / 1000)); g.bal[g.leg] = sec; beep(); buzz(200);
+    if (g.leg === 0) { g.leg = 1; g.phase = "ready"; } else g.phase = "result"; render(); },
+  gtReach: v => { const [k, d] = v.split(":"), g = S.gt; g.reachPick[k] = Math.max(0, g.reachPick[k] + +d); render(); },
+  gtGassed: v => { S.gt.gassed = +v; render(); },
+  gtNext: () => { const g = S.gt; if (GT[g.i].id === "reach") g.reach = { ...g.reachPick }; g.i++; g.phase = "ready"; render(); },
+  gtSkip: () => { const g = S.gt; if (GT[g.i].id === "balance") g.bal = [null, null]; g.i++; g.phase = "ready"; render(); },
+  gtLater: () => { S.gt.later = true; S.gt.gassed = null; S.gt.i++; render(); },
+  gtClose: () => { S.gt = null; go(() => S.overlay.pop()); },
+  gtFinish: () => { const g = S.gt, G = S.goalTests;
+    if (g.bal[1] != null) G.bal = { r: g.bal[0], l: g.bal[1] };
+    if (g.reach) { S.reach.right[S.reach.right.length - 1] = g.reach.right; S.reach.left[S.reach.left.length - 1] = g.reach.left; }
+    if (g.gassed) G.gassed = g.gassed;
+    G.nextIn = 28; S.gt = null; snack("Saved to Progress → Body · next tests in 4 weeks"); go(() => S.overlay.pop()); },
+  startPrehab: () => { const pb = prehabBlock(); if (!pb) return;
+    S.plan = { title: pb.title, situation: "prehab", time: pb.min, warm: "", warmMin: 0, stretchMin: 0, notes: [], main: pb.ids.map(id => ({ id, ...EX[id] })) };
+    A.startSession(); },
+  openSport: () => go(() => S.overlay.push("sportp")),
+  spSport: v => { S.sport = v === "None" ? null : { name: v, days: S.sport ? S.sport.days : [] }; render(); },
+  spDay: v => { const d = S.sport.days; S.sport.days = d.includes(v) ? d.filter(x => x !== v) : sortDays([...d, v]); render(); },
   /* Account & sync (UI spec AC-1 … AC-5) */
   openAcct: v => go(() => {
     if (["signin", "join", "forgot"].includes(v)) S.form = { server: "ironlog.example.com", user: S.form.user || "" };
@@ -2127,6 +2418,16 @@ setInterval(() => {
     set("hold", mmss(left)); set("holdbtn", mmss(now - h.startedAt));
     const ring = document.querySelector('[data-t="ring"]'); if (ring) ring.setAttribute("stroke-dashoffset", C * (1 - left / (e.cur.sec * 1000)));
   }
+}, 250);
+
+/* Coach+ timers: cardio session, talk test, balance test */
+setInterval(() => {
+  if (S.cs) A._csTick();
+  if (S.tt && !S.tt.result) { if (!S.tt.asking && ttElapsed() >= (S.tt.answers.length + 1) * 120000) A._ttTick();
+    else { const el = document.querySelector('[data-t="tttime"]'); if (el) el.textContent = mmss(Math.min(600000, ttElapsed())); } }
+  const g = S.gt; if (g && g.phase === "timing") { const sec = Math.floor((Date.now() - g.t0) / 1000);
+    if (sec >= 60) return A.gtStop(true);
+    const el = document.querySelector('[data-t="gttime"]'); if (el) el.textContent = mmss(sec * 1000); }
 }, 250);
 
 /* Stretch timer: same idea as the hold timer — numbers update every 250 ms,
