@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "climbing",
+  "name": "Climbing",
+  "order": 5,
+  "written": true,
+  "areas": [
+    "Forearms and wrists",
+    "Shoulders",
+    "Lats",
+    "Hips"
+  ],
+  "warmup": [
+    "ramp1",
+    "ramp2",
+    "ramp3",
+    "ramp4"
+  ],
+  "weakSpots": [
+    [
+      "Forearms and wrists",
+      "Add-on stretches: wrist flexor, wrist extensor"
+    ],
+    [
+      "Lats and shoulders",
+      "Add-on stretches: overhead triceps + lat, child's pose side reach"
+    ],
+    [
+      "Hips",
+      "Add-on stretch: butterfly"
+    ]
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "running",
+  "name": "Running",
+  "order": 2,
+  "written": true,
+  "areas": [
+    "Calves and shins",
+    "Knees",
+    "Hips",
+    "Feet"
+  ],
+  "warmup": [
+    "ramp1",
+    "ramp2",
+    "ramp3",
+    "ramp4"
+  ],
+  "weakSpots": [
+    [
+      "Calves and shins",
+      "Morning stretch: calf on the slant board · add-on: kneeling shin"
+    ],
+    [
+      "Feet",
+      "Add-on stretch: foot roll"
+    ],
+    [
+      "Hip control",
+      "Prehab: single-leg balance, side plank"
+    ]
+  ]
+}
