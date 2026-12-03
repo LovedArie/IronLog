@@ -96,7 +96,7 @@ vision: [01_Vision.md](01_Vision.md). Use cases: [02_UseCaseModel.md](02_UseCase
 | Channel | Protocol | Notes |
 |---|---|---|
 | App ↔ Caddy | HTTPS (TLS by Caddy, Let's Encrypt) | `ironlog.<domain>`; JSON API + `/app` web files |
-| Caddy ↔ ironlog-server | HTTP on 127.0.0.1:8081 | Never reachable from outside |
+| Caddy ↔ ironlog-server | HTTP on 127.0.0.1:8082 | Never reachable from outside |
 | GitHub Actions → VPS | SSH (deploy key in GitHub secrets) | CD only; followed by a `/version` check |
 
 ---
@@ -245,14 +245,20 @@ bonus up to today. Same inputs → same levels on every device.
 | Item | Value |
 |---|---|
 | Hostname | `ironlog.<domain>` (A record → VPS IP; DNS on Cloudflare) |
-| Caddy | New site block: API → `reverse_proxy 127.0.0.1:8081`; `/app*` → web files; `/download/*` → APK |
-| Service | `/etc/systemd/system/ironlog.service` (from `deploy/myapp.service.example`), user `ironlog`, `--bind 127.0.0.1 --port 8081 --data /var/lib/ironlog`, invite code in `IRONLOG_INVITE=`, systemd hardening |
+| Caddy | New site block: API → `reverse_proxy 127.0.0.1:8082`; `/app*` → web files; `/download/*` → APK |
+| Service | `/etc/systemd/system/ironlog.service` (from `deploy/myapp.service.example`), user `ironlog`, `--bind 127.0.0.1 --port 8082 --data /var/lib/ironlog`, invite code in `IRONLOG_INVITE=`, systemd hardening |
 | Data | `/var/lib/ironlog/{accounts.json, devices.json, logs/<user>.json}` — all writes via `QSaveFile`. No photos yet |
 | Backups | `app-backup@ironlog.timer` (shared tool, `deploy/app-backup.sh`) nightly 03:00 → `/var/backups/ironlog`, 30 days; off-box copy manual for now |
 | Firewall | `ufw` allow 22, 80, 443 only (open item on the shared box, also TickTimer's) |
 
 How to do it, step by step: [rollout/](rollout/README.md). Status 2026-12-03:
-rehearsed in an Ubuntu 24.04 container (Qt 6.4.2, Caddy 2.6.2), not yet on the box.
+**live** at `https://ironlog.perryouy.com` (release 0.7.1 on the shared box: Ubuntu 26.04,
+Ubuntu's Qt 6.10 runtime, Caddy 2.6.2). The box has one `/etc/caddy/Caddyfile` for
+TickTimer and Financio, plus `import /etc/caddy/sites/*.caddy`; IronLog is
+`sites/ironlog.caddy`. Checked from outside: HTTPS and certificate, the web app with a
+zstd-compressed `.wasm`, the APK's content type, path escapes (404), port 8082 closed
+to the internet, a sign-in attempt from the Windows app. Not yet: a real account
+from a phone.
 
 ### 7.2 Clients
 
@@ -794,7 +800,7 @@ spike, ADR-016 (QHttpServer) on F15.
 | Q3 | App killed while saving | Previous file intact | ✅ `test_services` |
 | Q4 | Planner with **any** set of body limitations and any input | Never returns an exercise whose stress on a limited joint is above that stage's limit | Property test over many contexts and limitation sets |
 | Q5 | 21 days without training during an exams pause | No decay; streak kept | Catch2 |
-| Q6 | Port 8081 probed from the internet | Times out | `curl` from mobile data |
+| Q6 | Port 8082 probed from the internet | Times out | `curl` from mobile data |
 | Q7 | Core built on a machine without Qt | Builds and passes | ✅ CI job 1 |
 | Q8 | Same day logged on phone and PC offline, then both sync | All sets present once | Catch2 on `sync::merge` + live test |
 | Q9 | Someone with root on the VPS opens the photo store | Sees only ciphertext | Inspect `/var/lib/ironlog/photos/` in QA |

@@ -45,9 +45,9 @@ names, so the commands work as you paste them.
 | Variable | Meaning | Example | This project |
 |---|---|---|---|
 | `APP` | Short name: lowercase, no spaces. Names the service, its user, its folders and its subdomain. | `myapp` | `ironlog` |
-| `PORT` | Loopback port. **Unique on the box.** [03 step 1](03_add_app_to_server.md#1-pick-the-name-and-the-port) finds a free one. | `8082` | `8081` (arc42 §7.1; check it is free on the box) |
-| `DOMAIN` | Your domain | `example.com` | *yours — fill in* |
-| `SERVER` | The box's IP address | `203.0.113.10` | *yours — fill in* |
+| `PORT` | Loopback port. **Unique on the box.** [03 step 1](03_add_app_to_server.md#1-pick-the-name-and-the-port) finds a free one. | `8082` | `8082` (on the box: `8080` TickTimer, `8081` Financio) |
+| `DOMAIN` | Your domain | `example.com` | `perryouy.com` → `https://ironlog.perryouy.com` |
+| `SERVER` | The box's IP address | `203.0.113.10` | the box TickTimer runs on (`nslookup ironlog.perryouy.com`) |
 | `PKG` | Android package id | `org.myapp.app` | `org.ironlog.app` (`android/AndroidManifest.xml`) |
 
 **Loopback port** (address only the box sees): `127.0.0.1:<port>`.
@@ -77,7 +77,7 @@ $PKG = "org.myapp.app"
 > PowerShell, `$SERVER:` is read as a drive-style name and breaks `scp`.
 > `"root@${SERVER}:…"` works in both shells.
 
-> **The examples below say `myapp`.** For IronLog, paste `ironlog`, `8081`
+> **The examples below say `myapp`.** For IronLog, paste `ironlog`, `8082`
 > and `org.ironlog.app`. The files the commands copy are in
 > [`deploy/`](../../deploy/README.md).
 >

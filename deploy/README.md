@@ -12,7 +12,7 @@
 | `app-backup@.service.example`, `app-backup@.timer.example` | `/etc/systemd/system/` | 02 §F, once per box |
 
 `myapp`, `MYAPP_PORT` and `example.com` are placeholders. The runbook
-replaces them with `sed`. For IronLog: `ironlog`, `8081`, your domain.
+replaces them with `sed`. For IronLog: `ironlog`, `8082`, `perryouy.com`.
 
 **Not tested on a real box yet.** These files were written with the app,
 on a PC. The first run of 02 and 03 is the test: check every **STOP IF**.

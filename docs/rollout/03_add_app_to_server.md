@@ -25,8 +25,8 @@ ss -ltn | grep '127.0.0.1:'
 grep -h reverse_proxy /etc/caddy/sites/*.caddy
 ```
 
-- [ ] Pick a port neither command shows (e.g. TickTimer `8080`, IronLog
-      `8081`, next app `8082`).
+- [ ] Pick a port neither command shows (e.g. TickTimer `8080`, Financio
+      `8081`, IronLog `8082`).
 - [ ] Write `APP` and `PORT` into the [values table](README.md#your-values).
 
 ## 2. Point the subdomain at the box
@@ -286,6 +286,6 @@ web-app users can no longer reach the data their browser kept for it.
 
 - Your TickTimer repo: `docs/ROLLOUT.md` §2b–2g, Stage 3 lesson 2 (the
   missing `https://`); `deploy/`.
-- Your IronLog repo: `docs/arc42.md` §7.1 (the same pattern on port 8081).
+- Your IronLog repo: `docs/arc42.md` §7.1 (the same pattern on port 8082).
 - Cloudflare proxy status:
   <https://developers.cloudflare.com/dns/proxy-status/>

@@ -458,7 +458,7 @@ on your own, or to pull from when you *ask* to be quizzed.
 > ADR-001–009 summarise them.
 
 **V13 🟡 Where does IronLog run on the VPS, and what's new compared with TickTimer?**
-> Same box and pattern: `ironlog.<domain>` → Caddy → `127.0.0.1:8081`
+> Same box and pattern: `ironlog.<domain>` → Caddy → `127.0.0.1:8082`
 > (TickTimer is on 8080), own systemd unit and user, own data folder, own
 > backup timer. New: CD deploys it and verifies `/version`.
 

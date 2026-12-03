@@ -10,7 +10,7 @@ The Hetzner VPS already runs Caddy and TickTimer under systemd with hardening an
 
 ## Decision
 
-Same pattern: `ironlog.<domain>` → Caddy → 127.0.0.1:8081; own systemd unit and user; own data folder and nightly backup timer.
+Same pattern: `ironlog.<domain>` → Caddy → 127.0.0.1:8082; own systemd unit and user; own data folder and nightly backup timer.
 
 ## Consequences
 

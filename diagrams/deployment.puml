@@ -25,7 +25,7 @@ node "Windows PC" as PC {
 
 node "Hetzner CX23 — Ubuntu (existing VPS)" as VPS {
   component "Caddy (systemd)\n:80 / :443, auto TLS" as CADDY
-  component "ironlog-server (systemd)\nuser: ironlog\n127.0.0.1:8081" as SRV
+  component "ironlog-server (systemd)\nuser: ironlog\n127.0.0.1:8082" as SRV
   database "/var/lib/ironlog\naccounts.json\ndevices.json\nlogs/<user>.json" as DATA
   component "ironlog-backup.timer\nnightly 03:00" as BK
   folder "/var/www/ironlog-app\n(web app files)" as WWW
