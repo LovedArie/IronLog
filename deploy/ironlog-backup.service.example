@@ -1,0 +1,24 @@
+# IronLog backup as a systemd oneshot job (TickTimer's pattern).
+# Copy to /etc/systemd/system/ironlog-backup.service, beside the .timer.
+#   journalctl -u ironlog-backup -n 20      <- what did the last runs do?
+
+[Unit]
+Description=IronLog data backup
+After=ironlog.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ironlog-backup
+# Root: it reads the ironlog user's folder and writes /var/backups.
+# The sandbox below keeps it to exactly those two places, with no network.
+User=root
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=
+ReadWritePaths=/var/backups/ironlog
+ReadOnlyPaths=/var/lib/ironlog

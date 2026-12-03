@@ -33,8 +33,12 @@ on your own PC (and a phone, where it matters).
 | State | Items |
 |---|---|
 | Built, with tests and headless screenshots | F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F18, F24, F25, F26, F27, F28, H1 |
-| Built in part | **F21** photos: import from a file, gallery, compare; no camera, no encryption, no recovery code · **F23** pictures and diagrams shown; clips only with Qt Multimedia · **F16** only `sync::merge` and its tests · **F17** only first run and the "This phone only" account screen |
-| Not started | I4 (no Android or WebAssembly build was run), I5, I6, I7, F15 |
+| Built in part | **F21** photos: import from a file, gallery, compare; no camera, no encryption, no recovery code · **F23** pictures and diagrams shown; clips only with Qt Multimedia |
+| Built on branch `online` (2026-12-03), tested against the real server, not yet on a phone or the VPS | **F15** `ironlog-server` · **F16** sync client + AC-1/2/3 · **F17** join with an invite, first-run account step · **I5** deploy files (`deploy/`) · **I4** in part: CI builds the APK; nobody has run it on a phone |
+| Not started | I6, I7 (signed APK and web build in the Release workflow), the web build itself |
+
+**Try it in this order:** [ROLLOUT.md](ROLLOUT.md) — PC, two windows, your
+phone, the VPS beside TickTimer, then your partner.
 
 Known gaps inside the built items: accepted offers for a lighter week,
 jogging, the upper/lower split and the prehab stage-up are stored but not
@@ -77,6 +81,7 @@ and folder dialogs and the kg paths were not exercised by a screenshot.
   `Theme.qml` token singleton (design system v1, ui-research.md). Decides ADR-012. Also proves **camera capture** works on the phone (for F21). *(M)* 👤
 - **I5** 👤 VPS: `ironlog.<domain>` DNS record, Caddy block, `ironlog.service`,
   backup timer, `ufw` allowing 22/80/443 only. *(S)*
+  - Files ready in `deploy/`; the steps are [ROLLOUT Stage 3](ROLLOUT.md#stage-3--the-server-on-your-vps-beside-ticktimer). Same box as TickTimer — no new server.
 - **I7** Release workflow also builds the Android APK and the web app
   bundle (RELEASING "Coming later"). Needs I4. *(M)*
 - **I6** CD deploy: copy server + web files over SSH, restart, then fail the
@@ -223,6 +228,9 @@ and folder dialogs and the kg paths were not exercised by a screenshot.
   by record id on 409; status shown in the UI; decide whether the log blob
   is encrypted too (arc42 §8.14); that answer also settles "forgot password
   with no recovery code" (UI spec AC-4). Screens: [UI spec AC-3](ui-spec/09-onboarding-and-account.md#ac-3-account-and-sync). *(L)*
+  - **Still open:** whether the log blob is encrypted (decide with F21; the
+    server already treats it as opaque). AC-4 is an "ask the admin" sheet
+    until the recovery code exists.
 - **F17** Partner flow: invite (server admin command) → register → onboarding
   → her own plans and levels, fully separate data. *(S)*
 

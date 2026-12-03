@@ -127,14 +127,15 @@ vision: [01_Vision.md](01_Vision.md). Use cases: [02_UseCaseModel.md](02_UseCase
 |---|---|---|---|
 | `core/` | Pure C++17 | All training knowledge: log, catalog, stats, body limitations, planner, rules engine, game, sync merge | ✅ all but the server-side use of merge |
 | `data/` | JSON, bundled as Qt resources | Training content: exercise catalog, goal programs, stage ladders, stretch routines, sport profiles, gates and triggers (§8.22) | ✅ |
-| `services/` | Qt Core + Network | Controller (every write), JSON store, content loaders, export; sync and auth | ✅ all but sync and auth |
+| `services/` | Qt Core + Network | Controller (every write), JSON store, content loaders, export; sync client (`SyncClient` wire, `SyncService` policy) and login key | ✅ |
 | `vm/` | Qt Qml | View models: QML singletons that turn the log into plain data for screens | ✅ |
 | `ui-qml/` | Qt Quick | Phone-first screens: tabs **Today · Log · Progress · You** (ADR-023); Train now questions, guided session + mini bar, "How was it?", Why? sheet | ✅ (Windows desktop build; phone builds not run yet) |
 | `ui/` | Qt Widgets | v0.1 desktop UI | removed (H1) |
-| `server/` | Qt Core + HttpServer | Accounts, sessions, revisioned log storage | planned |
+| `server/` | Qt Core + HttpServer | `ironlog-server`: accounts, remembered devices, sessions, one revisioned log blob per user (§8.3) | ✅ (Qt 6.4 and 6.8; not deployed yet) |
 
 **Rule**: dependencies point down only (`ui → services → core`). The server
-reuses `core/` only for validation, never the UI. (Larman Ch. 13 Layers;
+doesn't link `core/` at all: it stores each log as an opaque string and never
+knows what a set is (§8.3). (Larman Ch. 13 Layers;
 *Software Architecture in Practice* Ch. 8: the allowed-to-use relation must
 be one-way.)
 
@@ -149,7 +150,7 @@ be one-way.)
 | `planner` | `Profile`, `TrainContext`, `SessionPlan`, `buildSession()`: safety filters → score → order → progress (P1–P11) | What to do today | planned |
 | `rules` | `Gate`, `Trigger`, `GoalTestSpec`, `evaluate(log, profile, rules, today)` | What's next: unlocks, offers, tests due (ADR-027) | planned |
 | `game` | `SkillSheet`, `xpFor()`, `applyDecay()`, `weeklyQuest()` | Levels and rewards | planned |
-| `sync` | `merge(local, remote)` | Combine two copies of a log | planned |
+| `sync` | `merge(local, remote)`, `stampChanges()`, `revert()` | Combine two copies of a log; make every local edit win (ADR-034) | ✅ |
 | `Date` | value type | Calendar math | ✅ |
 
 ### 5.3 Level 2 — v0.1 classes (as built)
@@ -198,13 +199,25 @@ saves atomically → emits `logChanged()` → all views reload.
 
 ### R3 — Sync after training offline
 
-1. App marks the log *dirty* on every change (rides `logChanged()`, as TickTimer).
-2. When online: `PUT /log` with `baseRevision`.
-3. **No conflict** → server stores, returns new revision.
-4. **409 conflict** → `GET /log`, `sync::merge(local, remote)` by record id
-   (pure function), `PUT` again with the server's revision.
-5. Only if a record was **edited differently on both sides** does the user
-   choose (rare: sets are mostly appended).
+![Sync](../diagrams/rendered/sequence_sync.png)
+
+1. Every **local** edit goes through the controller, which stamps what
+   changed (`sync::stampChanges`) and emits `edited()`. The sync service
+   marks the log *dirty* and syncs 4 s later. A result FROM sync is not an
+   edit and doesn't mark anything.
+2. When online: `POST /session` with the device token, once per app run.
+3. `GET /log` (with `?have=N` when nothing is waiting here: the server then
+   answers "unchanged" without the log).
+4. `sync::merge(local, remote)` by record id. Anything new is shown at once.
+   **The server's copy is never adopted** (ADR-034).
+5. If the server lacks anything, or this device has edits:
+   `PUT /log` with `baseRevision` = what step 3 returned.
+6. **409** → someone wrote in between → back to 3 (at most 3 times).
+7. There is no conflict screen (UI spec AC-3). The same record edited on
+   both sides: the newer edit wins.
+
+Triggers: 4 s after an edit, app back in front, app leaving the screen with
+edits waiting, every 10 min while open, 60 s after a failure, *Sync now*.
 
 ### R5 — Pain, then the next morning
 
@@ -245,10 +258,11 @@ bonus up to today. Same inputs → same levels on every device.
 | Item | Value |
 |---|---|
 | Hostname | `ironlog.<domain>` (A record → VPS IP; DNS on Cloudflare) |
-| Caddy | New site block: API → `reverse_proxy 127.0.0.1:8081`; `/app*` → web files; `/download/*` → APK |
-| Service | `/etc/systemd/system/ironlog.service`, user `ironlog`, `--bind 127.0.0.1 --port 8081 --data /var/lib/ironlog --invite …`, systemd hardening as TickTimer's unit |
-| Data | `/var/lib/ironlog/{accounts.json, devices.json, logs/<user>.json, photos/<user>/}` — all writes via `QSaveFile` |
-| Backups | `ironlog-backup.timer` nightly 03:00 → `/var/backups/ironlog`, 30 days; off-box copy manual for now |
+| Caddy | A second site block in the shared Caddyfile (`deploy/Caddyfile.ironlog.example`): `/download/*` → APK; everything else → 25 MB body limit, compression, `reverse_proxy 127.0.0.1:8081`. `/app*` (web build) comes with I7 |
+| Service | `/etc/systemd/system/ironlog.service`, user `ironlog`, `--bind 127.0.0.1 --port 8081 --data /var/lib/ironlog --invite …`, systemd hardening as TickTimer's unit + `UMask=0077` (`deploy/ironlog.service.example`) |
+| Data | `/var/lib/ironlog/{accounts.json, devices.json, server-secret, logs/<user>.json}` (later `photos/<user>/`) — all writes via `QSaveFile`; a damaged file stops the server instead of being overwritten |
+| Backups | `ironlog-backup.timer` nightly 03:30 (TickTimer's runs at 03:00) → `/var/backups/ironlog`, 30 days; off-box copy manual for now (`deploy/ironlog-backup.sh`) |
+| Build | on the box, from Ubuntu's Qt: `qt6-base-dev qt6-httpserver-dev qt6-websockets-dev`; server-only configure ([ROLLOUT](ROLLOUT.md) Stage 3) |
 | Firewall | `ufw` allow 22, 80, 443 only (open item on the shared box, also TickTimer's) |
 
 ### 7.2 Clients
@@ -263,7 +277,7 @@ bonus up to today. Same inputs → same levels on every device.
 
 | Pipeline | Trigger | Status | Steps |
 |---|---|---|---|
-| **CI** | every push to `main`, every pull request | ✅ I2 |  (1) Linux, core only, no Qt: build + `test_core` — fast feedback. (2) Linux + Qt: full build, `ctest` with `QT_QPA_PLATFORM=offscreen`. (3) Windows + Qt MinGW: full build + tests. |
+| **CI** | every push (any branch), every pull request | ✅ I2 |  (1) Linux, core only, no Qt: build + `test_core` — fast feedback. (2) Linux + Qt 6.8 + HTTP Server: full build, `ctest` incl. `test_online` (real server), app smoke screenshot, account screens against a real server. (3) Windows + Qt MinGW: the same build and tests. (4) Android arm64: unsigned APK, permissions and OpenSSL checked. |
 | **CD** | tag `vX.Y.Z` or the Release button | ✅ Windows zip (I3) · planned: APK + web bundle, VPS deploy + `/version` check (I6, v0.5) | Build Windows zip, Android APK (keystore from secrets), web bundle → GitHub Release. Deploy server + web files to the VPS over SSH → restart service → **`GET https://ironlog.<domain>/version` must return X.Y.Z**, else the job fails. |
 
 The last step answers TickTimer's reason for *not* automating deploys
@@ -311,18 +325,56 @@ Every record also carries `updatedAt` and `deleted` (tombstone) for sync.
 
 ### 8.3 Sync and conflicts
 
-- **Wire protocol = TickTimer's**: `GET /log` → `{revision, data}`;
-  `PUT /log` with `baseRevision` → new revision or **409**. The server stores
-  an opaque blob and never parses training data.
-- **Merge = new for IronLog**: on 409 the client merges by record `id`:
-  union of records; same id → newer `updatedAt` wins; tombstones win over
-  older edits. `sync::merge()` is a pure core function with exhaustive tests.
-- **Why not TickTimer's "a human chooses"**: a training log is append-mostly,
-  so most conflicts are two devices adding *different* sets. Union is
-  correct for those; asking would be noise.
-- Client lessons pre-paid (TickTimer TROUBLESHOOTING): normalize the server
-  URL where it's born; branch on HTTP status, not `reply->error()`;
-  `clearConnectionCache()` per request.
+**Wire protocol = TickTimer's, made opaque.** The server stores each user's
+log as a **string** with a revision number and never parses it
+(`server/LogStore`). Today the string is the log's JSON; if F16's open
+question is answered "encrypt the log", it becomes ciphertext and the server
+doesn't change.
+
+| Request | Answer | Notes |
+|---|---|---|
+| `GET /prelogin?user=` | `{salt, kdf, iterations}` | Unknown names get a stable fake salt (HMAC of a server secret) |
+| `POST /register` | `{token, username, deviceToken}` | Invite code; client-chosen salt + login key (§8.8) |
+| `POST /login` | `{token, username, deviceToken}` | Login brake: 3 failures → 60 s waits, per client address |
+| `POST /session` | `{token, username}` | Device token → session token; 401 = signed out from another device |
+| `POST /logout` | `{}` | Forgets this device |
+| `GET /devices`, `POST /devices/revoke` | list · `{}` | Sign another device out (AC-3) |
+| `GET /log?have=N` | `{revision, data}` or `{revision, unchanged}` | |
+| `PUT /log` | `{revision}` or **409** `{revision}` | `baseRevision` must equal the stored one |
+| `GET /version` | `{server, api}` | For the deploy check (I6) |
+
+Session tokens live in memory only: a server restart costs each app one
+`/session` call, never a password. Device tokens and the login-key hash are
+stored hashed.
+
+**Merge = new for IronLog** (ADR-015): union of records by `id`; same id →
+newer `updatedAt` wins; tombstones win over older edits. `sync::merge()` is a
+pure core function with exhaustive tests. It also reports `fromLocal`: what
+the server lacks, which decides whether to upload.
+
+**Why not TickTimer's "a human chooses"**: a training log is append-mostly,
+so most conflicts are two devices adding *different* sets. Union is correct
+for those; asking would be noise.
+
+**Four rules that keep merge honest** (ADR-034):
+
+| Rule | Where | What it prevents |
+|---|---|---|
+| A pull always **merges**; the server copy is never adopted | `SyncService::pull` | A new or reset server emptying a device (TickTimer §2f) |
+| The last revision is kept per **server + user** | `ironlog.account.json` | A revision number from one server compared with another's |
+| Every local change is stamped in one place; erasing makes a tombstone | `Controller` → `sync::stampChanges` | An edit that never wins; a delete that never travels |
+| Undo, redo and restore are **new edits** of only the records they touch | `sync::revert` | Undo bringing records back, or deleting the other device's |
+
+Two more guards: a device's log belongs to the first account that signs in
+on it (another account is refused), and a server copy this app can't fully
+read (newer schema, skipped records) is never merged or overwritten.
+
+**Client lessons pre-paid** (TickTimer TROUBLESHOOTING): normalise the server
+URL where it's born (no scheme → `https://`); branch on the HTTP status, not
+`reply->error()`; a timeout on every request. *Not* copied:
+`clearConnectionCache()` per request — that was for TickTimer's hand-written
+server, which closed every connection; Qt HTTP Server and Caddy keep them
+alive properly, and the live tests (incl. a server restart) pass without it.
 
 ### 8.4 Derived state
 
@@ -437,16 +489,32 @@ suggestions are always weights that physically exist.
   Qt's docs say Qt HTTP Server should not be exposed to the internet —
   Caddy is the only thing that talks to it.
 - Invite code on `/register`. **Unlike TickTimer, the password never
-  reaches the server**: the client derives a *login key* from it (§8.14)
-  and the server stores a salted, stretched hash of that key. Session
-  tokens in memory; device tokens stored hashed; login brake in the server
-  (stock Caddy has no rate limiting).
+  reaches the server**: the client derives a *login key* from it and the
+  server stores only `SHA-256(keySalt + loginKey)`. The slow part runs on
+  the device, once per sign-in (ADR-033):
+  `PBKDF2-HMAC-SHA256(NFKC(password), salt, 600 000)` → master key →
+  `HMAC-SHA256(master, "ironlog login key v1")` → login key. A fast hash on
+  the server is enough because the login key is already a random-looking
+  256-bit value; guessing the *password* from a leaked file still costs a
+  full PBKDF2 per guess. Argon2id replaces PBKDF2 with photos (F21, §8.14);
+  the KDF is stored per account, so that's an upgrade, not a flag day.
+- Session tokens in memory; device tokens stored hashed; login brake in
+  the server (stock Caddy has no rate limiting): 3 failures within 15 min →
+  a 60 s wait after each further failure, per client address. The address
+  comes from `X-Forwarded-For` only when the peer is loopback (Caddy), and
+  its last entry. Since Caddy 2.5 a client's own header is dropped anyway;
+  checked by hand behind Caddy 2.6.2.
+- Caddy caps a request at 25 MB; the server refuses a log string over 20 M
+  characters too.
 - **Password rules** (the login is password only, so NIST SP 800-63B-4
   §3.1.1.2 applies): at least 15 characters; at least 64 allowed; no
   "must contain a symbol" rules; no hints; no forced changes; password
   managers, paste and a *Show* option allowed. New passwords are checked
   against a list of common and leaked passwords **on the device**, because
-  the password never reaches the server. Screens: UI spec AC-1, AC-2, AC-4.
+  the password never reaches the server: `data/common-passwords.txt`,
+  16 051 entries of 15–64 characters from SecLists (MIT;
+  `tools/make_password_list.py`), compared lower-case after NFKC. The
+  username repeated is refused too. Screens: UI spec AC-1, AC-2, AC-4.
 - Each user can only read and write their own log.
 
 ### 8.9 Safety (health)
@@ -525,7 +593,7 @@ sub-keys from one key · salt = random extra input per user.
 
 | Key | Made from | Lives | Job |
 |---|---|---|---|
-| Master key | `crypto_pwhash` (Argon2id) of the password + a per-user salt | memory only | Parent of the two sub-keys |
+| Master key | `crypto_pwhash` (Argon2id) of the password + a per-user salt — *until F21: PBKDF2, ADR-033* | memory only | Parent of the two sub-keys |
 | Login key | `crypto_kdf` sub-key 1 of the master key | sent at login; server stores only a hash of it | Proves who you are — **the server never sees the password** |
 | Lock key | `crypto_kdf` sub-key 2 of the master key | **never leaves the device** | Locks/unlocks envelope A |
 | Photo key | random 256-bit, made once | inside the envelopes; in memory while unlocked | Encrypts every photo and preview |
@@ -556,13 +624,15 @@ sub-keys from one key · salt = random extra input per user.
 | Encryption | Photos: `crypto_secretstream_xchacha20poly1305` (built for large files). Envelopes: `crypto_secretbox` |
 | Previews | The server can't make thumbnails, so the device makes a small preview, encrypts it, and uploads it next to the photo — galleries load fast everywhere |
 | Synced separately | `PUT/GET /photos/<id>` and `/photos/<id>/preview` as opaque blobs; the log only references photo ids |
-| Login salt | `GET /prelogin?user=` returns the salt + Argon2id settings needed before login; unknown users get a stable fake salt so the endpoint doesn't reveal who has an account |
+| Login salt | `GET /prelogin?user=` returns the salt + KDF settings needed before login (✅ built, §8.3); unknown users get a stable fake salt so the endpoint doesn't reveal who has an account |
 | Web app (iPhone) | Browser storage may be cleared, so decrypted photos are a cache, downloaded again when needed; the password is asked again when opening photos in a new browser session |
 | Never exported or committed | Not in CSV export, never in the repo |
 | Per user | The partner has her own photo key; the owner, as server admin, cannot read her photos |
 
 **Open for F16:** the training log could be locked with the same machinery
-(the server would then store an encrypted log blob). Decide when building sync.
+(the server would then store an encrypted log blob). Sync is built so this
+stays open: the server already treats the log as an opaque string (§8.3).
+Decide together with F21, when libsodium arrives.
 
 ### 8.15 "How was it?" — pre-picked answers
 
@@ -752,7 +822,7 @@ Older, longer reasoning for ADR-001 to 009 is also in
 | [013](adr/ADR-013-rule-based-planner.md) | Rule-based planner; AI later on top | Accepted | 2026-11-23 |
 | [014](adr/ADR-014-derived-game-state.md) | Game state derived from the log | Accepted | 2026-11-23 |
 | [015](adr/ADR-015-record-level-merge.md) | Record-level merge on top of TickTimer's revisioned protocol | Accepted | 2026-11-23 |
-| [016](adr/ADR-016-qhttpserver-behind-caddy.md) | QHttpServer behind Caddy on loopback | Proposed | 2026-11-23 |
+| [016](adr/ADR-016-qhttpserver-behind-caddy.md) | QHttpServer behind Caddy on loopback | Accepted | 2026-11-23 |
 | [017](adr/ADR-017-systemd-no-docker.md) | systemd, no Docker, on the existing VPS | Accepted | 2026-11-23 |
 | [018](adr/ADR-018-risk-driven-order.md) | Risk-driven milestone order | Accepted | 2026-11-23 |
 | [019](adr/ADR-019-personal-docs-out-of-repo.md) | Personal training documents stay out of the public repo | Accepted | 2026-11-23 |
@@ -769,9 +839,11 @@ Older, longer reasoning for ADR-001 to 009 is also in
 | [030](adr/ADR-030-sport-profile-and-prehab.md) | Sport profiles and prehab blocks as data | Accepted | 2026-12-02 |
 | [031](adr/ADR-031-exercise-choice-filter-then-score.md) | Exercise choice — safety filters first, then a score | Accepted | 2026-12-02 |
 | [032](adr/ADR-032-pictures-man-or-woman.md) | Exercise and stretch pictures in a man and a woman version | Proposed | 2026-12-02 |
+| [033](adr/ADR-033-login-key-pbkdf2-now.md) | Login key from PBKDF2 now; the KDF is stored per account | Accepted | 2026-12-03 |
+| [034](adr/ADR-034-every-edit-is-new.md) | Sync never adopts — every edit, undo included, is a new edit | Accepted | 2026-12-03 |
 
 **Proposed** decisions are waiting for evidence: ADR-012 (QML) on the I4
-spike, ADR-016 (QHttpServer) on F15.
+spike (CI builds the APK; a phone run is still needed).
 
 ---
 
@@ -786,7 +858,10 @@ spike, ADR-016 (QHttpServer) on F15.
 | Q5 | 21 days without training during an exams pause | No decay; streak kept | Catch2 |
 | Q6 | Port 8081 probed from the internet | Times out | `curl` from mobile data |
 | Q7 | Core built on a machine without Qt | Builds and passes | ✅ CI job 1 |
-| Q8 | Same day logged on phone and PC offline, then both sync | All sets present once | Catch2 on `sync::merge` + live test |
+| Q8 | Same day logged on phone and PC offline, then both sync | All sets present once | ✅ Catch2 on `sync::merge` + `test_online` (real server, two devices) |
+| Q18 | The app moves to a new, empty server | Nothing on the device is lost; everything is uploaded | ✅ `test_online` (TickTimer ROLLOUT §2f) |
+| Q19 | A set is undone on the phone after it synced | It's gone on the PC after the next sync, and doesn't come back | ✅ `test_online` (ADR-034) |
+| Q20 | Someone guesses passwords through Caddy, changing X-Forwarded-For each time | Waits 60 s after the 3rd failure anyway | ✅ by hand behind Caddy 2.6.2; `test_online` for the brake |
 | Q9 | Someone with root on the VPS opens the photo store | Sees only ciphertext | Inspect `/var/lib/ironlog/photos/` in QA |
 | Q10 | Game off for 60 days of training, then on again | Levels reflect all training; no decay applied for the off period | Catch2 on `game::computeSheet` |
 | Q11 | User forgets the password, has the recovery code | All photos back on every device; none re-uploaded | Live test: reset via code, open on a 2nd client |
@@ -808,7 +883,7 @@ Full register: [05_RiskList.md](05_RiskList.md). Top risks:
 | Generated plans cause injury | Rules from written decisions; safety filter for every body limitation; pain monitoring + red flags; gates (Q4, Q12, Q13) |
 | A user's condition doesn't fit the rules (R-24) | PAR-Q+ link, conservative stages, offers never automatic, "not medical advice" |
 | QML + Android + WASM is new territory | Spike first (backlog I4) |
-| Sync merge loses data | Ids, tombstones, pure merge with tests, server backups |
+| Sync merge loses data | Ids, tombstones, pure merge with tests; pull merges and never adopts; every edit stamped in one place (ADR-034); live tests against the real server; nightly server backups |
 | Gamification backfires (decay feels like punishment) | Game rules v2: 14-day grace, warning, pauses, comeback bonus, floor, weekly streak, game can be turned off |
 | Scope is large for one student | Milestones, backlog cap, risk-driven order |
 

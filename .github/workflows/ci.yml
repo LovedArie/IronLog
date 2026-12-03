@@ -48,7 +48,7 @@ jobs:
   linux-qt:
     name: Full build (Linux, Qt 6.8)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       # No display on a CI machine: Qt GUI programs must use the offscreen
       # platform plugin (TickTimer lesson: encode it in CI, not in memory).
@@ -70,8 +70,12 @@ jobs:
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Prove the server and the live test are part of this build
         run: grep -q "ironlog-server" build/Makefile && grep -q "test_online" build/Makefile
+      # 4 jobs, not unlimited: `--parallel` alone lets make start every
+      # compile at once, and GCC on the QML cache files ran the runner out of
+      # memory (the first `online` run sat in Build for 20+ minutes).
       - name: Build
-        run: cmake --build build --parallel
+        timeout-minutes: 15     # a step that fails keeps its log; a cancelled job may not
+        run: cmake --build build --parallel 4
       - name: Test
         run: ctest --test-dir build --output-on-failure --timeout 120
       - name: Smoke test — launch the real app and screenshot it
@@ -188,7 +192,7 @@ jobs:
             -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
             -DQT_ANDROID_ABIS=arm64-v8a -DIRONLOG_ANDROID_OPENSSL="$RUNNER_TEMP/android_openssl"
       - name: Build the APK
-        run: cmake --build build-android --parallel --target apk
+        run: cmake --build build-android --parallel 4 --target apk
       - name: Check what was packed (permissions, OpenSSL, version)
         run: |
           APK="$(find build-android -name '*.apk' | head -1)"

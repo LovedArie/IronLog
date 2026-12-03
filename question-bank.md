@@ -9,7 +9,8 @@ on your own, or to pull from when you *ask* to be quizzed.
 [D Design decisions](#d--design-decisions) · [C C++](#c--c-language) ·
 [Q Qt](#q--qt) · [T Testing](#t--testing) · [G Diagrams](#g--diagrams) ·
 [P Process & docs](#p--process--docs) · [S Spot the issue](#s--spot-the-issue) ·
-[V Vision v2 & architecture](#v--vision-v2--architecture-planning-2026-11-23)
+[V Vision v2 & architecture](#v--vision-v2--architecture-planning-2026-11-23) ·
+[O Online: server and sync](#o--online-server-and-sync-2026-12-03)
 
 ---
 
@@ -990,3 +991,150 @@ on your own, or to pull from when you *ask* to be quizzed.
 **M62 🟢 Why are the muscle diagrams shared between the man and the woman?**
 > They are flat diagrams of muscle groups, not pictures of a person, so
 > one set fits both and there is half the work for each new exercise.
+
+---
+
+## O — Online: server and sync (2026-12-03)
+
+**O1 🟢 What are the three processes involved in one sync from the phone?**
+> The app (SyncService → SyncClient), Caddy on the VPS (HTTPS, then
+> `reverse_proxy 127.0.0.1:8081`), and `ironlog-server` (Qt HTTP Server),
+> which reads and writes `/var/lib/ironlog/logs/<user>.json`.
+
+**O2 🟡 Why does the server never parse the training log?**
+> It stores the log as an opaque string with a revision number. The server
+> then doesn't link the core, can't get a schema wrong, and if the log is
+> ever encrypted (F16's open question) nothing on the server changes
+> (arc42 §8.3).
+
+**O3 🟡 Walk through one sync, step by step.**
+> `POST /session` with the device token (once per run) → `GET /log` (with
+> `?have=N` if nothing is waiting) → `sync::merge(local, remote)` → show what
+> arrived → `PUT /log {baseRevision}` if the server lacks anything or the
+> device is dirty → on 409, back to GET, at most 3 times
+> (`diagrams/sequence_sync.puml`).
+
+**O4 🔴 TickTimer's sync emptied a device when it moved to a new server. Why can't that happen in IronLog?**
+> TickTimer's pull *adopted* the server copy when the server had "moved" and
+> the device wasn't dirty; a new server at revision 0 looked like that.
+> IronLog's pull always *merges*: an empty remote changes nothing locally,
+> and `fromLocal > 0` makes it upload everything. The revision is also kept
+> per server + user. Tested in `test_online` (ADR-034).
+
+**O5 🔴 Spot the issue: undo restores the "before" copy of the whole log. What goes wrong once sync exists?**
+> Two things. Records another device added since the change vanish. And the
+> undone record is just *missing*, not deleted, so the next merge brings it
+> back from the server. Fix: `sync::revert` changes only the records the
+> change touched, as tombstones or old values, and `stampChanges` gives them
+> a newer stamp (ADR-034).
+
+**O6 🟡 What does `stampChanges(before, after, now)` guarantee, and why is it in the Controller?**
+> Every changed or new record gets a stamp newer than its old one (even if
+> this clock is behind); a record erased from a vector comes back as a
+> tombstone. In the Controller because every edit already passes through it
+> (GRASP Controller, ADR-006): one place instead of ~50 view-model edits.
+
+**O7 🟡 Why `max(now, old + 1)` instead of just `now`?**
+> If another device with a fast clock wrote the record at 10:05 and this
+> phone thinks it's 10:00, `now` would be *older* and the edit would lose
+> the merge. `old + 1` makes a deliberate edit always win.
+
+**O8 🟢 Where does the password go when you sign in?**
+> Nowhere. The phone computes PBKDF2-HMAC-SHA256 (600 000 rounds) and an HMAC
+> to get the login key, and sends only that. The server stores
+> SHA-256(keySalt + loginKey) (ADR-033).
+
+**O9 🔴 The server only does a fast SHA-256 of the login key. Isn't that weak password storage?**
+> No: the input isn't a password, it's a 256-bit key that already took a
+> full PBKDF2 to make. An attacker with `accounts.json` must still guess
+> *passwords* and run PBKDF2 for each guess. The slow part is on the device,
+> once per sign-in, and never costs the server CPU.
+
+**O10 🟡 Why PBKDF2 now when ADR-020 says Argon2id?**
+> Qt has PBKDF2 on every platform; Argon2id needs libsodium, a native library
+> to build for Android before the first phone run (TickTimer lost an evening
+> to one missing native library). The KDF is stored per account and returned
+> by `/prelogin`, so photos (F21) can move accounts to Argon2id later (ADR-033).
+
+**O11 🟡 Why does the login key derivation run on a `QThread`?**
+> 600 000 PBKDF2 rounds take ~1.4 s on a PC and a few seconds on a phone. On
+> the GUI thread the whole app, spinner included, would freeze. The result
+> comes back through `QThread::finished`, a queued signal, on the GUI thread.
+
+**O12 🟢 What is a device token, and why is only its hash stored?**
+> A random 32-byte secret given at sign-in that later buys a session without
+> the password. Hashed like a password, so a copy of `devices.json` (a backup,
+> say) can't sign in as anyone. Its first 12 hex characters are the public id
+> used to sign a device out.
+
+**O13 🟡 Why are session tokens kept only in memory?**
+> They are short-lived state. A restart forgets them; each app silently gets
+> a new one with its device token (the 401 → `/session` → retry path, tested
+> in "server restart"). Persisting them would be persisting open doors.
+
+**O14 🔴 The login brake uses X-Forwarded-For. Why only from a loopback peer, and why the *last* entry?**
+> Behind Caddy every request comes from 127.0.0.1, so the brake needs the
+> header to tell clients apart. From any other peer the header is forgeable.
+> The last entry is the one Caddy itself added; since Caddy 2.5 it also drops
+> a client's own header. Checked by hand: four forged addresses still hit 429.
+
+**O15 🟢 Which TCP ports does the VPS expose, and why not 8081?**
+> 22, 80 and 443 (`ufw`). 8081 is bound to 127.0.0.1, so only Caddy can reach
+> it: Qt's docs say Qt HTTP Server must not face the internet (ADR-016).
+
+**O16 🟡 Why IronLog on TickTimer's box instead of a new server?**
+> One Caddy owns 443 and routes by hostname; each app is a subdomain, a
+> loopback port, a systemd unit and a data folder. The box serves JSON to two
+> people; a second server is ~$20/month for nothing (ADR-017, ROLLOUT).
+
+**O17 🔴 Spot the issue: on Ubuntu, `qt6-httpserver-dev` is installed but CMake says Qt HTTP Server is not found.**
+> It needs Qt WebSockets, and the package didn't pull it in. Configure without
+> `QUIET` shows the missing dependency. Fix: also install
+> `qt6-websockets-dev` (TROUBLESHOOTING).
+
+**O18 🟡 How does the server compile on both Qt 6.4 and Qt 6.8 when the HTTP Server API changed?**
+> It never calls `QAbstractHttpServer::listen()` (removed in 6.8). It makes
+> its own `QTcpServer`, listens, then calls `bind(tcp)` and ignores the
+> result (`void` in 6.4, `bool` in 6.8). Headers come from `value()`, which
+> exists in every version.
+
+**O19 🟡 Why does a device's log belong to its first account?**
+> Signing out keeps the log on the device. Without the rule, the partner
+> signing in on the owner's PC would merge his whole log into her account.
+> Another account is refused ("This device holds arie's log").
+
+**O20 🟡 Why is sample data removed at the first sign-in?**
+> It was only for looking around. Merged into a real account it would put
+> eight weeks of fake training into the game, the charts and the other
+> device. Demo records have ids starting with `demo-`.
+
+**O21 🔴 The server's copy has `schemaVersion: 3` but this app knows 2. Why not just merge what it can read?**
+> Anything it can't read would be missing from the merge result, and the
+> PUT would delete it for every device. So the app stops with "Update this
+> app; nothing was changed" and never writes over that copy.
+
+**O22 🟢 What does `?have=N` save, and when may it NOT be used?**
+> The download of the whole log when nothing changed. Not when the device is
+> dirty (it must merge with the real copy before a PUT), not at revision 0
+> (a server it hasn't synced with), not with an empty local log.
+
+**O23 🟡 What does `test_online` do that `test_sync` can't?**
+> It starts the real `ironlog-server` process on a free port and drives two
+> SyncService "devices" through HTTP: sessions, 409s, the brake, revoked
+> devices, restarts. `test_sync` only proves the pure merge.
+
+**O24 🔴 Spot the issue: the Android APK installs, runs, and every sync says "Can't reach the server".**
+> Qt for Android ships the TLS plugin but not OpenSSL, so https fails before
+> any HTTP status. CMake now refuses to configure without
+> `IRONLOG_ANDROID_OPENSSL`, and CI checks `libssl_3.so` is in the APK.
+
+**O25 🟡 Why is the Android target SDK pinned at 34?**
+> 35+ forces edge-to-edge: the app draws under the status and gesture bars
+> and must inset itself. The screens assume an inset window, so stay at 34
+> until safe areas are handled and tested on a phone.
+
+**O26 🟢 What does the sequence diagram's `alt` frame for 409 show?**
+> The optimistic-concurrency loop: the PUT was based on revision 41, the
+> other device wrote 42 first, the server answers 409 with 42, and the app
+> goes back to GET, merges, and PUTs on 42.
+

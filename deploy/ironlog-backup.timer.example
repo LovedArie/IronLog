@@ -1,0 +1,17 @@
+# Nightly schedule for ironlog-backup.service.
+# Copy to /etc/systemd/system/ironlog-backup.timer, then:
+#   systemctl daemon-reload
+#   systemctl enable --now ironlog-backup.timer
+#   systemctl list-timers 'ironlog-backup*' 'ticktimer-backup*'
+
+[Unit]
+Description=Nightly IronLog data backup
+
+[Timer]
+# 03:30, half an hour after TickTimer's, so the two never run together.
+OnCalendar=*-*-* 03:30:00
+Persistent=true            # missed while the box was down → runs at boot
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

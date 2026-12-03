@@ -97,6 +97,11 @@
 | **Tombstone** | A record marked `deleted` instead of removed, so deletes sync. | flag | — | — |
 | **Merge** | Combining two copies of a log by record id (union; newer edit wins). | `sync::merge` | — | — |
 | **Invite code** | Secret needed to register on the server. | text | — | — |
+| **Session token** | Short-lived credential a device gets from its device token (`POST /session`). Kept in the server's memory only, so a restart forgets them all. | text | — | — |
+| **Account file** | A device's own sync state beside its log: server, user, device token, last revision per server. Never exported. | `ironlog.account.json` | — | — |
+| **Bound user** | The account a device's log belongs to: the first one that signed in on it. Another account can't sign in there (ADR-034). | text | — | owner of the log |
+| **Dirty** | This device has edits the server hasn't got yet. | flag | — | — |
+| **New edit** | Every change, undo and restore included, gets a newer stamp than what it replaces, so it also wins on the other device (ADR-034). | `sync::stampChanges` | — | — |
 | **Key pose** *(ADR-024, rejected — removed from the prototype 2026-11-23)* | One position of an exercise (e.g. top and bottom of a squat) stored as hip, spine angle and hand/foot targets. The picture animates between key poses. | was `MEDIA` in the prototype (git history) | 2–3 per exercise | keyframe |
 | **Inverse kinematics (IK)** *(ADR-024, rejected — removed 2026-11-23)* | Working out a middle joint (knee, elbow) from where a limb starts and where its end must be. | was `ik()` in the prototype (git history) | target clamped to limb reach | IK |
 
@@ -113,6 +118,11 @@ Short meanings for words the other docs use without explaining.
 | XP | Experience points (game score) |
 | MMO | Online role-playing game (IronLog borrows the levelling, not the multiplayer) |
 | QML | Qt's language for app screens |
+| PBKDF2 | A slow password-to-key function, repeated many times on purpose (ADR-033) |
+| NFKC | Unicode normal form: "ﬁ" and "fi" become the same characters |
+| Loopback | 127.0.0.1: reachable only from the same machine |
+| 409 Conflict | HTTP answer "your copy is out of date": merge and try again |
+| Caddy | The web server on the VPS: HTTPS, then hands requests to the apps |
 | View model | C++ object holding a screen's data |
 | WASM / WebAssembly | Runs C++ in a browser (the **web app**) |
 | APK | Android app install file |

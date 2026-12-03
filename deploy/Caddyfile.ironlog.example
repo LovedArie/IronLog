@@ -1,0 +1,47 @@
+# IronLog's site block — ADD it to the existing /etc/caddy/Caddyfile, below
+# TickTimer's block. Don't replace the file: one Caddy serves both apps and
+# picks the app by the name in the address (TickTimer ROLLOUT §2i).
+#
+#   ticktimer.example.com { … }   ← already there, leave it alone
+#   ironlog.example.com   { … }   ← this block
+#
+# Change the name on the first line, then:
+#   caddy validate --config /etc/caddy/Caddyfile
+#   systemctl reload caddy
+
+ironlog.example.com {
+	# ---- the APK, for anyone you invite (docs/ANDROID.md) ------------------
+	# Served by Caddy, never by ironlog-server: serving files means parsing
+	# paths, and Caddy has done that safely for years.
+	#     https://ironlog.example.com/download/ironlog.apk
+	# After every copy:  chmod 644 /var/www/ironlog/*.apk
+	# (TickTimer: scp kept 700 modes → Caddy answered 403 for ten days.)
+	handle_path /download/* {
+		root * /var/www/ironlog
+		file_server browse
+	}
+
+	# ---- the API -----------------------------------------------------------
+	handle {
+		# The whole log travels in one request; 25 MB is years of training.
+		# Bigger requests never reach the server (Qt HTTP Server has no limit
+		# of its own in Qt 6.4–6.8). Tested 2026-12-03: Caddy 2.6.2 logs
+		# "HTTP 413: request body too large" but answers the app 502; the
+		# server stays up.
+		request_body {
+			max_size 25MB
+		}
+		# The log is JSON: compressing it saves most of the bytes on a phone.
+		encode zstd gzip
+		# Since Caddy 2.5 a client's own X-Forwarded-For is dropped and the
+		# real address is sent — which is what the login brake counts.
+		reverse_proxy 127.0.0.1:8081
+	}
+
+	# TLS is automatic (Let's Encrypt) for the name above. The A record for
+	# ironlog.example.com must point at this box BEFORE the reload, or the
+	# certificate request fails (journalctl -u caddy says so).
+}
+
+# NOT here: /app for the web (iPhone) build. It comes with backlog I7; the
+# block will look like TickTimer's /app* block, encode match list included.

@@ -1,0 +1,52 @@
+@startuml sequence_sync
+' arc42 §6 R3 — one sync, after training offline (ADR-015, ADR-034).
+' Render: plantuml -tpng diagrams/*.puml -o rendered
+
+title R3 — one sync: GET, merge, PUT (the server copy is merged, never adopted)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+autonumber
+
+actor "You" as U
+participant "View model" as VM
+participant "Controller" as C
+participant "SyncService\n(policy)" as S
+participant "SyncClient\n(wire)" as W
+participant "Caddy" as CA
+participant "ironlog-server" as SRV
+database "logs/arie.json" as F
+
+U -> VM : log a set (offline)
+VM -> C : change("Add set", edit)
+C -> C : stampChanges(before, after, now)\nchanged → newer stamp\nerased → tombstone
+C --> S : edited()
+S -> S : dirty = true; sync in 4 s
+...back online / app back in front / 4 s later...
+S -> W : POST /session {deviceToken}
+W -> CA : HTTPS
+CA -> SRV : HTTP 127.0.0.1:8081\n+ X-Forwarded-For
+SRV --> S : {token}  (in memory only)
+S -> W : GET /log
+W -> SRV
+SRV -> F : read
+SRV --> S : {revision: 41, data: "…"}
+S -> S : merged = sync::merge(local, remote)
+alt something arrived from the other device
+  S -> C : applySynced(merged)\n(not an edit, not undoable)
+end
+alt server lacks something (fromLocal > 0) or dirty
+  S -> W : PUT /log {baseRevision: 41, data}
+  W -> SRV
+  alt nobody wrote since 41
+    SRV -> F : QSaveFile: write revision 42
+    SRV --> S : 200 {revision: 42}
+    S -> S : dirty = false;\nrevision["server|arie"] = 42
+  else the other device wrote 42 first
+    SRV --> S : 409 {revision: 42}
+    S -> W : GET /log … merge … PUT {baseRevision: 42}\n(at most 3 times)
+  end
+end
+S --> VM : changed() → "● Synced · just now"
+@enduml

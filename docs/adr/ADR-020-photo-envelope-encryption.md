@@ -32,4 +32,5 @@ A random photo key encrypts photos and previews (libsodium secretstream). It is 
 ## Sources
 
 - arc42 §8.14; diagrams/photo_keys.puml
+- See also [ADR-033](ADR-033-login-key-pbkdf2-now.md): until F21, the master key comes from PBKDF2 (Qt), not Argon2id.
 - docs/research/feature-research-2.md (photo privacy)

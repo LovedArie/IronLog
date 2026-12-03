@@ -1,0 +1,47 @@
+# ironlog-server as a systemd unit (arc42 §7.1, ADR-017, docs/ROLLOUT.md Stage 3).
+#
+# Same box as TickTimer, same pattern: its own user, its own data folder,
+# loopback only, Caddy in front. TickTimer has port 8080; IronLog takes 8081.
+#
+# Copy to /etc/systemd/system/ironlog.service, change the invite code, then:
+#   systemctl daemon-reload
+#   systemctl enable --now ironlog
+#   journalctl -u ironlog -n 20 --no-pager     # the banner: "listening on 127.0.0.1:8081"
+
+[Unit]
+Description=IronLog sync server
+After=network.target
+
+[Service]
+User=ironlog
+Group=ironlog
+
+# --bind 127.0.0.1: Qt HTTP Server must not face the internet (Qt's own docs);
+#   Caddy is its only client. It is the default, written here so whoever
+#   reads this unit sees why port 8081 can't be reached from outside.
+# --invite: without it anyone who finds the address can make an account.
+#   Change it; tell it to the people who should join (the partner flow, F17).
+ExecStart=/usr/local/bin/ironlog-server \
+    --data /var/lib/ironlog \
+    --port 8081 \
+    --bind 127.0.0.1 \
+    --invite CHANGE-ME
+
+Restart=on-failure
+RestartSec=5
+
+# Files it writes are readable by the ironlog user only (logs are personal).
+UMask=0077
+
+# Ordinary systemd hardening, as TickTimer's unit. All free.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/ironlog
+
+[Install]
+WantedBy=multi-user.target

@@ -439,3 +439,101 @@ readonly property var offer: App.rev >= 0 ? RulesVM.currentOffer() : ({})   // a
 Never write a bare `something;` in a binding to "touch" it. After any
 change to a view model, drive the change from a `--init` script and
 screenshot the screen that was already open.
+
+---
+
+### CMake says "Qt HTTP Server not found", but the package is installed
+
+**SYMPTOM**
+Configure prints `Qt HTTP Server not found: ironlog-server and test_online
+are skipped`, although `qt6-httpserver-dev` (Ubuntu) or *Qt HTTP Server*
+(Maintenance Tool) is installed. Without `QUIET`, CMake adds:
+`Qt6HttpServer could not be found because dependency Qt6WebSockets could
+not be found.`
+
+**CAUSE**
+Qt HTTP Server depends on Qt WebSockets (for its WebSocket upgrade
+support), and on Ubuntu 24.04 installing `qt6-httpserver-dev` did not pull
+`qt6-websockets-dev` in. Found 2026-12-03, building the server for F15.
+
+**FIX**
+Ubuntu: `apt install qt6-websockets-dev`. Qt Maintenance Tool: tick
+**Qt WebSockets** next to Qt HTTP Server. CI installs both
+(`modules: 'qthttpserver qtwebsockets'`).
+
+**PREVENT**
+When a Qt module "isn't found" although installed, configure once without
+`QUIET`: Qt's package files say which *dependency* is missing.
+
+---
+
+### `QAbstractHttpServer::listen` doesn't exist / `bind()` returns `void`
+
+**SYMPTOM**
+Server code from a Qt 6.4 example fails on Qt 6.8 (`'listen' is not a
+member`), or code from 6.8 fails on 6.4 (`could not convert … from 'void'
+to 'bool'`).
+
+**CAUSE**
+Qt HTTP Server changed between versions: 6.4–6.5 have
+`quint16 listen(address, port)` and `void bind(QTcpServer*)`; from 6.8,
+`listen()` is gone and `bool bind(QTcpServer*)` needs a socket that is
+already listening. Ubuntu's apt Qt (6.4) and the CI/PC Qt (6.8/6.11) both
+build the server.
+
+**FIX**
+`server/Server.cpp` makes its own `QTcpServer`, calls `listen()` on it, then
+`m_http.bind(tcp)` and ignores the result. That one form compiles on both.
+Request headers: `QHttpServerRequest::value("Name")` exists in every version
+(`headers()` changed type in 6.8).
+
+**PREVENT**
+For Qt add-on modules, check the class page **for each Qt version you
+build with** (doc.qt.io/qt-6.4/…, qt-6.8/…). The core of Qt keeps its API
+across 6.x; add-ons that left "tech preview" late may not.
+
+---
+
+### A very big sync fails with "the server isn't answering" (502)
+
+**SYMPTOM**
+Sync says *Can't sync: the server isn't answering*, the server is running,
+and `journalctl -u caddy` shows `HTTP 413: http: request body too large`.
+
+**CAUSE**
+The log is over Caddy's `request_body max_size` (25 MB in
+`deploy/Caddyfile.ironlog.example`). Caddy 2.6.2 logs 413 but answers the
+app 502. Checked by hand 2026-12-03; ironlog-server never saw the request
+and kept running.
+
+**FIX**
+Raise `max_size` in the Caddy block and `kMaxLogChars` in `server/Server.h`
+together, then `systemctl reload caddy` and restart the server. A year of
+training is well under 1 MB, so this means something else is wrong first:
+look at the log's size and what fills it.
+
+**PREVENT**
+Watch `ls -l /var/lib/ironlog/logs/` in the backup check.
+
+---
+
+### Sign in to a server on your PC says "Can't reach the server"
+
+**SYMPTOM**
+`ironlog-server` runs on the PC (banner: `listening on …:8081`), the
+address is typed as `localhost:8081` or `192.168.1.20:8081`, and sign in
+fails with *Can't reach the server — check your connection.*
+
+**CAUSE**
+Without a scheme the app assumes `https://` (the VPS is HTTPS only), and
+the server on your PC speaks plain HTTP. TickTimer had the opposite default
+(it added `http://`) and got an empty redirect from Caddy instead.
+
+**FIX**
+Type the scheme for a PC server: `http://localhost:8081`. For a phone on
+your Wi-Fi also start the server with `--bind any` and allow it through the
+Windows firewall for **private** networks.
+
+**PREVENT**
+ROLLOUT Stages 1–2 say "type the `http://`". On the VPS you never type it:
+`IRONLOG_DEFAULT_SERVER` fills the field.

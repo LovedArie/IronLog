@@ -4,32 +4,33 @@
 ' each app gets a subdomain + a loopback port + a systemd unit.
 ' Render: plantuml -tpng diagrams/*.puml -o rendered
 
-title IronLog — deployment (target)
+title IronLog — deployment (built: server, phone and PC clients · planned: web app, CD)
 
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam nodeStyle rectangle
 
 node "Android phone" as PHONE {
-  artifact "IronLog.apk\n(Qt for Android)" as APK
-  database "ironlog.json\n(app data)" as D1
+  artifact "IronLog.apk\n(Qt for Android, arm64)" as APK
+  database "ironlog.json\nironlog.account.json\n(app data)" as D1
 }
-node "iPhone / any browser" as WEB {
+node "iPhone / any browser (planned, I7)" as WEB {
   artifact "IronLog web app\n(Qt WebAssembly)" as WASM
   database "browser storage" as D2
 }
 node "Windows PC" as PC {
   artifact "IronLog.exe" as EXE
-  database "ironlog.json\n(AppData)" as D3
+  database "ironlog.json\nironlog.account.json\n(AppData)" as D3
 }
 
 node "Hetzner CX23 — Ubuntu (existing VPS)" as VPS {
-  component "Caddy (systemd)\n:80 / :443, auto TLS" as CADDY
+  component "Caddy (systemd)\n:80 / :443, auto TLS\none block per app" as CADDY
   component "ironlog-server (systemd)\nuser: ironlog\n127.0.0.1:8081" as SRV
   database "/var/lib/ironlog\naccounts.json\ndevices.json\nlogs/<user>.json" as DATA
-  component "ironlog-backup.timer\nnightly 03:00" as BK
-  folder "/var/www/ironlog-app\n(web app files)" as WWW
-  component "ticktimer-server\n127.0.0.1:8080" as TT
+  component "ironlog-backup.timer\nnightly 03:30" as BK
+  folder "/var/www/ironlog\n(APK download)" as WWW
+  component "ticktimer-server\n127.0.0.1:8080\n(unchanged)" as TT
+  component "ufw: 22, 80, 443 only" as FW
 }
 
 cloud "GitHub" as GH {
@@ -41,11 +42,11 @@ APK --> CADDY : HTTPS\nironlog.<domain>
 WASM --> CADDY : HTTPS\n/app + API
 EXE --> CADDY : HTTPS
 CADDY --> SRV : HTTP (loopback only)
-CADDY --> WWW : static files
+CADDY --> WWW : /download/*
 CADDY --> TT : ticktimer.<domain>
 SRV --> DATA
 BK --> DATA : tarball to\n/var/backups/ironlog
-ACT --> REL : zip, APK
-ACT --> VPS : SSH deploy,\nthen GET /version check
+ACT --> REL : zip (APK: I7)
+ACT ..> VPS : planned (I6): SSH deploy,\nthen GET /version check
 
 @enduml

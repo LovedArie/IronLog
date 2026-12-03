@@ -13,7 +13,7 @@ flowchart LR
     GH -- "git pull" --> PC
     CL["A second copy<br/>(another PC or a cloud clone)"] -- "git push" --> GH
     GH -- "git clone / pull" --> CL
-    GH -- "push to main / PR" --> CI["CI<br/>build + tests<br/>Linux + Windows"]
+    GH -- "any push / PR" --> CI["CI<br/>build + tests<br/>Linux + Windows + Android APK"]
     GH -- "Release button<br/>or tag" --> REL["GitHub Release<br/>Windows zip<br/>(later: APK, web)"]
 ```
 
@@ -69,7 +69,8 @@ three clients. **iPhone uses the web version — there is no native iOS app.**
 | Platform | Today | How it ships | When |
 |---|---|---|---|
 | **Windows desktop** | ✅ runs (the QML app) | zip from the Release button | now |
-| **Android phone** | ❌ not yet | APK (Qt for Android, arm64-v8a) — GitHub Release + `/download/` on your VPS | spike **I4** (v0.2), shipped from v0.3 |
+| **Android phone** | 🟡 CI builds the APK (unsigned); not yet run on a phone | signed APK (Qt for Android, arm64-v8a) — `/download/` on your VPS, later the GitHub Release | [ANDROID.md](ANDROID.md), [ROLLOUT](ROLLOUT.md) Stage 2 |
+| **Sync server** | 🟡 built and tested (`test_online`); not deployed | `ironlog-server` on the TickTimer VPS behind Caddy | [ROLLOUT](ROLLOUT.md) Stage 3 |
 | **iPhone** | ❌ not yet | web app (Qt for WebAssembly) at `https://ironlog.<domain>/app/` | spike **I4** (v0.2), shipped from v0.3 |
 | **UI prototype** | ✅ any browser, any phone | `prototypes/ui-prototype/index.html` | now |
 
@@ -79,16 +80,11 @@ Qt Creator ▶, or the zip from the latest
 [GitHub Release](https://github.com/LovedArie/IronLog/releases) (unzip, run
 `IronLog.exe` — no Qt install needed).
 
-### Android (after the I4 spike)
+### Android
 
-1. **Qt Maintenance Tool** → add the **Android** component for your Qt version.
-2. **Qt Creator** → *Preferences → Devices → Android* → **Set Up SDK**. It
-   downloads the Android SDK, NDK and build tools. Qt 6.11 needs **JDK 21+**
-   and **NDK 27.2.12479018** (Qt 6.8 used JDK 17).
-3. Phone: *Settings → About → tap Build number 7×* → *Developer options →
-   USB debugging* on. Plug it in.
-4. Pick the **Android Qt 6.x arm64-v8a** kit → ▶. Qt Creator builds the APK
-   and installs it on the phone.
+The whole path — kit, OpenSSL, signing key, install over USB, publishing —
+is in **[ANDROID.md](ANDROID.md)**. Qt 6.11 needs **JDK 21+** and
+**NDK 27.2.12479018** (Qt 6.8, used by CI, takes JDK 17 and NDK r26b).
 
 ### iPhone (after the I4 spike)
 
