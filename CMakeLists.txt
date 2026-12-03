@@ -30,6 +30,14 @@ option(IRONLOG_BUILD_TESTS   "Build the Catch2 unit tests"    ON)
 option(IRONLOG_BUILD_SERVER "Build ironlog-server (accounts + sync; Qt Core/Network only)" ON)
 option(IRONLOG_BUNDLE_ASSETS "Put the exercise pictures inside the executable (phones, releases)" OFF)
 
+# ---- Android, part 1 of 2 (docs/ANDROID.md) ----
+if(ANDROID)
+    # A phone has no source tree: the pictures must be inside the APK.
+    set(IRONLOG_BUNDLE_ASSETS ON)
+    # The tests are desktop programs; they can't run from an APK.
+    set(IRONLOG_BUILD_TESTS OFF)
+endif()
+
 # Warnings are free bug reports. Turn them on for our own targets only.
 function(ironlog_warnings target)
     if(MSVC)
@@ -55,6 +63,7 @@ if(IRONLOG_BUILD_APP)
     # target_link_libraries line below. (TickTimer lesson — TROUBLESHOOTING.)
     find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2)
     find_package(Qt6 QUIET COMPONENTS Multimedia)   # optional: exercise clips
+    find_package(Qt6 REQUIRED COMPONENTS Network)   # HTTPS for sync
     qt_standard_project_setup(REQUIRES 6.5)
 
     # Services: store, JSON, the controller every write goes through.
@@ -118,6 +127,41 @@ if(IRONLOG_BUILD_APP)
     # WIN32_EXECUTABLE: no extra black console window behind the app on
     # Windows. MACOSX_BUNDLE: a proper .app on macOS.
     set_target_properties(IronLog PROPERTIES WIN32_EXECUTABLE ON MACOSX_BUNDLE ON)
+    target_link_libraries(IronLog PRIVATE Qt6::Network)
+
+    # ---- Android, part 2 of 2 (docs/ANDROID.md) ----
+    if(ANDROID)
+        # The APK's version comes from project(VERSION) above. Never type it
+        # in android/AndroidManifest.xml. 0.6.0 -> name "0.6.0", code 600.
+        math(EXPR IRONLOG_VERSION_CODE
+             "${PROJECT_VERSION_MAJOR} * 10000 + ${PROJECT_VERSION_MINOR} * 100 + ${PROJECT_VERSION_PATCH}")
+        set_target_properties(IronLog PROPERTIES
+            QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
+            QT_ANDROID_PACKAGE_NAME       "org.ironlog.app"
+            QT_ANDROID_VERSION_NAME       "${PROJECT_VERSION}"
+            QT_ANDROID_VERSION_CODE       "${IRONLOG_VERSION_CODE}"
+        )
+
+        # HTTPS needs OpenSSL, and Android has none an app may use. We ship
+        # KDAB's android_openssl (libssl_3.so + libcrypto_3.so) in the APK.
+        # No OpenSSL = an app that builds fine and then can't sync. So: stop here.
+        if(NOT ANDROID_OPENSSL_DIR)
+            if(ANDROID_SDK_ROOT)
+                set(ANDROID_OPENSSL_DIR "${ANDROID_SDK_ROOT}/android_openssl")
+            elseif(DEFINED ENV{ANDROID_SDK_ROOT})
+                set(ANDROID_OPENSSL_DIR "$ENV{ANDROID_SDK_ROOT}/android_openssl")
+            endif()
+        endif()
+        if(NOT ANDROID_OPENSSL_DIR OR NOT EXISTS "${ANDROID_OPENSSL_DIR}/android_openssl.cmake")
+            message(FATAL_ERROR
+                "IronLog: OpenSSL for Android was not found (looked in '${ANDROID_OPENSSL_DIR}').\n"
+                "Get it: git clone https://github.com/KDAB/android_openssl <Android SDK>/android_openssl\n"
+                "(or Qt Creator: Preferences > Devices > Android > Android OpenSSL settings).\n"
+                "Then pass -DANDROID_OPENSSL_DIR=<that folder>, or set ANDROID_SDK_ROOT.")
+        endif()
+        include("${ANDROID_OPENSSL_DIR}/android_openssl.cmake")
+        add_android_openssl_libraries(IronLog)
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------

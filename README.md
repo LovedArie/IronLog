@@ -225,6 +225,7 @@ Details and reasoning: **[docs/adr/](docs/adr/README.md)** — one record per de
 | [BACKLOG](docs/BACKLOG.md) | What's next, ranked, with milestones v0.2–v0.6 |
 | [research/](docs/research/) | Feature research rounds 1–2 ([1](docs/research/feature-research.md), [2](docs/research/feature-research-2.md)) and [UI research](docs/research/ui-research.md) |
 | [DEVELOPING](docs/DEVELOPING.md) | Our git workflow; running on Windows, Android, iPhone |
+| [ANDROID](docs/ANDROID.md) | Building the Android APK: tools, commands, signing, traps |
 | [RELEASING](docs/RELEASING.md) | CI/CD pipelines and the release routine |
 | [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) | Symptom → cause → fix |
 | [reviews/](docs/reviews/README.md) | Doc review findings with sources, and the doc rules checklist |

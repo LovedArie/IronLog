@@ -72,7 +72,9 @@ ApplicationWindow {
         snack.visible = true; snackTimer.restart()
     }
 
-    Shortcut { sequences: ["Esc", "Back"]; onActivated: win.back() }
+    // Off at the root (Today, nothing open): the shortcut would swallow Android's
+    // back key there, and the app could never be left with it (docs/ANDROID.md).
+    Shortcut { sequences: ["Esc", "Back"]; enabled: win.sheets.length > 0 || stack.depth > 0 || win.tab !== 0; onActivated: win.back() }
     Shortcut { sequences: [StandardKey.Undo]; enabled: App.canUndo; onActivated: App.undo() }
     Shortcut { sequences: [StandardKey.Redo]; enabled: App.canRedo; onActivated: App.redo() }
     // Android's back button arrives as a close request: sheet → flow → Today → leave.
