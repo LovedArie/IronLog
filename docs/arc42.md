@@ -246,7 +246,7 @@ bonus up to today. Same inputs → same levels on every device.
 |---|---|
 | Hostname | `ironlog.<domain>` (A record → VPS IP; DNS on Cloudflare) |
 | Caddy | New site block: API → `reverse_proxy 127.0.0.1:8082`; `/app*` → web files; `/download/*` → APK |
-| Service | `/etc/systemd/system/ironlog.service` (from `deploy/myapp.service.example`), user `ironlog`, `--bind 127.0.0.1 --port 8082 --data /var/lib/ironlog`, invite code in `IRONLOG_INVITE=`, systemd hardening |
+| Service | `/etc/systemd/system/ironlog.service` (from `deploy/myapp.service.example`), user `ironlog`, `--bind 127.0.0.1 --port 8082 --data /var/lib/ironlog`, invite code in `/etc/ironlog/ironlog.env` (root only), systemd hardening |
 | Data | `/var/lib/ironlog/{accounts.json, devices.json, logs/<user>.json}` — all writes via `QSaveFile`. No photos yet |
 | Backups | `app-backup@ironlog.timer` (shared tool, `deploy/app-backup.sh`) nightly 03:00 → `/var/backups/ironlog`, 30 days; off-box copy manual for now |
 | Firewall | `ufw` allow 22, 80, 443 only (open item on the shared box, also TickTimer's) |

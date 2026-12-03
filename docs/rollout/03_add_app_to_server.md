@@ -99,12 +99,16 @@ chown $APP:$APP /var/lib/$APP
 cd ~/$APP
 sed -e "s/myapp/$APP/g" -e "s/MYAPP_PORT/$PORT/g" \
     deploy/myapp.service.example > /etc/systemd/system/$APP.service
-nano /etc/systemd/system/$APP.service
+mkdir -p /etc/$APP && chmod 700 /etc/$APP
+echo "IRONLOG_INVITE=$(tr -dc 'abcdefghjkmnpqrstuvwxyz23456789' < /dev/urandom | head -c 20)" > /etc/$APP/$APP.env
+chmod 600 /etc/$APP/$APP.env
+cat /etc/$APP/$APP.env
 ```
 
-In `nano`: replace `CHANGE-ME` (the `IRONLOG_INVITE=` line) with a real
-invite code. People type it once, on *Join with an invite*. Delete the line
-to close joining. The code lives **only here**, never in the repo.
+The last line shows the **invite code**. People type it once, on *Join with
+an invite*. It lives **only in `/etc/$APP/$APP.env`** (root only), never in
+the repo and not in the service file. To change it: edit that file, then
+`systemctl restart $APP`. Empty the value to close joining.
 
 ```sh
 systemctl daemon-reload
