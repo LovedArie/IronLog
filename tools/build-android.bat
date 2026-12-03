@@ -110,8 +110,28 @@ call "%QT_CMAKE%" -S "%ROOT%" -B "%BUILD%" -G Ninja ^
     -DQT_ANDROID_SIGN_APK=ON
 if errorlevel 1 echo ERROR: configure failed. & exit /b 1
 
+rem The APK is packaged and signed again on EVERY run. When no source changed,
+rem the build would otherwise skip that step and leave the APK of the last run,
+rem signed with whatever key that run used (a debug APK under a release name).
+set "MADE=%BUILD%\android-build\build\outputs\apk\release\android-build-release-signed.apk"
+if exist "%MADE%" del /q "%MADE%"
+if exist "%BUILD%\android-build\IronLog.apk" del /q "%BUILD%\android-build\IronLog.apk"
+
 cmake --build "%BUILD%" --target apk
 if errorlevel 1 echo ERROR: build failed. & exit /b 1
+if not exist "%MADE%" echo ERROR: the build finished but "%MADE%" is missing. & exit /b 1
+
+rem ---- a release APK must not carry the debug key ----
+if not "%SIGNED_WITH%"=="release" goto :cert_done
+set "APKSIGNER="
+for /f "delims=" %%S in ('dir /b /s "%ANDROID_SDK_ROOT%\build-tools\apksigner.bat" 2^>nul') do set "APKSIGNER=%%S"
+if not defined APKSIGNER echo ERROR: can't find apksigner in the SDK to check the signature. & exit /b 1
+call "%APKSIGNER%" verify --print-certs "%MADE%" > "%BUILD%\apk-cert.txt" 2>&1
+if errorlevel 1 type "%BUILD%\apk-cert.txt" & echo ERROR: the APK's signature does not verify. & exit /b 1
+findstr /c:"CN=Android Debug" "%BUILD%\apk-cert.txt" >nul
+if not errorlevel 1 echo ERROR: the APK is signed with the DEBUG key, not yours. Not copied. & exit /b 1
+findstr /c:"Signer #1 certificate DN" "%BUILD%\apk-cert.txt"
+:cert_done
 
 rem ---- copy the APK to a name that says what it is ----
 set "VERSION=unknown"
