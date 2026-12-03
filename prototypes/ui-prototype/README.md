@@ -42,6 +42,10 @@ reload to start over.
     the link). 10 steps: goal, days, places, a joint that needs care, a sport, when you last trained,
     game on or off. Then **Train now**: the plan follows your answers (after a long break it starts
     lighter).
+13. **Account**: Settings → *Account & sync* → *Sync now*. Then *Prototype only* → **Network** →
+    *Down* → Sync now (▲ Can't sync) → *Online* (it syncs by itself). *Sign out of this phone* →
+    *Sign in* → password `wrong` three times (the login brake) → *Forgot password?* (the code is on
+    the screen). Last, *Backups & CSV export* → Restore → **Undo**.
 
 ## What's real, what's fake
 
@@ -54,7 +58,8 @@ reload to start over.
 | Exercise pictures and clips: the real files from `assets/exercises/` (ADR-025) | Cues and muscle lists are typed into `MEDIA`, not read from the catalog (F2) |
 | Body limitations: safety filter before anything else, swaps named in the plan, pain 0–10 + next-morning check, red flags (ADR-026) | Joint stress per exercise is typed into `STRESS`; only the knee has a full stage ladder |
 | Skill detail and flare-ups: tap a body part; pain log per joint, pins on the map, red flags until cleared | Skill numbers come from `SKILL_INFO` sample data, not computed from the log |
-| First run: 10 steps, a draft saved only at the end, summary rows to change an answer ([spec ON-1…10](../../docs/ui-spec/09-onboarding-and-account.md)) | Sign in, join and PAR-Q+ open an info sheet; saving keeps the sample history |
+| First run: 10 steps, a draft saved only at the end, summary rows to change an answer ([spec ON-1…10](../../docs/ui-spec/09-onboarding-and-account.md)) | PAR-Q+ opens an info sheet; saving keeps the sample history |
+| Account screens: password rules (15+ characters, leaked-password check, Show), errors, login brake, sync states, sign out, restore + undo ([spec AC-1…5](../../docs/ui-spec/09-onboarding-and-account.md#account-screens-shared-rules)) | No network: a *Network* switch fakes it; magic words (`wrong`, `bad`) show errors; the leaked list is 6 samples; the CSV is a preview |
 | One "ready for…" offer at a time, with its reason (ADR-027) | The offer, goal-test results, cardio week and prehab block are fixed sample data, not computed |
 
 ## How it's built (for reading the code)
@@ -73,6 +78,8 @@ reload to start over.
 | Flare-ups | `viewFlare()`, `S.painLog`, `S.redFlags`, `painPins()` | Same 0–10 rules as the pain check, on the joint's stage; pins are SVG on the body map |
 | Body map | `BODY`, `bodyMap()` | Outlines from `assets/game/bodymap-paths.json`; fill = level shade, or stripes when fading; tap → `skillTap` opens the skill detail sheet |
 | First run | `S.onb`, `viewOnboard()`, `onb…` actions | Answers live in a draft (`S.onb`); `onbDone` copies them into `S` in one go, so Back never loses anything |
+| Account forms | `S.form`, `field()`, `pwField()`, `formOk()`, `formRefresh()` | Typing updates `S.form` **without** a re-render (a re-render would drop focus); `formRefresh()` only flips the button and the hints |
+| Sync status | `syncState()`, `SYNC` | One function decides the state; Today, Settings and AC-3 all read it, so they never disagree |
 | Missing diagram | `NO_DIAGRAM` | Plank and dead bug show a box; the muscle names below still say it all |
 
 *The code-drawn pictures (ADR-024, rejected) were removed on 2026-11-23.
@@ -84,6 +91,7 @@ QML screens that only display it, and actions that change the state.
 ## Tested
 
 Headless Chrome clicked through all the flows above at 390 × 844 (44 screens, plus
-the 10 first-run steps with every NEXT, Back, Skip and summary edit),
+the 10 first-run steps with every NEXT, Back, Skip and summary edit, and the
+account screens typed into key by key: errors, brake, network states, restore + undo),
 and a gallery script rendered every exercise at 5 points of its loop (light + dark):
 no JavaScript errors, no tap target under 44 px.

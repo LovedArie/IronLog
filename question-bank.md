@@ -920,3 +920,30 @@ on your own, or to pull from when you *ask* to be quizzed.
 > ON-8 should switch on the return ramp (P9): week 1 at about 60 % of
 > normal sets, then +10 % a week. Starting at full volume after a long
 > break raises injury and soreness risk.
+
+**M50 🟡 Why must an IronLog password be 15+ characters, but needs no symbols?**
+> NIST SP 800-63B-4: a password that is the *only* login factor needs ≥ 15
+> characters, and verifiers SHALL NOT add composition rules. Length adds
+> more guessing work than a forced "!"; a few random words are easy to
+> remember (arc42 §8.8).
+
+**M51 🟡 Why does the leaked-password check run on the phone, not the server?**
+> The server never sees the password, only a login key derived from it
+> (arc42 §8.14). So the app bundles the list and compares the whole
+> password before deriving the key.
+
+**M52 🟢 From first run, signing in ends set-up, but joining continues at the goal. Why?**
+> An existing account already has a profile on the server, so asking
+> again would be wrong. A new account has none yet, so set-up continues at
+> ON-3.
+
+**M53 🟢 Why does "Wrong username or password." never say which one was wrong?**
+> Saying "no such user" tells an attacker which usernames exist. One
+> message for both keeps that hidden; the login brake limits guessing.
+
+**M54 🔴 Spot the issue: a new `restore` action was added to the prototype's actions object, and the mini session bar stopped reopening the session.**
+> The object already had a `restore` key. A JavaScript object literal
+> allows duplicate keys and the **later one silently wins**, so the bar
+> now ran the backup restore. Fix: a unique name (`restoreBackup`). ESLint's
+> `no-dupe-keys` rule catches it. (C++ contrast: declaring the same data
+> member twice in one class is a compile error.)

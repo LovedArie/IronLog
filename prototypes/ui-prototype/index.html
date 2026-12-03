@@ -133,6 +133,7 @@ button, input, textarea { font:inherit; color:inherit; }
 .card .listrow:first-of-type { border-top:0; }
 .chev::after { content:"›"; font-size:22px; color:var(--onVar); margin-left:4px; }
 .warn { border-left:4px solid var(--fading); }
+.alert { border-left:4px solid var(--danger); }
 .info { border-left:4px solid var(--primary); }
 .why { color:var(--onVar); font-size:12px; line-height:16px; }
 .whybtn { min-height:var(--tap); padding:0 var(--m); border-radius:999px; border:1px solid var(--outline); background:transparent;
@@ -150,7 +151,7 @@ button, input, textarea { font:inherit; color:inherit; }
 .stepper .btn { width:var(--tapPrimary); height:var(--tapPrimary); font-size:24px; padding:0; }
 .stepper .val { flex:1; text-align:center; white-space:nowrap; }
 input[type=range] { width:100%; height:var(--tap); accent-color:var(--primary); }
-textarea, input[type=text] { width:100%; min-height:var(--tap); border-radius:var(--radius); border:1px solid var(--outline);
+textarea, input[type=text], input[type=password] { width:100%; min-height:var(--tap); border-radius:var(--radius); border:1px solid var(--outline);
            background:var(--surface); padding:var(--m); font-size:16px; resize:none; }
 .stepdots { display:flex; gap:6px; }
 .stepdots i { width:28px; height:6px; border-radius:3px; background:var(--surfaceVar); }
@@ -255,6 +256,16 @@ textarea, input[type=text] { width:100%; min-height:var(--tap); border-radius:va
 .choice.sel .t-title::after { content:"  ✓"; color:var(--primary); }   /* never colour alone */
 .choice .t-label { display:block; }
 .seg.big button { min-height:var(--tap); }
+/* Account forms (UI spec AC-1 … AC-4) */
+.field { margin-top:var(--m); }
+.field label { display:block; font-size:14px; font-weight:600; margin-bottom:var(--xs); }
+.field .pw { display:flex; gap:var(--s); align-items:center; }
+.field .pw input { flex:1; }
+.field .hint { font-size:12px; line-height:16px; color:var(--onVar); margin-top:var(--xs); min-height:16px; }
+.field .hint.bad { color:var(--danger); font-weight:600; }   /* ▲ in the words too: never colour alone */
+input.code { font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; }
+.csv { font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:11px; line-height:16px; white-space:pre; overflow-x:auto;
+       background:var(--surfaceVar); border-radius:8px; padding:var(--s); margin-top:var(--s); }
 .preview { margin-top:var(--s); padding:var(--s); border-radius:8px; background:var(--surfaceVar); font-size:12px; line-height:16px; }
 .preview .bar { background:var(--surface); }
 :focus-visible { outline:3px solid var(--primary); outline-offset:2px; }
@@ -339,6 +350,12 @@ const S = {
   goal: "Badminton singles", days: ["Mon", "Wed", "Fri"],
   ramp: null,            // return ramp (P9) after a long break: set by first run
   onb: null,             // first-run draft (ON-1 … ON-10); applied only on the last step
+  // Account & sync (F15–F17, UI spec AC-1 … AC-5). No network here: S.net simulates it.
+  acct: { signedIn: true, user: "lifter", lastSync: Date.now() - 2 * 60000, syncing: false, err: false, merged: false,
+          tries: 0, brakeUntil: 0, devices: [{ name: "Pixel 8", me: true }, { name: "Windows PC", seen: "3 days ago" }] },
+  net: "online",         // prototype only: online / offline / down (server unreachable)
+  form: {},              // the open account form; typing updates it without a re-render
+  backups: [["Mon 23", "48 KB"], ["Sun 22", "48 KB"], ["Sat 21", "46 KB"], ["Fri 20", "46 KB"], ["Thu 19", "45 KB"], ["Wed 18", "45 KB"], ["Tue 17", "44 KB"]],
   skills: [
     { n: "Chest", lvl: 6, xp: 180 }, { n: "Back", lvl: 4, xp: 140, fading: 3 }, { n: "Legs", lvl: 5, xp: 180, comeback: true },
     { n: "Shoulders", lvl: 5, xp: 120 }, { n: "Arms", lvl: 4, xp: 90 }, { n: "Core", lvl: 5, xp: 200 },
@@ -815,7 +832,7 @@ function viewToday() {
     ${stretchRow("addons")}
     <button class="btn text" data-a="why" data-v="stretch">Why stretch in the morning?</button></div>`);
   const L = S.last;
-  return `<div class="top"><h1>Today</h1><span class="t-label muted">Mon 23 Nov · <span style="color:var(--ok)">●</span> Synced</span></div>
+  return `<div class="top"><h1>Today</h1><span class="t-label muted">Mon 23 Nov · ${syncBadge()}</span></div>
     <div class="scroll" data-scroll="today">${cards.slice(0, 3).join("")}</div>
     <div class="bottom"><button class="primary" data-a="trainNow">▶  TRAIN NOW</button>
       <button class="secondary" data-a="sameAsLast">Same as last time: ${L.time}′ · ${L.situation === "normal" ? `Normal · ${L.place === "gym" ? "Gym" : "Home"}` : L.situation === "cramming" ? "Cramming" : L.situation === "sport" ? "Before my sport" : "Sore"}</button></div>`;
@@ -1078,6 +1095,127 @@ function viewWizard() {
 }
 
 /* =====================================================================
+   Account & sync (F4, F15–F17 · UI spec AC-1 … AC-5). Forms keep their
+   fields in S.form; typing never re-renders, so focus and caret stay put.
+   ===================================================================== */
+const RECOVERY_CODE = "K7QF-2MZD-9XWA-41PL-HC3E";   // the sample code viewRecovery shows
+const PW_MIN = 15;   // NIST SP 800-63B-4: a password that is the only login factor needs ≥ 15 characters
+const syncState = () => !S.acct.signedIn ? "out" : S.net === "offline" ? "offline" : S.acct.syncing ? "syncing" : S.acct.err ? "error" : "synced";
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+// Icon + colour + words: never colour alone
+const SYNC = {
+  synced:  ["●", "var(--ok)",      "Synced",          () => `Synced · ${ago(S.acct.lastSync)}`],
+  syncing: ["◌", "var(--primary)", "Syncing…",        () => "Syncing…"],
+  offline: ["●", "var(--fading)",  "Offline",         () => "Offline — saved on this phone, syncs when you're back"],
+  error:   ["▲", "var(--danger)",  "Can't sync",      () => "Can't sync: server unreachable. Your data is safe on this phone."],
+  out:     ["○", "var(--fading)",  "This phone only", () => "Not signed in — your log stays on this phone"],
+};
+const syncBadge = long => { const [ic, col, short, txt] = SYNC[syncState()]; return `<span style="color:${col}" aria-hidden="true">${ic}</span> ${long ? txt() : short}`; };
+const fmtCode = v => (v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20).match(/.{1,4}/g) || []).join("-");
+const pwMatch = f => f.pw2 && f.pw !== f.pw2 ? "▲ Passwords don't match." : f.pw2 ? "✓ Match" : "";
+// NIST also says: check the whole password against common and leaked ones, and say why it's refused.
+// The password never leaves the phone, so the app bundles the list and checks it here. (Prototype: a tiny sample.)
+const COMMON_PW = ["passwordpassword", "123456789012345", "1234567890123456", "qwertyuiopasdfgh", "iloveyouiloveyou", "ironlogironlog12"];
+const pwCommon = f => !!f.pw && (COMMON_PW.includes(f.pw.toLowerCase()) || f.pw.toLowerCase().replace(/\s/g, "") === `${f.user || ""}${f.user || ""}`.toLowerCase());
+const pwHint = (pw, f = S.form) => pwCommon(f) ? "▲ Too common: it's on a list of leaked passwords. Pick another." : pw.length >= PW_MIN ? `✓ ${pw.length} characters` : `${pw.length} of ${PW_MIN} characters · a few random words work well`;
+const formOk = () => { const f = S.form, top = S.overlay.at(-1), pwGood = (f.pw || "").length >= PW_MIN && f.pw === f.pw2 && !pwCommon(f);
+  if (top === "signin") return !!(f.user && f.pw) && !(S.acct.brakeUntil > Date.now());
+  if (top === "join") return !!((f.invite || "").trim() && (f.user || "").trim()) && pwGood;
+  if (top === "forgot") return !!(f.user || "").trim() && (f.code || "").length === 24 && pwGood;
+  return true; };
+// Update only the button and hints while typing
+const formRefresh = () => { const f = S.form, b = document.querySelector(".bottom .primary"); if (b) b.disabled = !formOk();
+  const h = document.querySelector('[data-t="pwhint"]'); if (h) { h.textContent = pwHint(f.pw || ""); h.classList.toggle("bad", h.textContent.startsWith("▲")); }
+  const m = document.querySelector('[data-t="pwmatch"]'); if (m) { m.textContent = pwMatch(f); m.classList.toggle("bad", m.textContent.startsWith("▲")); } };
+// Prototype: autocomplete off so the browser never offers to save a made-up password.
+// The app sets the autofill hints (username, current-password, new-password) so password managers can fill them.
+const field = (name, label, extra = "", cls = "") => `<div class="field"><label for="f-${name}">${label}</label>
+  <input id="f-${name}" type="text" class="${cls}" data-in="f:${name}" value="${esc(S.form[name] || "")}" autocomplete="off" autocapitalize="off" spellcheck="false" ${extra}></div>`;
+const pwField = (name, label, hint = "") => `<div class="field"><label for="f-${name}">${label}</label>
+  <div class="pw"><input id="f-${name}" type="${S.form.show ? "text" : "password"}" data-in="f:${name}" value="${esc(S.form[name] || "")}" autocomplete="off">
+  ${name === "pw" ? `<button class="btn text" data-a="formShow" aria-pressed="${!!S.form.show}">${S.form.show ? "Hide" : "Show"}</button>` : ""}</div>
+  ${hint ? (t => `<div class="hint ${t.startsWith("▲") ? "bad" : ""}" data-t="${hint}" aria-live="polite">${t}</div>`)(hint === "pwhint" ? pwHint(S.form.pw || "") : pwMatch(S.form)) : ""}</div>`;
+const formErr = () => S.form.err ? `<div class="card alert" role="alert"><b>▲ ${esc(S.form.err)}</b></div>` : "";
+const protoNote = t => `<p class="t-caption muted mt2">Prototype: nothing is sent or saved. ${t}</p>`;
+
+function viewSignin() {
+  const f = S.form, braked = S.acct.brakeUntil > Date.now();
+  return `<div class="top"><button class="btn icon" data-a="closeOverlay" aria-label="Back">‹</button><h1>Sign in</h1></div>
+    <div class="scroll" data-scroll="signin">
+      ${formErr()}${field("user", "Username")}${pwField("pw", "Password")}
+      <button class="listrow chev mt" data-a="formServer"><span class="grow">Server</span><span class="t-label muted">${f.serverOpen ? "Hide" : esc(f.server)}</span></button>
+      ${f.serverOpen ? field("server", "Server address", 'inputmode="url"') : ""}
+      <p class="t-label muted mt">Your password never leaves this phone. Only a key made from it does.</p>
+      ${protoNote("Any name and password signs in. The password <b>wrong</b> shows the error; 3 times starts the login brake.")}
+    </div>
+    <div class="bottom"><button class="primary" data-a="signIn" ${formOk() ? "" : "disabled"}>${braked ? "WAIT A MINUTE" : "SIGN IN"}</button>
+      <button class="btn text" data-a="openAcct" data-v="forgot">Forgot password?</button></div>`;
+}
+
+function viewJoin() {
+  return `<div class="top"><button class="btn icon" data-a="closeOverlay" aria-label="Back">‹</button><h1>Join IronLog</h1></div>
+    <div class="scroll" data-scroll="join">
+      <p class="muted t-label">Ask the server admin for an invite code.</p>
+      ${formErr()}${field("invite", "Invite code", 'autocapitalize="characters"', "code")}${field("user", "Username")}
+      ${pwField("pw", "Password", "pwhint")}${pwField("pw2", "Confirm password", "pwmatch")}
+      <div class="card info t-label">Your password also locks your progress photos. Length matters more than symbols: no special characters needed.</div>
+      ${protoNote("Any invite code works; <b>bad</b> shows the error. The password <b>passwordpassword</b> shows the leaked-password check.")}
+    </div>
+    <div class="bottom"><button class="primary" data-a="join" ${formOk() ? "" : "disabled"}>JOIN</button>
+      <button class="btn text" data-a="openAcct" data-v="signin">I already have an account</button></div>`;
+}
+
+function viewForgot() {
+  return `<div class="top"><button class="btn icon" data-a="closeOverlay" aria-label="Back">‹</button><h1>Reset your password</h1></div>
+    <div class="scroll" data-scroll="forgot">
+      <p class="t-label">Enter the recovery code you saved when you took your first photo.</p>
+      ${formErr()}${field("user", "Username")}${field("code", "Recovery code", 'placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters"', "code")}
+      ${pwField("pw", "New password", "pwhint")}${pwField("pw2", "Confirm new password", "pwmatch")}
+      <div class="card warn t-label"><b>Lost the code too?</b> Photos on the server can't be opened by anyone, not even the server admin.
+        Everything on a phone that's still signed in is safe; its photos upload again under a new key.</div>
+      ${protoNote(`The code is <b>${RECOVERY_CODE}</b> (Progress → Photos shows it).`)}
+    </div>
+    <div class="bottom"><button class="primary" data-a="resetPw" ${formOk() ? "" : "disabled"}>RESET PASSWORD</button></div>`;
+}
+
+function viewAccount() {
+  const a = S.acct, st = syncState(), [ic, col, , txt] = SYNC[st];
+  const top = `<div class="top"><button class="btn icon" data-a="closeOverlay" aria-label="Back">‹</button><h1>Account &amp; sync</h1></div>`;
+  if (!a.signedIn) return `${top}<div class="scroll" data-scroll="account">
+      <div class="card"><div class="t-title"><span style="color:${col}" aria-hidden="true">${ic}</span> This phone only</div>
+        <p class="t-label muted">Your log is saved on this phone. Join to sync it with your other phone or PC; what you logged so far uploads on the first sync.</p></div>
+      ${protoNote("")}</div>
+    <div class="bottom"><button class="primary" data-a="openAcct" data-v="join">JOIN WITH AN INVITE</button><button class="btn text" data-a="openAcct" data-v="signin">Sign in</button></div>`;
+  return `${top}<div class="scroll" data-scroll="account">
+      <div class="card" role="status"><div class="row" style="gap:var(--s);align-items:flex-start"><span style="color:${col};font-size:20px;line-height:24px" aria-hidden="true">${ic}</span>
+        <span class="grow"><b>${txt()}</b><br><span class="t-label muted">Signed in as <b>${esc(a.user)}</b> · ironlog.example.com</span></span></div>
+</div>
+      <div class="card"><div class="over">Devices</div>
+        ${a.devices.map((d, i) => d.me
+          ? `<div class="listrow" style="cursor:default"><span class="grow"><b>${esc(d.name)}</b> · this phone</span><span class="t-label muted">${st === "synced" ? "now" : st === "syncing" ? "…" : "waiting"}</span></div>`
+          : `<button class="listrow chev" data-a="askSignOut" data-v="${i}"><span class="grow"><b>${esc(d.name)}</b><br><span class="t-label muted">Last synced ${esc(d.seen)}</span></span><span class="t-label">Sign out</span></button>`).join("")}</div>
+      <div class="card"><div class="over">Two devices, one log</div>
+        <p class="t-label">Nothing to fix by hand. Records from both devices are kept. If the same set was edited on both, the newest edit wins; a delete beats an older edit.</p></div>
+      <div class="card"><button class="listrow" data-a="askSignOut" data-v="me"><span class="grow" style="color:var(--danger)">Sign out of this phone</span></button></div>
+      ${protoNote("Settings → Prototype only → Network switches between online, offline and server down.")}
+    </div>
+    <div class="bottom"><button class="primary" data-a="syncNow" ${st === "syncing" || st === "offline" ? "disabled" : ""}>${st === "syncing" ? "SYNCING…" : st === "error" ? "TRY AGAIN" : "SYNC NOW"}</button></div>`;
+}
+
+function viewBackups() {
+  return `<div class="top"><button class="btn icon" data-a="closeOverlay" aria-label="Back">‹</button><h1>Backups &amp; CSV export</h1></div>
+    <div class="scroll" data-scroll="backups">
+      <div class="over mt">Automatic backups</div><p class="muted t-label">One a day, the last 7, on this phone. They work without an account.</p>
+      <div class="card">${S.backups.map(([d, kb], i) => `<div class="listrow" style="cursor:default"><span class="grow"><b>${d}</b>${i === 0 ? " · today" : ""}<br><span class="t-label muted">${kb}</span></span>
+        <button class="btn text" data-a="askRestore" data-v="${d}">Restore</button></div>`).join("")}</div>
+      <div class="over mt2">CSV export</div>
+      <p class="t-label">Everything you logged, as spreadsheet files: sets, cardio, stretching, body check-ins and pain reports.</p>
+      <p class="t-label muted">Photos are never exported.</p>
+    </div>
+    <div class="bottom"><button class="primary" data-a="exportCsv">EXPORT CSV</button></div>`;
+}
+
+/* =====================================================================
    First run (F5 · UI spec ON-1 … ON-10). Answers go into a draft (S.onb)
    and are applied only on the last step, so Back never loses anything.
    ===================================================================== */
@@ -1120,7 +1258,7 @@ function viewOnboard() {
   } else if (st === 2) {
     body = `<div class="t-headline">Keep your log in sync?</div><p class="muted t-label">Sync needs an IronLog server and an invite. You can join later in Settings.</p>
       ${[["join", "Join with an invite", "Phone and PC share one log"], ["signin", "Sign in", "You already have an account"]].map(([k, t, d]) =>
-        `<button class="choice" style="display:flex;align-items:center;gap:var(--s)" data-a="info" data-v="${k}"><span class="grow"><span class="t-title">${t}</span><span class="muted t-label">${d}</span></span><span class="chev" aria-hidden="true"></span></button>`).join("")}
+        `<button class="choice" style="display:flex;align-items:center;gap:var(--s)" data-a="openAcct" data-v="${k}"><span class="grow"><span class="t-title">${t}</span><span class="muted t-label">${d}</span></span><span class="chev" aria-hidden="true"></span></button>`).join("")}
       ${pick("onbSet", "acct:local", true, "Not now", "Keep everything on this phone")}`;
     skip = true;
   } else if (st === 3) {
@@ -1190,7 +1328,7 @@ function viewOnboard() {
       <p class="t-caption muted mt">ⓘ General guidance, not medical advice. Stop on sharp pain.</p>`;
   }
   const back = st > 1 || o.replay;
-  const bottom = st === 1 ? `<button class="primary" data-a="onbNext">GET STARTED</button><button class="btn text" data-a="info" data-v="signin">I have an account</button>`
+  const bottom = st === 1 ? `<button class="primary" data-a="onbNext">GET STARTED</button><button class="btn text" data-a="openAcct" data-v="signin">I have an account</button>`
     : st === N ? `<button class="primary" data-a="onbDone" data-v="train">▶  TRAIN NOW</button><button class="btn text" data-a="onbDone" data-v="look">Look around first</button>`
     : `<button class="primary" data-a="onbNext" ${ok ? "" : "disabled"}>${o.edit ? "DONE" : "NEXT"}</button>${skip && !o.edit ? `<button class="btn text" data-a="onbSkip">Skip</button>` : ""}`;
   return `<div class="top">${back ? `<button class="btn icon" data-a="onbBack" aria-label="${st === 1 ? "Close" : "Back"}">‹</button>` : ""}<h1>${st === 1 ? "Welcome" : "Set up"}</h1><span class="t-label muted">Step ${st}/${N}</span></div>
@@ -1335,15 +1473,16 @@ function viewSettings() {
   return `<div class="top"><button class="btn icon" data-a="closeOverlay" aria-label="Back">‹</button><h1>Settings</h1></div>
     <div class="scroll" data-scroll="settings">
       <div class="card"><div class="over">Profile</div>${nav("Goal program", esc(S.goal), "info", "program")}${nav("Training days", `${S.days.length} a week`, "info", "days")}${nav("Body limitations", esc(limitsSummary()), "openLimits")}${nav("Sport", esc(sportTxt()), "why", "sport")}</div>
-      <div class="card"><div class="over">Places &amp; equipment</div>${nav("Home", "DB 5–25 lb, bands…", "openEquip", "home")}${nav("Gym", "full gym", "openEquip", "gym")}${nav("Limited", "cramming checklist", "openEquip", "limited")}</div>
+      <div class="card"><div class="over">Places &amp; equipment</div>${nav("Home", (k => k.length > 2 ? k.slice(0, 2).join(", ") + "…" : k.join(", "))(kitTxt(S.equip.home, S.units).split(", ")), "openEquip", "home")}${nav("Gym", "full gym", "openEquip", "gym")}${nav("Limited", "cramming checklist", "openEquip", "limited")}</div>
       <div class="card"><div class="over">Training</div>
         <div class="listrow" style="cursor:default"><span class="grow">Units</span>${seg("units", ["kg", "lb"])}</div>
         ${nav("Default rest", "90 s", "info", "rest")}${sw("keepAwake", "Keep screen on in session")}${sw("sounds", "Sounds")}${sw("vibration", "Vibration")}</div>
       <div class="card"><div class="over">Game</div>${sw("game", "Play it like a game")}${nav("Game rules v2 — how it works", "", "why", "xp")}</div>
       <div class="card"><div class="over">Look</div><div class="listrow" style="cursor:default"><span class="grow">Theme</span>${seg("theme", ["System", "Light", "Dark"]).replace('width:180px', 'width:220px')}</div>${sw("reduceMotion", "Reduce motion")}</div>
-      <div class="card"><div class="over">Privacy &amp; data</div>${nav("Account &amp; sync", "● synced", "info", "account")}${nav("Photo lock &amp; key backup", S.recoverySaved ? "code saved" : "not set up", "info", "keys")}${nav("Backups &amp; CSV export", "", "info", "backups")}</div>
+      <div class="card"><div class="over">Privacy &amp; data</div>${nav("Account &amp; sync", syncBadge(), "openAcct", "account")}${nav("Photo lock &amp; key backup", S.recoverySaved ? "code saved" : "not set up", "info", "keys")}${nav("Backups &amp; CSV export", "7 on this phone", "openAcct", "backups")}</div>
       <div class="card"><div class="over">About</div>${nav("Not medical advice · credits", "", "info", "about")}</div>
-      <div class="card"><div class="over">Prototype only</div>${nav("Replay first run", "ON-1…10", "onbStart", "replay")}</div>
+      <div class="card"><div class="over">Prototype only</div>${nav("Replay first run", "ON-1…10", "onbStart", "replay")}
+        <div class="listrow" style="cursor:default"><span class="grow">Network</span><div class="seg" style="width:220px">${[["online", "Online"], ["offline", "Offline"], ["down", "Down"]].map(([k, t]) => `<button class="${S.net === k ? "on" : ""}" aria-pressed="${S.net === k}" data-a="setNet" data-v="${k}">${t}</button>`).join("")}</div></div></div>
     </div>`;
 }
 
@@ -1493,12 +1632,22 @@ function viewSheet() {
       account: ["Account & sync", "Synced with your IronLog server. New lifters join with an invite created by the server admin (a command on the server)."],
       keys: ["Photo lock & key backup", S.recoverySaved ? "Recovery code saved. You can make a new one here (the old one stops working)." : "Not set up yet — you'll be asked when you take your first photo."],
       backups: ["Backups & CSV export", "Automatic backups (last 7 days) on this device. CSV export of all training records — photos are never exported."],
-      join: ["Join with an invite", "Accounts arrive with online sync in v0.5 (UI spec AC-2): the server admin gives you an invite code. This prototype keeps everything on this phone."],
-      signin: ["Sign in", "Sign-in arrives with online sync in v0.5 (UI spec AC-1). This prototype keeps everything on this phone."],
+      resetDone: ["Password changed", "You're signed in. Your photos are re-locked with your new password. Your recovery code still works — keep it safe."],
       parq: ["PAR-Q+ health check", "A free questionnaire from the PAR-Q+ Collaboration (eparmedx.com). It asks about heart and blood pressure, chest pain, dizziness or fainting, long-term conditions, medicines and bone or joint problems. Any yes means: check with a doctor before you start. IronLog never blocks you. In the app, this opens it in your browser."],
       about: ["About", "General guidance, not medical advice. Stop on sharp pain. Exercise pictures: credits listed per image. Prototype: fake data, nothing is saved."],
     }[sh.key] || ["Info", ""];
     inner = `<div class="t-title">${esc(INFO[0])}</div><p>${esc(INFO[1])}</p><button class="primary" data-a="closeSheet">OK</button>`;
+  } else if (sh.kind === "confirm") {
+    inner = `<div class="t-title">${esc(sh.title)}</div><p>${esc(sh.body)}</p>
+      <button class="primary" data-a="${sh.a}" data-v="${esc(sh.v)}">${sh.yes}</button><button class="btn text" data-a="closeSheet">Cancel</button>`;
+  } else if (sh.kind === "csv") {
+    inner = `<div class="t-title">sets.csv</div><p class="t-label muted">One file per record type, zipped. The first lines of the sets file:</p>
+      <div class="csv">date,time,exercise,set,weight,unit,reps,rir,note
+2026-11-22,18:04,Goblet squat,1,25,lb,10,2,
+2026-11-22,18:07,Goblet squat,2,25,lb,10,1,
+2026-11-22,18:12,Dumbbell row,1,20,lb,12,,tight</div>
+      <p class="t-label mt">In the app, your phone's <b>Share</b> or <b>Save</b> dialog opens here with <b>ironlog-2026-11-23.zip</b>.</p>
+      <button class="primary" data-a="closeSheet">OK</button>`;
   } else if (sh.kind === "skill") {
     inner = skillSheet(sh.n);
   } else if (sh.kind === "finish") {
@@ -1584,7 +1733,8 @@ function render() {
   app.className = `app${dark ? " dark" : ""}${S.reduceMotion ? " rm" : ""}`;
   const scrolls = {}; app.querySelectorAll("[data-scroll]").forEach(el => scrolls[el.dataset.scroll] = el.scrollTop);
   const top = S.overlay[S.overlay.length - 1];
-  const OV = { wizard: viewWizard, plan: viewPlan, session: viewSession, review: viewReview, pain: viewPain, settings: viewSettings, equip: viewEquip, recovery: viewRecovery, capture: viewCapture, compare: viewCompare, stretch: viewStretch, limits: viewLimits, flare: viewFlare, onboard: viewOnboard };
+  const OV = { wizard: viewWizard, plan: viewPlan, session: viewSession, review: viewReview, pain: viewPain, settings: viewSettings, equip: viewEquip, recovery: viewRecovery, capture: viewCapture, compare: viewCompare, stretch: viewStretch, limits: viewLimits, flare: viewFlare, onboard: viewOnboard,
+    signin: viewSignin, join: viewJoin, forgot: viewForgot, account: viewAccount, backups: viewBackups };
   let html = top ? `<div class="screen ${S.fresh ? "enter" : ""}">${OV[top]()}</div>` : viewTabs();
   html += viewSheet();
   if (S.reveal) html += viewReveal();
@@ -1851,6 +2001,55 @@ const A = {
 
   // Settings
   openSettings: () => go(() => S.overlay.push("settings")),
+  /* Account & sync (UI spec AC-1 … AC-5) */
+  openAcct: v => go(() => {
+    if (["signin", "join", "forgot"].includes(v)) S.form = { server: "ironlog.example.com", user: S.form.user || "" };
+    const top = S.overlay.at(-1);
+    if ((v === "signin" && top === "join") || (v === "join" && top === "signin")) S.overlay.pop();   // swap, don't stack
+    S.sheet = null; S.overlay.push(v);
+  }),
+  formShow: () => { S.form.show = !S.form.show; render(); },
+  formServer: () => { S.form.serverOpen = !S.form.serverOpen; render(); },
+  signIn: () => { const f = S.form, a = S.acct;
+    if (S.net !== "online") { f.err = "Can't reach the server — check your connection."; return render(); }
+    if (f.pw === "wrong") {
+      if (++a.tries >= 3) { a.tries = 0; a.brakeUntil = Date.now() + 60000; f.err = "Too many tries. Wait a minute."; setTimeout(render, 60100); }   // the server's login brake
+      else f.err = "Wrong username or password.";   // never says which one
+      f.pw = ""; return render(); }
+    a.tries = 0; A._acctDone(f.user.trim(), "Signed in. Your log and settings synced.", false); },
+  join: () => { const f = S.form;
+    if (S.net !== "online") { f.err = "Can't reach the server — check your connection."; return render(); }
+    if (f.invite.trim() === "BAD") { f.err = "That invite code doesn't work. Ask the server admin for a new one."; return render(); }
+    A._acctDone(f.user.trim(), "Signed in. Your log will sync.", true); },
+  resetPw: () => { const f = S.form;
+    if (S.net !== "online") { f.err = "Can't reach the server — check your connection."; return render(); }
+    if (f.code !== RECOVERY_CODE) { f.err = "That recovery code doesn't match. Check each group of 4."; return render(); }
+    A._acctDone(f.user.trim(), null, false); S.sheet = { kind: "info", key: "resetDone" }; render(); },
+  // Existing account → its profile comes from the server, so first run ends. New account → set-up continues at the goal.
+  _acctDone: (user, msg, isNew) => go(() => {
+    Object.assign(S.acct, { signedIn: true, user, err: false, syncing: false, lastSync: Date.now() }); S.form = {};
+    if (S.overlay.includes("onboard")) {
+      if (isNew) { S.overlay = ["onboard"]; Object.assign(S.onb, { step: 3, edit: false }); }
+      else { S.onb = null; S.overlay = []; S.tab = "today"; }
+    } else { S.overlay = S.overlay.filter(o => !["signin", "join", "forgot"].includes(o)); if (S.overlay.at(-1) !== "account") S.overlay.push("account"); }
+    if (msg) snack(msg); }),
+  syncNow: () => { const a = S.acct; if (S.net === "offline" || a.syncing) return;
+    a.syncing = true; render();
+    setTimeout(() => { a.syncing = false;
+      if (S.net === "down") a.err = true;
+      else if (S.net === "online") { a.err = false; a.lastSync = Date.now(); snack(a.merged ? "Synced · nothing new" : "Synced · 3 sets from your other device"); a.merged = true; }
+      render(); }, 1200); },
+  setNet: v => { S.net = v; if (v === "online" && S.acct.signedIn) { S.acct.err = false; A.syncNow(); } else render(); },   // back online → syncs by itself
+  askSignOut: v => { const d = S.acct.devices[+v];
+    S.sheet = v === "me" ? { kind: "confirm", title: "Sign out of this phone?", body: "Your log stays on this phone. It stops syncing until you sign in again.", yes: "SIGN OUT", a: "signOut", v }
+      : { kind: "confirm", title: `Sign out ${d.name}?`, body: "It stops syncing until someone signs in there again. Its own copy of the log stays on it.", yes: "SIGN OUT", a: "signOut", v };
+    render(); },
+  signOut: v => { if (v === "me") { Object.assign(S.acct, { signedIn: false, err: false, syncing: false }); snack("Signed out. Your log stays on this phone."); }
+    else { const [d] = S.acct.devices.splice(+v, 1); snack(`${d.name} signed out`); }
+    S.sheet = null; render(); },
+  askRestore: v => { S.sheet = { kind: "confirm", title: `Replace your log with ${v}'s backup?`, body: `Changes made after ${v} are replaced. You can undo this.`, yes: "RESTORE", a: "restoreBackup", v }; render(); },
+  restoreBackup: v => { S.sheet = null; snack(`Log restored from ${v}'s backup`, () => snack("Restore undone. Your log is back as it was")); render(); },
+  exportCsv: () => { S.sheet = { kind: "csv" }; render(); },
   /* First run (F5, UI spec ON-1 … ON-10): a draft, applied on the last step */
   onbStart: v => go(() => { S.onb = { step: 1, replay: v !== "boot", edit: false, goal: null, units: S.units, days: ["Mon", "Wed", "Fri"],
       place: "home", kit: { dumbbells: [5, 10, 15, 20, 25], other: ["Bands", "Mat"] }, care: "no", joints: [], sport: "None", sportDays: [], start: null, game: null };
@@ -1890,6 +2089,11 @@ document.addEventListener("click", ev => {
 });
 document.addEventListener("input", ev => {
   const k = ev.target.dataset.in; if (!k) return; const v = ev.target.value;
+  if (k.startsWith("f:")) {   // account forms: update state, then only the button and hints
+    const name = k.slice(2); let val = v;
+    if (name === "code" || name === "invite") { val = name === "code" ? fmtCode(v) : v.toUpperCase(); if (val !== v) ev.target.value = val; }
+    S.form[name] = val; formRefresh(); return;
+  }
   if (k === "note") S.review.note = v;
   else if (k === "reward") S.reward = v || "your reward";
   else if (k === "ghost") { S.capture.ghost = +v; const g = document.querySelector('[data-t="ghost"]'); if (g) g.style.opacity = v / 100; const p = document.querySelector('[data-t="ghostpct"]'); if (p) p.textContent = v + "%"; }

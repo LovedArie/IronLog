@@ -77,6 +77,7 @@ Same rules as TickTimer's backlog (TickTimer = the owner's earlier Qt timer app,
   seed with the owner's home-kit exercises and stretch routines. *(M)*
 - **F3** Edit a set (kg, reps, RIR, type, note) + undo/redo via `QUndoStack`. *(M)*
 - **F4** Rotating daily backups (keep 7) + CSV export of all records. *(S)*
+  - Screens and CSV format: [UI spec AC-5](ui-spec/09-onboarding-and-account.md#ac-5-backups-and-csv-export) (a zip, one CSV per record type).
 - **F11** Log cardio (treadmill time/speed/incline), badminton, and stretch
   routines, alongside strength sets. *(M)*
 
@@ -190,9 +191,11 @@ Same rules as TickTimer's backlog (TickTimer = the owner's earlier Qt timer app,
     the password); device tokens.
   - `GET/PUT /log` with revisions; 409 = conflict, merge and retry.
   - Photo and envelope endpoints; `/version`.
+  - Screens: [UI spec AC-1, AC-2, AC-4](ui-spec/09-onboarding-and-account.md#account-screens-shared-rules); password rules in arc42 §8.8.
 - **F16** Sync client: dirty flag on `logChanged()`, push/pull, `sync::merge`
   by record id on 409; status shown in the UI; decide whether the log blob
-  is encrypted too (arc42 §8.14). *(L)*
+  is encrypted too (arc42 §8.14); that answer also settles "forgot password
+  with no recovery code" (UI spec AC-4). Screens: [UI spec AC-3](ui-spec/09-onboarding-and-account.md#ac-3-account-and-sync). *(L)*
 - **F17** Partner flow: invite (server admin command) → register → onboarding
   → her own plans and levels, fully separate data. *(S)*
 

@@ -440,6 +440,12 @@ suggestions are always weights that physically exist.
   and the server stores a salted, stretched hash of that key. Session
   tokens in memory; device tokens stored hashed; login brake in the server
   (stock Caddy has no rate limiting).
+- **Password rules** (the login is password only, so NIST SP 800-63B-4
+  §3.1.1.2 applies): at least 15 characters; at least 64 allowed; no
+  "must contain a symbol" rules; no hints; no forced changes; password
+  managers, paste and a *Show* option allowed. New passwords are checked
+  against a list of common and leaked passwords **on the device**, because
+  the password never reaches the server. Screens: UI spec AC-1, AC-2, AC-4.
 - Each user can only read and write their own log.
 
 ### 8.9 Safety (health)

@@ -31,7 +31,7 @@ Screenshots: the prototype at 390 × 844 (phone), light theme, sample data.
 | [06 Progress](06-progress.md) | Strength, Body, check-in, photos (lock, recovery code, capture, compare) | ✅ |
 | [07 You](07-you.md) | Character sheet, skill detail, quest and reward, pause, programs, body limitations, flare-up, game off | ✅ |
 | [08 Settings](08-settings.md) | Settings, equipment per place | ✅ |
-| [09 Onboarding and account](09-onboarding-and-account.md) | First run, sign in / join, account and sync, recovery, backups | First run ✅ · account ⬜ |
+| [09 Onboarding and account](09-onboarding-and-account.md) | First run, sign in / join, account and sync, recovery, backups | ✅ |
 | [10 Coach+](10-coach-plus.md) | "Ready for…" offers, goal tests, cardio program and session, prehab block, sport profile | 🟡 offer card only |
 
 ---
@@ -114,7 +114,7 @@ it back on loses nothing.
 | State | Shows |
 |---|---|
 | **Offline** | Sync dot grey + "Offline" in Today's header; everything works (G15); sync resumes by itself |
-| **Syncing / synced** | Dot + "Syncing…" / "Synced" (word + colour) |
+| **Syncing / synced** | Icon + word: ● Synced · ◌ Syncing… · ▲ Can't sync · ○ This phone only ([AC-3](09-onboarding-and-account.md#ac-3-account-and-sync)) |
 | **Session running** | Mini session bar above the tabs; Train now becomes **Back to session** |
 | **Paused (exams, sick…)** | Pause notice on Today; nothing fades; Train now still works |
 | **Reduce motion** | Fades instead of slides; clips don't autoplay (play button); no count-ups |
@@ -188,7 +188,7 @@ The research [component list](../research/ui-research.md#component-list) stays t
 | SE-1 | Settings | 08 | F5 | ✅ |
 | SE-2 | Equipment per place | 08 | F5 | ✅ |
 | ON-1…10 | First run | 09 | F5, F25, F28 | ✅ |
-| AC-1…5 | Sign in, join, account & sync, forgot password, backups | 09 | F4, F15–F17 | ⬜ |
+| AC-1…5 | Sign in, join, account & sync, forgot password, backups | 09 | F4, F15–F17 | ✅ |
 | CP-1…6 | Offer, goal test, cardio program, cardio session, prehab block, sport profile | 10 | F26–F28 | 🟡 |
 
 ---

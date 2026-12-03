@@ -1,12 +1,9 @@
 # 09 Onboarding and account
 
-> **What this is**: first run (**in the prototype**, with screenshots),
-> plus sign in, account and sync, password recovery and backups (**not in
-> the prototype yet**: text wireframes). **Read it when** you build F5
-> (v0.3) or F4, F15–F17 (v0.2, v0.5). Back to the [UI spec index](README.md).
-
-The account screens use the same patterns as first run: `StepDots`,
-`ChoiceCard`, one primary button at the bottom, **‹ Back** top left.
+> **What this is**: first run, sign in, join, account and sync, password
+> recovery, backups and CSV export. All are in the prototype, with
+> screenshots. **Read it when** you build F5 (v0.3) or F4, F15–F17 (v0.2,
+> v0.5). Back to the [UI spec index](README.md).
 
 ---
 
@@ -85,7 +82,7 @@ most → heavy → everything).
 | ‹ Back | Previous step; the draft keeps every answer |
 | Skip | ON-2 → Not now · ON-6 → No · ON-7 → None; then next |
 | Summary row (ON-10) | Opens that step; its button says **DONE** and returns to ON-10 |
-| Join / Sign in / I have an account | AC-2 / AC-1. Prototype: an info sheet ("arrives with online sync in v0.5") |
+| Join / Sign in / I have an account | AC-2 / AC-1. Joining continues at ON-3 (a new account has no profile); signing in ends first run (the profile comes from the server) |
 | Open the PAR-Q+ | Opens the questionnaire in the browser. Prototype: an info sheet |
 | TRAIN NOW | Saves the draft, opens Train now (TN-1) |
 | Look around first | Saves the draft, opens Today; snackbar "All set. Change any answer in You → Settings" |
@@ -142,102 +139,223 @@ most → heavy → everything).
 
 ---
 
+## Account screens: shared rules
+
+These apply to AC-1, AC-2 and AC-4.
+
+| Rule | How | Source |
+|---|---|---|
+| Password length | **15 characters or more** (the login is password only); at least 64 allowed; spaces and any letters allowed; **no** "must contain a symbol" rules | arc42 §8.8 (NIST SP 800-63B-4) |
+| Leaked passwords | A new password is checked against a list of common and leaked passwords, the whole password at once. Refused → "▲ Too common: it's on a list of leaked passwords. Pick another." The password never leaves the phone (arc42 §8.14), so **the app bundles the list and checks on the phone** | arc42 §8.8 (NIST SP 800-63B-4) |
+| Show | **Show / Hide** beside the password field | NIST (SHOULD) |
+| Password managers and paste | Allowed. Fields carry the autofill hints `username`, `current-password`, `new-password` | NIST (SHALL) |
+| No hints, no forced changes | No password hint; no "change every 90 days" | NIST (SHALL NOT) |
+| Typing | Hints update while typing ("12 of 15 characters", "✓ Match"); the primary button turns on when the form is complete | design system |
+| Errors | One `alert` card at the top: ▲ + words, danger colour. Network trouble always reads "Can't reach the server — check your connection." | never colour alone |
+
+*Prototype only*: no network. Autocomplete is off there so the browser
+never offers to save a made-up password; magic words show the errors
+(each screen's caption names them).
+
+---
+
 ## AC-1 Sign in
 
-```
-┌────────────────────────────┐
-│ ‹ Back                      │
-│ Sign in                     │
-│ Username   [______________] │
-│ Password   [______________] │
-│ Server ⌄  ironlog.<domain>  │   collapsed, advanced
-│ [         SIGN IN        ]  │
-│ Forgot password?            │   → AC-4
-└────────────────────────────┘
-```
+| Empty | Wrong password |
+|---|---|
+| <img src="img/acct-signin.png" width="200" alt="Sign in: username, password with Show, Server row ironlog.example.com, note that the password never leaves the phone, Sign in disabled, Forgot password"> | <img src="img/acct-signin-error.png" width="200" alt="Red-bordered alert: Wrong username or password, password field emptied"> |
 
 | | |
 |---|---|
+| **Job** | Get into an existing account on this device |
+| **Opens from** | ON-1 *I have an account* · ON-2 *Sign in* · AC-3 (signed out) · AC-2 *I already have an account* |
 | **Backlog · UC** | F15, F16 · UC-20 |
-| **Errors** | "Wrong username or password." (no hint which) · "Can't reach the server — check your connection." · too many tries → "Too many tries. Wait a minute." (the server's login brake, arc42 §8.8) |
+| **Prototype** | ✅ |
 
-**Rules**: the password never leaves the phone; only the derived login key
-does (arc42 §8.14). The keyboard's password manager can fill both fields.
+**Layout**: Username · Password + **Show** · **Server** row
+(`ironlog.example.com`, tap to edit; most people never touch it) · "Your
+password never leaves this phone. Only a key made from it does." ·
+primary **SIGN IN** · *Forgot password?* (→ AC-4).
+
+| Error | When | Shows |
+|---|---|---|
+| Wrong details | Username or password wrong | "Wrong username or password." Never says which one. The password field empties |
+| Login brake | 3 wrong tries (the server's brake, arc42 §8.8) | "Too many tries. Wait a minute." The button reads **WAIT A MINUTE**, disabled for 60 s |
+| No connection | Offline or server down | "Can't reach the server — check your connection." |
+
+**After signing in** (existing account): from first run, set-up **ends**
+(the profile comes from the server) and Today opens; from Settings,
+AC-3 opens. Snackbar: "Signed in. Your log and settings synced."
 
 ---
 
 ## AC-2 Join with an invite
 
+| Filled in | Leaked password |
+|---|---|
+| <img src="img/acct-join.png" width="200" alt="Join IronLog: invite code 7QX2-KD4P, username, password 18 characters with check, confirm Match, card about photos, Join"> | <img src="img/acct-join-common.png" width="200" alt="Password hint in red: Too common, it's on a list of leaked passwords; Join disabled"> |
+
 | | |
 |---|---|
+| **Job** | Make a new account with an invite from the server admin |
+| **Opens from** | ON-2 *Join with an invite* · AC-3 (signed out) · AC-1 swap |
 | **Backlog · UC** | F15, F17 · UC-20, UC-22 |
+| **Prototype** | ✅ |
 
-**Layout**: "Join IronLog"; "Ask the server admin for an invite code.";
-**Invite code** · **Username** · **Password** + **Confirm**; strength hint;
-**JOIN**. After joining: "Signed in. Your log will sync."; existing local
-data uploads on the first sync.
+**Layout**: "Ask the server admin for an invite code." · **Invite code**
+(capitals, monospace) · **Username** · **Password** + Show + length hint ·
+**Confirm password** + "✓ Match" · info card "Your password also locks
+your progress photos. Length matters more than symbols." · primary
+**JOIN** (on when all four are filled, ≥ 15 characters, not leaked, and
+matching) · *I already have an account* (swaps to AC-1, doesn't stack).
+
+| Error | Shows |
+|---|---|
+| Bad invite | "That invite code doesn't work. Ask the server admin for a new one." |
+| Username taken | "That username is taken. Try another." *(not in the prototype)* |
+| No connection | "Can't reach the server — check your connection." |
+
+**After joining** (new account): from first run, set-up **continues** at
+ON-3 Goal, because a new account has no profile yet; from Settings, AC-3
+opens. Snackbar: "Signed in. Your log will sync." What was logged before
+uploads on the first sync.
 
 ---
 
 ## AC-3 Account and sync
 
-```
-┌────────────────────────────┐
-│ ‹ Settings                  │
-│ Account & sync              │
-│ ● Synced · 2 min ago        │   dot + words
-│ [        SYNC NOW        ]  │
-│ Devices                     │
-│  Pixel 8 (this phone)  now  │
-│  Windows PC          3 days │  Sign out ›
-│ Sign out of this phone      │   confirm sheet
-└────────────────────────────┘
-```
+| Synced | Offline | Can't sync | Signed out | Sign out? |
+|---|---|---|---|---|
+| <img src="img/acct-synced.png" width="150" alt="Green dot Synced 2 min ago, devices Pixel 8 and Windows PC, two devices one log card, Sign out of this phone, Sync now"> | <img src="img/acct-offline.png" width="150" alt="Grey dot Offline, saved on this phone; Sync now disabled"> | <img src="img/acct-error.png" width="150" alt="Red triangle Can't sync, server unreachable, data safe; Try again"> | <img src="img/acct-signedout.png" width="150" alt="This phone only card, Join with an invite, Sign in"> | <img src="img/acct-signout-sheet.png" width="150" alt="Sheet: Sign out of this phone? Your log stays on this phone"> |
 
 | | |
 |---|---|
+| **Job** | See whether the log is safe and shared; manage devices |
+| **Opens from** | Settings → Privacy & data → *Account & sync* (its value shows the short status) |
 | **Backlog · UC** | F16 · UC-21 |
+| **Prototype** | ✅ (Settings → *Prototype only* → **Network** switches online / offline / down) |
 
-| Status | Shows |
+**Layout**: status card (icon + words, "Signed in as … · server") ·
+**Devices** (this phone + "now"; others with "Last synced 3 days ago" and
+*Sign out ›*) · "Two devices, one log" card · *Sign out of this phone*
+(danger text) · primary at the bottom.
+
+| Status | Icon | Words | Primary |
+|---|---|---|---|
+| Synced | ● green | "Synced · 2 min ago" | SYNC NOW |
+| Syncing | ◌ blue | "Syncing…" | SYNCING… (disabled) |
+| Offline | ● grey | "Offline — saved on this phone, syncs when you're back" | SYNC NOW (disabled) |
+| Can't sync | ▲ red | "Can't sync: server unreachable. Your data is safe on this phone." | TRY AGAIN |
+| Signed out | ○ grey | "This phone only" + "what you logged so far uploads on the first sync" | JOIN WITH AN INVITE · *Sign in* |
+
+The same short status appears on **Today**'s date line ("Mon 23 Nov ·
+● Synced") and in the Settings row.
+
+**Actions**
+
+| Control | Result |
 |---|---|
-| Synced | ● green "Synced · 2 min ago" |
-| Syncing | ◌ "Syncing…" |
-| Offline | ● grey "Offline — saved on this phone, syncs when you're back" |
-| Error | ▲ "Can't sync: server unreachable. Your data is safe on this phone." + *Try again* |
+| Sync now / Try again | Syncs; snackbar "Synced · 3 sets from your other device" or "Synced · nothing new" |
+| Back online | Syncs by itself |
+| Other device → Sign out | Confirm sheet "Sign out Windows PC? It stops syncing until someone signs in there again. Its own copy of the log stays on it." Revokes that device's token |
+| Sign out of this phone | Confirm sheet "Sign out of this phone? Your log stays on this phone. It stops syncing until you sign in again." |
 
-**Conflicts**: none to resolve by hand. Records merge by id: the union of
-both phones, the newest edit wins for the same record, and deletes win
-(arc42 §8.3). After a merge, a snackbar says "Synced · 3 sets from your
-other device".
+**Rules**
+
+- **No conflict screen.** Records merge by id: both devices' records are
+  kept, the newest edit wins for the same record, a delete beats an older
+  edit (arc42 §8.3). The card says this in plain words.
+- **Signing out keeps the log on the phone** (the app works without an
+  account). *Decision made here; arc42 didn't say.*
 
 ---
 
 ## AC-4 Forgot password (recovery code)
 
+| Filled in | Done |
+|---|---|
+| <img src="img/acct-forgot.png" width="200" alt="Reset your password: username, recovery code K7QF-2MZD-9XWA-41PL-HC3E, new password 18 characters, confirm; card Lost the code too; Reset password"> | <img src="img/acct-reset-done.png" width="200" alt="Sheet Password changed: signed in, photos re-locked, recovery code still works"> |
+
 | | |
 |---|---|
+| **Job** | Get back in with the recovery code after forgetting the password |
+| **Opens from** | AC-1 *Forgot password?* |
 | **Backlog · UC** | F15, F21 · UC-25 |
+| **Prototype** | ✅ |
 
-**Layout**: "Reset your password"; "Enter the recovery code you saved when
-you took your first photo."; **Recovery code** field (grouped, paste
-allowed); **New password** + confirm; **RESET**. Then: "Password changed.
-Photos re-locked with your new password. Save your new recovery code" →
-[PR-5](06-progress.md#pr-5-recovery-code).
+**Layout**: "Enter the recovery code you saved when you took your first
+photo." · **Username** (carried over from AC-1) · **Recovery code**
+(monospace; typing or pasting is grouped into `XXXX-XXXX-XXXX-XXXX-XXXX`
+by itself) · **New password** + Show + hint · **Confirm** · warning card ·
+primary **RESET PASSWORD**.
 
-**Rules**: lost password **and** code → the server's photo copies can't be
-opened by anyone; photos still on a signed-in device are fine and can be
-re-uploaded under a new key (arc42 §8.14). The screen says this plainly.
+The username is needed because the server finds the account, and its
+salt for the code, by name (arc42 §8.14).
+
+**Warning card (always shown)**: "**Lost the code too?** Photos on the
+server can't be opened by anyone, not even the server admin. Everything
+on a phone that's still signed in is safe; its photos upload again under
+a new key."
+
+| Error | Shows |
+|---|---|
+| Code doesn't match | "That recovery code doesn't match. Check each group of 4." |
+| No connection | "Can't reach the server — check your connection." |
+
+**After reset**: signed in; sheet "Password changed. You're signed in.
+Your photos are re-locked with your new password. Your recovery code still
+works — keep it safe." The code stays the same because only envelope A is
+re-locked; envelope B (the code's) doesn't change (arc42 §8.14). To get a
+new code: Settings → *Photo lock & key backup*.
+
+**Open, decided with F16**: what happens with no recovery code at all
+(never took a photo). It depends on F16's open question, whether the log
+itself is encrypted too. Not encrypted → the server admin can reset the
+login and nothing is lost. Encrypted → the log comes back from a device
+that's still signed in.
 
 ---
 
 ## AC-5 Backups and CSV export
 
+| Backups | Restore? | CSV |
+|---|---|---|
+| <img src="img/acct-backups.png" width="170" alt="Automatic backups: Mon 23 today to Tue 17 with sizes and Restore; CSV export text; Export CSV"> | <img src="img/acct-restore-sheet.png" width="170" alt="Sheet: Replace your log with Sun 22's backup? Restore, Cancel"> | <img src="img/acct-csv.png" width="170" alt="Sheet sets.csv: header and three rows, share or save dialog note"> |
+
 | | |
 |---|---|
+| **Job** | Undo a disaster; take the data elsewhere |
+| **Opens from** | Settings → Privacy & data → *Backups & CSV export* |
 | **Backlog · UC** | F4 · UC-10 |
+| **Prototype** | ✅ |
 
-**Layout**: "Backups & CSV export"; **Automatic backups** "last 7 days, on
-this phone" list (date · size) with *Restore* → confirm sheet ("Replace
-your log with Mon 23's backup? You can undo this."); **EXPORT CSV** → the
-system share or save dialog; caption "Training records only — photos are
-never exported."
+**Layout**: **Automatic backups** "One a day, the last 7, on this phone.
+They work without an account." · 7 rows (day · size · *Restore*) ·
+**CSV export**: what's inside, "Photos are never exported." · primary
+**EXPORT CSV**.
+
+**Actions**
+
+| Control | Result |
+|---|---|
+| Restore | Confirm sheet "Replace your log with Sun 22's backup? Changes made after Sun 22 are replaced. You can undo this." → snackbar "Log restored from Sun 22's backup · UNDO" |
+| Export CSV | The phone's Share / Save dialog with `ironlog-2026-11-23.zip`: one CSV per record type (sets, cardio, stretching, body check-ins, pain reports) |
+
+**CSV format** (sets file; the others follow the same style):
+
+```
+date,time,exercise,set,weight,unit,reps,rir,note
+2026-11-22,18:04,Goblet squat,1,25,lb,10,2,
+```
+
+ISO dates, the unit each record was logged in, empty cells for optional
+fields. *Decision made here: F4 only said "CSV export of all records".*
+
+**Rules**: backups are the 7 daily copies of arc42 §8.2; photos never
+leave through export (arc42 §8.14).
+
+---
+
+Sources: [NIST SP 800-63B-4, Authenticators §3.1.1.2](https://pages.nist.gov/800-63-4/sp800-63b/authenticators)
+(password length, blocklist, show option, password managers, no hints,
+no forced changes).
