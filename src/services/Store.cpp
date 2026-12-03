@@ -60,6 +60,14 @@ bool Store::keepV1Copy() const {
     return QFile::copy(m_path, target);
 }
 
+QString Store::keepCopy(const QString& tag) const {
+    if (!QFile::exists(m_path)) return {};
+    const QFileInfo info(m_path);
+    const QString target = QStringLiteral("%1/%2.%3-%4.json").arg(info.absolutePath(), info.completeBaseName(), tag,
+                                                                 QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss"));
+    return QFile::copy(m_path, target) ? target : QString();
+}
+
 QString Store::backupDir() const { return QFileInfo(m_path).absolutePath() + "/backups"; }
 
 bool Store::backupDaily(Date today) const {

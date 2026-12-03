@@ -104,7 +104,7 @@ AppScreen {
     // ---- privacy and data ----
     Group { text: "Privacy & data" }
     Rows {
-        ListRow { divider: false; title: "Account & sync"; value: "○ This phone only"; chevron: true; onClicked: Nav.open("Account") }
+        ListRow { divider: false; title: "Account & sync"; value: SyncVM.shortStatus; chevron: true; onClicked: Nav.open("Account") }
         ListRow { title: "Backups & CSV export"; chevron: true; onClicked: Nav.open("Backups") }
         ListRow {
             title: "Undo"

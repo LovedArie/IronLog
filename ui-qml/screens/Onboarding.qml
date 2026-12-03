@@ -89,6 +89,22 @@ AppScreen {
                     Txt { width: parent.width; kind: "label"; muted: true; text: parent.parent.modelData[1] }
                 }
             }
+            // ON-2: an account is optional, and can wait (Settings → Account & sync).
+            Card {
+                visible: !root.replay
+                padding: Theme.m; spacing: Theme.xs
+                Txt {
+                    width: parent.width; kind: "label"
+                    text: SyncVM.signedIn ? "● Signed in as " + SyncVM.username + ". Your log will sync."
+                                          : "Use it on your phone and your PC? An account keeps one log on both. You can also do this later."
+                }
+                Row {
+                    visible: !SyncVM.signedIn
+                    spacing: Theme.s
+                    Btn { kind: "tonal"; text: "I have an account"; onClicked: Nav.open("SignIn", { firstRun: true }) }
+                    Btn { kind: "text"; text: "Join with an invite"; onClicked: Nav.open("Join", { firstRun: true }) }
+                }
+            }
             Txt {
                 width: parent.width; kind: "caption"; muted: true
                 text: "General guidance, not medical advice. Takes about 2 minutes; change anything later in Settings."

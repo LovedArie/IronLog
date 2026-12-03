@@ -32,6 +32,9 @@ public:
     QString moveAside() const;
     // Copies the file to "<stem>.v1.json" once (never overwrites an existing copy).
     bool keepV1Copy() const;
+    // Copies the file to "<stem>.<tag>-<time>.json" (before sync replaces the
+    // log with another account's); returns the new path ("" = no file / failed).
+    QString keepCopy(const QString& tag) const;
 
     static constexpr int kBackupsKept = 7;
     // Copies today's file to backups/ once per day and drops the oldest.

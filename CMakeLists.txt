@@ -16,7 +16,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(IronLog
-    VERSION 0.6.0
+    VERSION 0.7.0
     DESCRIPTION "Phone-first training coach: plans, guided sessions, progress, an optional game"
     LANGUAGES CXX
 )
@@ -27,6 +27,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(IRONLOG_BUILD_APP     "Build the Qt Quick application" ON)
 option(IRONLOG_BUILD_TESTS   "Build the Catch2 unit tests"    ON)
+option(IRONLOG_BUILD_SERVER "Build ironlog-server (accounts + sync; Qt Core/Network only)" ON)
 option(IRONLOG_BUNDLE_ASSETS "Put the exercise pictures inside the executable (phones, releases)" OFF)
 
 # Warnings are free bug reports. Turn them on for our own targets only.
@@ -52,7 +53,7 @@ ironlog_warnings(ironlog_core)
 if(IRONLOG_BUILD_APP)
     # Adding a Qt module is ALWAYS two edits: this COMPONENTS list AND a
     # target_link_libraries line below. (TickTimer lesson — TROUBLESHOOTING.)
-    find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
+    find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2)
     find_package(Qt6 QUIET COMPONENTS Multimedia)   # optional: exercise clips
     qt_standard_project_setup(REQUIRES 6.5)
 
@@ -60,11 +61,11 @@ if(IRONLOG_BUILD_APP)
     # No QML here, so test_services runs without a window.
     file(GLOB SERVICES_SOURCES CONFIGURE_DEPENDS src/services/*.cpp include/services/*.h)
     add_library(ironlog_services STATIC ${SERVICES_SOURCES})
-    target_link_libraries(ironlog_services PUBLIC ironlog_core Qt6::Core Qt6::Gui)
+    target_link_libraries(ironlog_services PUBLIC ironlog_core Qt6::Core Qt6::Gui Qt6::Network)
     ironlog_warnings(ironlog_services)
 
     # Training content → ":/data/…"
-    file(GLOB_RECURSE DATA_FILES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} data/*.json)
+    file(GLOB_RECURSE DATA_FILES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} data/*.json data/*.txt)
     # The picture index and the body-map outlines are small; always bundled.
     set(SMALL_ASSETS assets/exercises/exercises.json assets/game/bodymap-paths.json assets/game/ironlog-bodymap-key.png)
 
@@ -96,6 +97,12 @@ if(IRONLOG_BUILD_APP)
     target_compile_definitions(IronLog PRIVATE
         IRONLOG_VERSION="${PROJECT_VERSION}"
         IRONLOG_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    # The server address the sign-in screen starts with, e.g.
+    #   -DIRONLOG_DEFAULT_SERVER=https://ironlog.example.com
+    set(IRONLOG_DEFAULT_SERVER "" CACHE STRING "Server address pre-filled on the sign-in screen")
+    if(IRONLOG_DEFAULT_SERVER)
+        target_compile_definitions(IronLog PRIVATE IRONLOG_DEFAULT_SERVER="${IRONLOG_DEFAULT_SERVER}")
+    endif()
     if(Qt6Multimedia_FOUND)
         target_link_libraries(IronLog PRIVATE Qt6::Multimedia)
         target_compile_definitions(IronLog PRIVATE IRONLOG_HAS_MULTIMEDIA)
@@ -114,9 +121,31 @@ if(IRONLOG_BUILD_APP)
 endif()
 
 # ---------------------------------------------------------------------------
-# 3. Tests — run with:  ctest --test-dir build --output-on-failure
+# 3. The sync server — a separate program for the box (arc42 §7.1).
+#    Needs only Qt Core + Network, so the server machine needs no graphics:
+#        cmake -S . -B build-server -DIRONLOG_BUILD_APP=OFF -DIRONLOG_BUILD_TESTS=OFF
+#    (Ubuntu: apt install qt6-base-dev). Not built for phones or the web.
+# ---------------------------------------------------------------------------
+if(IRONLOG_BUILD_SERVER AND NOT ANDROID AND NOT EMSCRIPTEN AND NOT IOS)
+    find_package(Qt6 6.4 QUIET COMPONENTS Core Network)
+    if(Qt6Network_FOUND)
+        set(CMAKE_AUTOMOC ON)
+        file(GLOB SERVER_SOURCES CONFIGURE_DEPENDS server/*.cpp server/*.h)
+        add_executable(ironlog-server ${SERVER_SOURCES})
+        target_include_directories(ironlog-server PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+        target_link_libraries(ironlog-server PRIVATE Qt6::Core Qt6::Network)
+        target_compile_definitions(ironlog-server PRIVATE IRONLOG_VERSION="${PROJECT_VERSION}")
+        ironlog_warnings(ironlog-server)
+    else()
+        message(STATUS "Qt Core/Network not found: ironlog-server is not built")
+    endif()
+endif()
+
+# ---------------------------------------------------------------------------
+# 4. Tests — run with:  ctest --test-dir build --output-on-failure
 #    tests/core/*.cpp     → test_core      (no Qt)
 #    tests/services/*.cpp → test_services  (Qt Core/Gui, no window)
+#    tests/sync/*.cpp     → test_sync_live (needs ironlog-server; starts it itself)
 # ---------------------------------------------------------------------------
 if(IRONLOG_BUILD_TESTS)
     enable_testing()
@@ -136,5 +165,23 @@ if(IRONLOG_BUILD_TESTS)
         target_link_libraries(test_services PRIVATE ironlog_services)
         target_compile_definitions(test_services PRIVATE IRONLOG_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         add_test(NAME services COMMAND test_services)
+
+        # tests/sync/*.cpp → test_sync_live: the sync client against a real
+        # ironlog-server process on a free loopback port.
+        if(TARGET ironlog-server)
+            file(GLOB TEST_SYNC_SOURCES CONFIGURE_DEPENDS tests/sync/*.cpp)
+            add_executable(test_sync_live ${TEST_SYNC_SOURCES})
+            target_include_directories(test_sync_live PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+            target_link_libraries(test_sync_live PRIVATE ironlog_services)
+            target_compile_definitions(test_sync_live PRIVATE
+                IRONLOG_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+                IRONLOG_VERSION="${PROJECT_VERSION}"
+                IRONLOG_SERVER_EXE="$<TARGET_FILE:ironlog-server>")
+            if(MINGW)   # Catch2 + Qt in a debug build: more sections than a normal .obj allows
+                target_compile_options(test_sync_live PRIVATE -Wa,-mbig-obj)
+            endif()
+            add_dependencies(test_sync_live ironlog-server)
+            add_test(NAME sync_live COMMAND test_sync_live)
+        endif()
     endif()
 endif()
