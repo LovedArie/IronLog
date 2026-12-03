@@ -29,7 +29,8 @@ class App : public QObject {
     Q_PROPERTY(QString today READ today NOTIFY revChanged)            // ISO "2026-11-23"
     Q_PROPERTY(QString todayLabel READ todayLabel NOTIFY revChanged)  // "Mon 23 Nov"
     Q_PROPERTY(bool gameOn READ gameOn WRITE setGameOn NOTIFY revChanged)
-    Q_PROPERTY(QString units READ units WRITE setUnits NOTIFY revChanged)   // lb | kg
+    Q_PROPERTY(QString units READ units WRITE setUnits NOTIFY revChanged)   // lb | kg: training weights
+    Q_PROPERTY(QString bodyUnits READ bodyUnits WRITE setBodyUnits NOTIFY revChanged)   // lb | kg: the scale
     Q_PROPERTY(bool onboarded READ onboarded NOTIFY revChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY undoChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY undoChanged)
@@ -49,6 +50,8 @@ public:
     void setGameOn(bool on);
     QString units() const;
     void setUnits(const QString& u);
+    QString bodyUnits() const;
+    void setBodyUnits(const QString& u);
     bool onboarded() const;
     bool canUndo() const;
     bool canRedo() const;

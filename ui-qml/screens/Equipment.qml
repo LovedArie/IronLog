@@ -33,6 +33,10 @@ AppScreen {
             }
         }
     }
+    AddWeight {
+        units: App.units
+        onAdd: lb => { if (!ProfileVM.addDumbbell(root.place, lb)) Nav.snack("That weight is already in the list.") }
+    }
     Txt {
         width: parent.width; kind: "label"; muted: true
         text: root.kit.dumbbells.length === 0 ? "No dumbbells here: plans use body weight and the kit below."

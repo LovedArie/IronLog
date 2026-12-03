@@ -143,12 +143,23 @@ AppScreen {
         Column {
             spacing: Theme.m
             Txt { width: parent.width; kind: "headline"; text: "Units and training days" }
-            Txt { kind: "over"; muted: true; text: "WEIGHTS IN" }
+            Txt { kind: "over"; muted: true; text: "TRAINING WEIGHTS IN" }
             Segmented {
                 width: 200
                 labels: ["lb", "kg"]
                 index: root.d.units === "kg" ? 1 : 0
                 onPicked: i => ProfileVM.setDraft("units", i === 1 ? "kg" : "lb")
+            }
+            Txt { kind: "over"; muted: true; text: "BODY WEIGHT IN" }
+            Segmented {
+                width: 200
+                labels: ["lb", "kg"]
+                index: (root.d.bodyUnits || root.d.units) === "kg" ? 1 : 0
+                onPicked: i => ProfileVM.setDraft("bodyUnits", i === 1 ? "kg" : "lb")
+            }
+            Txt {
+                width: parent.width; kind: "label"; muted: true
+                text: "They can differ: kg on the scale, lb on the dumbbells."
             }
             Txt { kind: "over"; muted: true; text: "TRAINING DAYS" }
             Flow {
@@ -194,7 +205,12 @@ AppScreen {
                 Flow {
                     width: parent.width; spacing: Theme.s
                     Repeater {
-                        model: ProfileVM.dumbbellChoices()
+                        // the usual weights, plus any weight added below
+                        model: {
+                            const all = ProfileVM.dumbbellChoices().slice()
+                            for (const w of root.d.dumbbells) if (all.indexOf(w) < 0) all.push(w)
+                            return all.sort((a, b) => a - b)
+                        }
                         Chip {
                             required property var modelData
                             compact: true
@@ -205,11 +221,18 @@ AppScreen {
                         }
                     }
                 }
+                AddWeight {
+                    units: root.d.units
+                    onAdd: lb => {
+                        if (root.d.dumbbells.indexOf(lb) >= 0) Nav.snack("That weight is already in the list.")
+                        else ProfileVM.toggleDraft("dumbbells", lb)
+                    }
+                }
                 Txt { kind: "label"; text: "Other" }
                 Flow {
                     width: parent.width; spacing: Theme.s
                     Repeater {
-                        model: ProfileVM.otherItems().slice(0, 7)
+                        model: ProfileVM.otherItems()
                         Chip {
                             required property string modelData
                             text: modelData
@@ -225,7 +248,7 @@ AppScreen {
                 Txt {
                     width: parent.width; kind: "label"
                     text: "Gym: barbell, cables, machines and dumbbells to " + root.inUnit(50) + " " + root.d.units
-                        + " are assumed. Edit it later in Settings → Places."
+                        + " are assumed. Heavier dumbbells or less kit? Change it later in Settings → Places."
                 }
             }
         }
@@ -300,7 +323,7 @@ AppScreen {
         Column {
             spacing: Theme.m
             Txt { width: parent.width; kind: "headline"; text: "A sport to protect?" }
-            Txt { width: parent.width; kind: "label"; muted: true; text: "Your sport days come first." }
+            Txt { width: parent.width; kind: "label"; muted: true; text: "Your sport days come first. Not playing right now? Pick the sport and leave the days empty." }
             Flow {
                 width: parent.width; spacing: Theme.s
                 Repeater {
@@ -330,9 +353,14 @@ AppScreen {
                         }
                     }
                 }
-                Txt { width: parent.width; kind: "label"; muted: true; visible: root.d.sportDays.length === 0; text: "Pick at least one day." }
+                Txt {
+                    width: parent.width; kind: "label"; muted: true; visible: root.d.sportDays.length === 0
+                    text: "No days: nothing is planned around play yet, but stretches and prehab still cover what "
+                        + ProfileVM.sportName(root.d.sport).toLowerCase() + " loads. Add days in Settings → Sport when you play again."
+                }
                 Card {
                     accent: "info"
+                    visible: root.d.sportDays.length > 0
                     Txt {
                         width: parent.width; kind: "label"; rich: true
                         text: "No hard leg session the day before. <b>Train now → Before my sport</b> gives a moving warm-up; static stretches wait until after play."

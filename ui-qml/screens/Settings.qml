@@ -32,12 +32,21 @@ AppScreen {
     Group { text: "Training" }
     Rows {
         ListRow {
-            divider: false; title: "Units"
+            divider: false; title: "Training weights in"
             trailing: Segmented {
                 width: 132; implicitHeight: 40; height: 40
                 labels: ["lb", "kg"]
                 index: App.units === "kg" ? 1 : 0
                 onPicked: i => App.units = (i === 1 ? "kg" : "lb")
+            }
+        }
+        ListRow {
+            title: "Body weight in"
+            trailing: Segmented {
+                width: 132; implicitHeight: 40; height: 40
+                labels: ["lb", "kg"]
+                index: App.bodyUnits === "kg" ? 1 : 0
+                onPicked: i => App.bodyUnits = (i === 1 ? "kg" : "lb")
             }
         }
         ListRow {

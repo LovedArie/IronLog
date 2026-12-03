@@ -78,6 +78,7 @@ QString App::todayLabel() const { return ironlog::dayMonthLabel(m_c->today()); }
 bool App::gameOn() const { return ironlog::gameOn(m_c->log()); }
 bool App::onboarded() const { return m_c->log().profile.onboarded; }
 QString App::units() const { return toString(m_c->log().profile.units); }
+QString App::bodyUnits() const { return toString(ironlog::bodyUnit(m_c->log().profile)); }
 bool App::canUndo() const { return m_c->undoStack()->canUndo(); }
 bool App::canRedo() const { return m_c->undoStack()->canRedo(); }
 QString App::undoText() const { return m_c->undoStack()->undoText(); }
@@ -110,6 +111,17 @@ void App::setUnits(const QString& u) {
     if (!unitFromString(u.toStdString(), unit) || unit == m_c->log().profile.units) return;
     m_c->changeQuietly([&](Log& log) {
         log.profile.units = unit;
+        log.profile.updatedAt = m_c->nowMs();
+    });
+}
+
+void App::setBodyUnits(const QString& u) {
+    Unit unit;
+    if (!unitFromString(u.toStdString(), unit) || unit == ironlog::bodyUnit(m_c->log().profile)) return;
+    m_c->changeQuietly([&](Log& log) {
+        // Stored only while it differs, so one "Units" switch moves both until then.
+        if (unit == log.profile.units) log.profile.kv.erase("units.body");
+        else log.profile.kv["units.body"] = toString(unit);
         log.profile.updatedAt = m_c->nowMs();
     });
 }

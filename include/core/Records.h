@@ -210,6 +210,15 @@ struct Profile {
     std::map<std::string, std::string> kv;
 };
 
+// Body weight can be weighed in another unit than the training weights
+// (kg on the scale, lb on the dumbbells): kv "units.body", "" = the same.
+inline Unit bodyUnit(const Profile& p) {
+    Unit out = p.units;
+    const auto it = p.kv.find("units.body");
+    if (it != p.kv.end()) unitFromString(it->second, out);
+    return out;
+}
+
 // ---- the log ---------------------------------------------------------------
 
 struct Log {

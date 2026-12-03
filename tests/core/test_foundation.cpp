@@ -243,3 +243,15 @@ TEST_CASE("Program: the week ticks done sessions and names strength slots in tur
     CHECK(program::doneInWeek(log, "strength", kToday) == 1);
     CHECK(p.count("strength") == 3);
 }
+
+TEST_CASE("Body weight can use another unit than the training weights", "[foundation][units]") {
+    Profile p;
+    p.units = Unit::Lb;
+    CHECK(bodyUnit(p) == Unit::Lb);            // not set: the same unit
+    p.kv["units.body"] = "kg";
+    CHECK(bodyUnit(p) == Unit::Kg);            // kg on the scale, lb on the dumbbells
+    p.units = Unit::Kg;
+    CHECK(bodyUnit(p) == Unit::Kg);
+    p.kv["units.body"] = "stone";              // unknown words fall back to the training unit
+    CHECK(bodyUnit(p) == Unit::Kg);
+}

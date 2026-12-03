@@ -18,7 +18,7 @@ class ProfileVM : public QObject {
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
-    // {goal, units, days:[0..6], place: home|gym|both, dumbbells:[lb], other:[..],
+    // {goal, units, bodyUnits: "" (same) | lb | kg, days:[0..6], place: home|gym|both, dumbbells:[lb], other:[..],
     //  care: no|yes, joints:[{joint, side, stage}], sport: id or "", sportDays:[0..6],
     //  start: "" | month | 1-3 | 3-12 | year, game: "" | on | off}
     Q_PROPERTY(QVariantMap draft READ draft NOTIFY draftChanged)
@@ -49,6 +49,7 @@ public:
     Q_INVOKABLE QVariantList startChoices() const;     // [{id, title, subtitle}]
     Q_INVOKABLE QStringList weekdays() const;          // Mon … Sun
     Q_INVOKABLE QVariantList dumbbellChoices() const;  // 5 … 50 lb
+    Q_INVOKABLE double dumbbellLb(double weight, const QString& unit) const;   // typed weight → lb (0 = not usable)
     Q_INVOKABLE QStringList otherItems() const;        // Bands, Mat, …
     Q_INVOKABLE QString feelText(const QString& joint, int stage) const;   // "Squats to a box feel OK; lunges don't"
     Q_INVOKABLE QString stageUse(const QString& joint, int stage) const;   // "Plans use: …"
@@ -66,6 +67,7 @@ public:
     Q_INVOKABLE QVariantMap kit(const QString& place) const;               // {dumbbells:[lb], other:[..]}
     Q_INVOKABLE QString kitText(const QString& place) const;               // "DB 5–25 lb, Bands, Mat"
     Q_INVOKABLE void toggleDumbbell(const QString& place, double lb);
+    Q_INVOKABLE bool addDumbbell(const QString& place, double lb);         // false = already there
     Q_INVOKABLE void toggleOther(const QString& place, const QString& item);
     Q_INVOKABLE void setSmallSpace(bool on);
     Q_INVOKABLE void setQuietOnly(bool on);

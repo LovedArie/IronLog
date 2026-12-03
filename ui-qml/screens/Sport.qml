@@ -59,7 +59,8 @@ AppScreen {
     Txt {
         visible: root.picked
         width: parent.width; kind: "label"; muted: true
-        text: "No hard leg session within 24 h before a sport day."
+        text: root.days.some(d => d.on) ? "No hard leg session within 24 h before a sport day."
+                                         : "No days picked: not playing right now. Stretches and prehab still cover the sport; pick days when you play again."
     }
 
     Card {

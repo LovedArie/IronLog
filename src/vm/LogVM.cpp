@@ -108,7 +108,7 @@ QVariantList LogVM::entries(const QString& iso) const {
             add(m.minute, "stretch", m.id, routineTitle(m_c->catalog(), m.routineId),
                 QStringLiteral("%1 min").arg(m.minutes) + (m.reachRight >= 0 || m.reachLeft >= 0 ? QStringLiteral(" · reach test") : QString()));
     for (const BodyCheckIn& c : log.checkIns)
-        if (!c.deleted && c.date == day) add(24 * 60, "checkin", c.id, QStringLiteral("Body check-in"), checkInMeta(c, user));
+        if (!c.deleted && c.date == day) add(24 * 60, "checkin", c.id, QStringLiteral("Body check-in"), checkInMeta(c, bodyUnit(log.profile)));
 
     std::stable_sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.minute < b.minute; });
     QVariantList out;
@@ -175,7 +175,7 @@ QVariantMap LogVM::entry(const QString& type, const QString& id, const QString& 
     } else if (type == "checkin") {
         const BodyCheckIn* c = findById(log.checkIns, id.toStdString());
         if (!c) return out;
-        found(QStringLiteral("Body check-in"), checkInMeta(*c, user));
+        found(QStringLiteral("Body check-in"), checkInMeta(*c, bodyUnit(log.profile)));
     }
     return out;
 }

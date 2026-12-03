@@ -78,6 +78,8 @@ void ProfileVM::beginDraft(bool replay) {
     QVariantList dumbbells;
     for (double w : home.dumbbells) dumbbells << w;
     d["units"] = replay ? QString(toString(p.units)) : QStringLiteral("lb");
+    // "" = the scale uses the same unit as the weights
+    d["bodyUnits"] = replay && bodyUnit(p) != p.units ? QString(toString(bodyUnit(p))) : QString();
     d["days"] = intList(replay && !p.days.empty() ? p.days : std::vector<int>{0, 2, 4});
     d["place"] = QStringLiteral("home");
     d["dumbbells"] = dumbbells;
@@ -156,7 +158,6 @@ bool ProfileVM::stepOk(const QString& step) const {
     if (step == "goal") return !m_draft.value("goal").toString().isEmpty();
     if (step == "days") return !m_draft.value("days").toList().isEmpty();
     if (step == "body") return m_draft.value("care").toString() == "no" || !m_draft.value("joints").toList().isEmpty();
-    if (step == "sport") return m_draft.value("sport").toString().isEmpty() || !m_draft.value("sportDays").toList().isEmpty();
     if (step == "start") return !m_draft.value("start").toString().isEmpty();
     if (step == "game") return !m_draft.value("game").toString().isEmpty();
     return true;
@@ -192,6 +193,7 @@ QVariantList ProfileVM::summary() const {
     const QString goalId = m_draft.value("goal").toString();
     const Program* program = Programs::instance().find(goalId.toStdString());
     const QString unit = m_draft.value("units").toString();
+    const QString bodyUnits = m_draft.value("bodyUnits").toString();
     const QString place = m_draft.value("place").toString();
     const QString kitWords = kitSummary(m_draft.value("dumbbells").toList(), m_draft.value("other").toStringList(), unit);
 
@@ -213,12 +215,14 @@ QVariantList ProfileVM::summary() const {
     };
     return {
         row("goal", "Goal", program ? toQt(program->name) : QStringLiteral("Not picked")),
-        row("days", "Days and units", daysText(m_draft.value("days").toList()) + " · " + unit),
+        row("days", "Days and units", daysText(m_draft.value("days").toList()) + " · " + unit
+                + (bodyUnits.isEmpty() || bodyUnits == unit ? QString() : QStringLiteral(" · body weight in ") + bodyUnits)),
         row("places", "Places", place == "gym" ? QStringLiteral("Gym")
                                                : (place == "both" ? QStringLiteral("Home and gym · ") : QStringLiteral("Home · ")) + kitWords),
         row("body", "Joints that need care", limits.isEmpty() ? QStringLiteral("None") : limits.join(", ")),
         row("sport", "Sport", sport.isEmpty() ? QStringLiteral("None")
-                                              : sportName(sport) + " · " + daysText(m_draft.value("sportDays").toList())),
+                                              : sportName(sport) + " · " + (m_draft.value("sportDays").toList().isEmpty()
+                                                    ? QStringLiteral("not playing right now") : daysText(m_draft.value("sportDays").toList()))),
         row("start", "Last trained regularly", startTitle),
         row("game", "Game", game == "on" ? QStringLiteral("On") : game == "off" ? QStringLiteral("Off") : QStringLiteral("Not picked")),
     };
@@ -250,6 +254,10 @@ void ProfileVM::applyDraft() {
         const QString goal = d.value("goal").toString();
         if (!goal.isEmpty()) p.goalProgram = goal.toStdString();
         unitFromString(d.value("units").toString().toStdString(), p.units);
+        Unit scale = p.units;
+        unitFromString(d.value("bodyUnits").toString().toStdString(), scale);
+        if (scale == p.units) p.kv.erase("units.body");
+        else p.kv["units.body"] = toString(scale);
         p.days = sortedDays(d.value("days").toList());
 
         // Places: the home kit is the one the user just checked. A gym keeps
@@ -366,6 +374,14 @@ QVariantList ProfileVM::dumbbellChoices() const {
     return out;
 }
 
+// A weight typed in the training unit → lb, to the nearest half pound
+// (10 kg → 22 lb, which reads back as 10 kg). 0 = not a usable weight.
+double ProfileVM::dumbbellLb(double weight, const QString& unit) const {
+    const double lb = unit == "kg" ? weight / kLbToKg : weight;
+    const double rounded = std::round(lb * 2.0) / 2.0;
+    return rounded >= 1.0 && rounded <= 300.0 ? rounded : 0.0;
+}
+
 QStringList ProfileVM::otherItems() const {
     return {"Bands", "Mat", "Treadmill", "Bench", "Pull-up bar", "Box", "Kettlebell", "Barbell", "Cables", "Machines"};
 }
@@ -423,7 +439,8 @@ QVariantMap ProfileVM::profile() const {
         {"days", intList(p.days)}, {"daysText", daysText(intList(p.days))},
         {"sport", toQt(p.sport)},
         {"sportText", p.sport.empty() ? QStringLiteral("None")
-                                      : sportName(toQt(p.sport)) + (p.sportDays.empty() ? QString() : " · " + daysText(intList(p.sportDays)))},
+                                      : sportName(toQt(p.sport)) + " · " + (p.sportDays.empty() ? QStringLiteral("not playing right now")
+                                                                                              : daysText(intList(p.sportDays)))},
         {"limitsText", limits.isEmpty() ? QStringLiteral("None set") : limits},
         {"lastTrained", toQt(p.lastTrained)},
         {"smallSpace", p.smallSpace}, {"quietOnly", p.quietOnly},
@@ -472,6 +489,15 @@ void ProfileVM::toggleDumbbell(const QString& place, double lb) {
         else v.push_back(lb);
         std::sort(v.begin(), v.end());
     });
+}
+
+bool ProfileVM::addDumbbell(const QString& place, double lb) {
+    if (lb <= 0) return false;
+    const auto& eq = m_c->log().profile.equipment;
+    const auto it = eq.find(place.toStdString());
+    if (it != eq.end() && std::find(it->second.dumbbells.begin(), it->second.dumbbells.end(), lb) != it->second.dumbbells.end()) return false;
+    toggleDumbbell(place, lb);
+    return true;
 }
 
 void ProfileVM::toggleOther(const QString& place, const QString& item) {

@@ -174,7 +174,7 @@ QVariantMap ProgressVM::stall() const {
 
 QVariantMap ProgressVM::checkInStatus() const {
     const Log& log = m_c->log();
-    const Unit user = log.profile.units;
+    const Unit user = bodyUnit(log.profile);
     const Date today = m_c->today();
     const auto all = checkIns(log);
     QVariantMap out{{"due", true}, {"text", QStringLiteral("Not done yet")}, {"last", QString()}};
@@ -193,7 +193,7 @@ QVariantMap ProgressVM::checkInStatus() const {
 
 QVariantMap ProgressVM::bodySeries(const QString& what, int weeks) const {
     const Log& log = m_c->log();
-    const Unit user = log.profile.units;
+    const Unit user = bodyUnit(log.profile);
     const bool waist = what == "waist";
     const QString unit = waist ? QStringLiteral("cm") : toString(user);
     const Date today = m_c->today();
@@ -304,7 +304,7 @@ QVariantMap ProgressVM::goalTests() const {
 
 QVariantMap ProgressVM::checkInDefaults(const QString& iso) const {
     const Log& log = m_c->log();
-    const Unit user = log.profile.units;
+    const Unit user = bodyUnit(log.profile);
     const Date day = dateOf(iso, m_c->today());
     QVariantMap out{{"weight", user == Unit::Kg ? 70.0 : 150.0}, {"waist", 80.0}, {"unit", toString(user)},
                     {"weightStep", 0.5}, {"existing", false}, {"hint", QStringLiteral("First check-in: set your numbers.")}};
@@ -328,7 +328,7 @@ QVariantMap ProgressVM::checkInDefaults(const QString& iso) const {
 bool ProgressVM::saveCheckIn(const QString& iso, double weight, double waistCm) {
     if (weight <= 0 || weight > 1500 || waistCm < 0 || waistCm > 400) return false;
     const Date day = dateOf(iso, m_c->today());
-    const Unit user = m_c->log().profile.units;
+    const Unit user = bodyUnit(m_c->log().profile);
     m_c->change(QStringLiteral("Body check-in"), [&](Log& log) {
         for (BodyCheckIn& c : log.checkIns) {
             if (c.deleted || !(c.date == day)) continue;

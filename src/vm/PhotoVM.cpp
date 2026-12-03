@@ -125,7 +125,7 @@ QVariantMap PhotoVM::latest(const QString& pose, const QString& beforeIso) const
 
 QVariantMap PhotoVM::compare(const QString& isoA, const QString& isoB, const QString& pose) const {
     const Log& log = m_c->log();
-    const Unit user = log.profile.units;
+    const Unit user = bodyUnit(log.profile);
     auto side = [&](const QString& iso) {
         const Date day = dateOf(iso);
         const ProgressPhoto* photo = nullptr;

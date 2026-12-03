@@ -1,6 +1,6 @@
 import QtQuick
 
-// PR-3 Weekly check-in: weight (the user's unit) and waist, starting at the
+// PR-3 Weekly check-in: weight (the body-weight unit) and waist, starting at the
 // last check-in's numbers. One check-in per day: saving again changes it.
 //   Nav.sheet("CheckInSheet")  ·  Nav.sheet("CheckInSheet", {iso: "2026-11-22"})
 Sheet {
@@ -27,7 +27,7 @@ Sheet {
     Txt { width: parent.width; kind: "caption"; muted: true; text: root.start.hint || "" }
     Stepper {
         value: root.weight; step: 0.5; from: 20; to: 1500
-        display: root.weight + " " + App.units; label: "Weight"
+        display: root.weight + " " + App.bodyUnits; label: "Weight"
         onMoved: v => root.weight = Math.round(v * 10) / 10
     }
     Stepper {
