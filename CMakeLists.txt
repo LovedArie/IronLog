@@ -95,6 +95,9 @@ if(IRONLOG_BUILD_APP)
     qt_add_qml_module(IronLog
         URI IronLog
         VERSION 1.0
+        # Not the default <build>/IronLog/: on Linux that folder has the very
+        # name of the executable, and the link step fails ("Is a directory").
+        OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/IronLog
         QML_FILES ${QML_FILES}
         SOURCES ${VM_SOURCES}
     )
