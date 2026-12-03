@@ -1,0 +1,51 @@
+{
+  "about": "Gates: criteria plus a minimum time (arc42 §8.19, ADR-027). Each line of \"when\" is one condition; all must hold. Language: <stat>[:<argument>] <op> <number> [for <N> weeks].",
+  "gates": [
+    {
+      "id": "intervals",
+      "title": "Intervals, once a week",
+      "text": "4 weeks of zone 2 walks, no pain above 5",
+      "kind": "program",
+      "target": "intervals",
+      "when": ["cardio.week >= 5", "walks.week >= 1 for 4 weeks", "pain.max <= 5 for 4 weeks"]
+    },
+    {
+      "id": "reverse-lunge",
+      "title": "Reverse lunge",
+      "text": "3 pain-free weeks of step-ups",
+      "kind": "exercise",
+      "target": "revlunge",
+      "when": ["sets.week:stepup >= 1 for 3 weeks", "pain.max:knee <= 3 for 3 weeks"]
+    },
+    {
+      "id": "knee-stability-2",
+      "title": "Knee stability, stage 2",
+      "text": "2 clean weeks of prehab blocks",
+      "kind": "stage",
+      "target": "knee:2",
+      "when": ["limited:knee == 1", "sessions.week:prehab >= 2 for 2 weeks", "pain.max:knee <= 3 for 2 weeks"]
+    },
+    {
+      "id": "jogging",
+      "title": "Light jogging",
+      "text": "2 weeks of 40-minute walks and 8 pain-free weeks",
+      "kind": "program",
+      "target": "jogging",
+      "when": ["impact.blocked == 0", "walk.minutes >= 40 for 2 weeks", "pain.max <= 3 for 8 weeks"]
+    },
+    {
+      "id": "phase-2",
+      "title": "Phase 2: jump training",
+      "text": "6 weeks in, no pain, 10 loaded reverse lunges, 30 s balance on each leg",
+      "kind": "phase",
+      "target": "phase-2",
+      "when": [
+        "program.weeks >= 6",
+        "pain.max <= 3 for 6 weeks",
+        "best.reps:revlunge >= 10",
+        "goal:balance-right >= 30",
+        "goal:balance-left >= 30"
+      ]
+    }
+  ]
+}

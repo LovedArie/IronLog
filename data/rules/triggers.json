@@ -1,0 +1,87 @@
+{
+  "about": "Triggers: a condition, a message and an offer (arc42 §8.19, ADR-027). Today shows the first one that fires. Nothing changes unless the user says yes; \"effects\" are the profile values a yes sets (\"today+7\" becomes a date). \"Not now\" hides an offer for notNowDays.",
+  "notNowDays": 7,
+  "triggers": [
+    {
+      "id": "lighter-week",
+      "over": "Ready for…",
+      "title": "A lighter week",
+      "text": "A lift's estimated max fell 3 sessions in a row. Take a lighter week?",
+      "accept": "Take it",
+      "snack": "Lighter week marked — 7 days",
+      "why": [
+        "A max that falls three sessions in a row usually means tiredness, not lost strength.",
+        "One easier week lets you recover. Most people come back stronger.",
+        "Nothing changes unless you say yes."
+      ],
+      "source": "Your plan: stall → lighter week",
+      "when": ["e1rm.falling >= 3"],
+      "effects": [{"key": "deload.until", "value": "today+7"}],
+      "repeatDays": 28
+    },
+    {
+      "id": "intervals",
+      "over": "Ready for…",
+      "title": "Intervals, once a week",
+      "text": "4 weeks of zone 2 walks done, no pain above 5. Add 6 × (1 min faster + 2 min easy) to one walk a week?",
+      "accept": "Add it",
+      "snack": "Intervals added — one walk a week, from your next walk",
+      "why": [
+        "Four weeks of easy walks built the base. Short faster minutes now train the top end.",
+        "Once a week only: the other walk stays easy (zone 2).",
+        "One change at a time. Nothing changes unless you say yes."
+      ],
+      "source": "Your plan: intervals after 4 weeks of base",
+      "when": ["gate:intervals == 1", "kv:intervals.on == 0"],
+      "effects": [{"key": "intervals.on", "value": "1"}]
+    },
+    {
+      "id": "knee-stability-2",
+      "over": "Ready for…",
+      "title": "Knee stability, stage 2",
+      "text": "2 clean weeks of prehab blocks, knee pain 3 or lower. Move the block up one stage?",
+      "accept": "Move up",
+      "snack": "Knee stability: stage 2 from your next block",
+      "why": [
+        "Two clean weeks show the knee handles this stage.",
+        "The next stage is a little harder, not a lot.",
+        "Pain above 3 moves you back. Nothing changes unless you say yes."
+      ],
+      "source": "Your plan: stage up after 2 clean weeks",
+      "when": ["gate:knee-stability-2 == 1", "kv:prehab.knee.stage < 2"],
+      "effects": [{"key": "prehab.knee.stage", "value": "2"}]
+    },
+    {
+      "id": "jogging",
+      "over": "Ready for…",
+      "title": "Light jogging",
+      "text": "2 weeks of 40-minute walks and 8 pain-free weeks. Try 1 min easy jog + 4 min walk in one walk a week?",
+      "accept": "Try it",
+      "snack": "Light jogging noted for one walk a week",
+      "why": [
+        "Jogging is impact. It is only offered when no joint limitation keeps impact out.",
+        "A long easy walk plus 8 pain-free weeks is the plan's check that you are ready.",
+        "Start very short. Nothing changes unless you say yes."
+      ],
+      "source": "Your plan: jogging after a long easy walk and 8 pain-free weeks",
+      "when": ["gate:jogging == 1", "kv:jogging.on == 0"],
+      "effects": [{"key": "jogging.on", "value": "1"}]
+    },
+    {
+      "id": "split",
+      "over": "Ready for…",
+      "title": "An upper/lower split",
+      "text": "14 weeks on full-body A/B. Try an upper/lower split?",
+      "accept": "I'm interested",
+      "snack": "Noted. The upper/lower plan isn't written yet — you stay on A/B until it is",
+      "why": [
+        "After 3–4 months, more sets per muscle can need more than two full-body days.",
+        "An upper/lower split spreads the same work over more days.",
+        "Full-body A/B keeps working too. Nothing changes unless you say yes."
+      ],
+      "source": "Your plan: review the split after 3–4 months",
+      "when": ["program.weeks >= 14", "kv:split.wanted == 0"],
+      "effects": [{"key": "split.wanted", "value": "1"}]
+    }
+  ]
+}
