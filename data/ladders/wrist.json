@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "joint": "Wrist",
+  "stages": [
+    {
+      "stage": 1,
+      "text": "Low wrist stress: rows, dumbbell work with a straight wrist.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 2,
+      "text": "+ medium: push-ups (fists or handles help), planks on the hands.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 3,
+      "text": "+ high: heavier pressing with the wrist bent back.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 4,
+      "text": "Everything.",
+      "unlocks": ""
+    }
+  ]
+}

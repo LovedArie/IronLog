@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "joint": "Neck",
+  "stages": [
+    {
+      "stage": 1,
+      "text": "Low neck stress only: supported positions, no straining.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 2,
+      "text": "+ medium: most moves with a relaxed neck.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 3,
+      "text": "+ high: heavier loads carried on the shoulders.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 4,
+      "text": "Everything.",
+      "unlocks": ""
+    }
+  ]
+}

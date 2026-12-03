@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "joint": "Lower back",
+  "stages": [
+    {
+      "stage": 1,
+      "text": "Low back stress: bridges, dead bug, bird dog, supported rows.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 2,
+      "text": "+ medium: Romanian deadlift with light dumbbells, goblet squat.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 3,
+      "text": "+ high: heavier hinges and loaded carries.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 4,
+      "text": "Everything, incl. jumps (after a readiness gate).",
+      "unlocks": ""
+    }
+  ]
+}
