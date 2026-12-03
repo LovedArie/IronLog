@@ -126,9 +126,14 @@ if(IRONLOG_BUILD_APP)
     endforeach()
 
     qt_add_executable(IronLog src/app/main.cpp)
+    # OUTPUT_DIRECTORY: by default the module's build folder is named after
+    # its URI, "IronLog/" — the same name as the Linux executable, so the
+    # linker fails with "cannot open output file IronLog: Is a directory".
+    # Windows (IronLog.exe) and Android (libIronLog.so) never noticed.
     qt_add_qml_module(IronLog
         URI IronLog
         VERSION 1.0
+        OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/IronLog
         QML_FILES ${QML_FILES}
         SOURCES ${VM_SOURCES}
     )

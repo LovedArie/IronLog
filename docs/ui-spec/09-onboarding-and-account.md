@@ -115,8 +115,12 @@ most → heavy → everything).
 - Every answer is editable later (Settings, SE-1).
 - ON-6 is the safety gate: limitations are self-reported, never a
   diagnosis; a "yes" on the PAR-Q+ never blocks the app (ADR-026).
-- Before v0.5 (online), ON-2 shows only *Not now*, so the step is skipped.
-  The prototype shows the v0.5 version.
+- ON-2 shows on a **real** first run only (the app, branch `online`: Step
+  2/11). A replay from Settings skips it: the account lives in *Account &
+  sync*. Signed in already (via ON-1's *I have an account*), ON-2 shows the
+  status card instead of the three choices.
+- After *Sign in* from first run: an account that already has a plan **ends
+  set-up**; a new one continues at ON-3. After *Join*: always ON-3.
 
 ```
 ┌────────────────────────────┐
@@ -171,6 +175,7 @@ never offers to save a made-up password; magic words show the errors
 | **Opens from** | ON-1 *I have an account* · ON-2 *Sign in* · AC-3 (signed out) · AC-2 *I already have an account* |
 | **Backlog · UC** | F15, F16 · UC-20 |
 | **Prototype** | ✅ |
+| **App** | ✅ `SignIn.qml` (branch `online`) — [screenshots](#app-screenshots-branch-online) |
 
 **Layout**: Username · Password + **Show** · **Server** row
 (`ironlog.example.com`, tap to edit; most people never touch it) · "Your
@@ -180,8 +185,19 @@ primary **SIGN IN** · *Forgot password?* (→ AC-4).
 | Error | When | Shows |
 |---|---|---|
 | Wrong details | Username or password wrong | "Wrong username or password." Never says which one. The password field empties |
-| Login brake | 3 wrong tries (the server's brake, arc42 §8.8) | "Too many tries. Wait a minute." The button reads **WAIT A MINUTE**, disabled for 60 s |
+| Login brake | 3 wrong tries (the server's brake, arc42 §8.8) | "Too many tries. Wait a minute." The button reads **WAIT A MINUTE**, disabled for the seconds the server sends (`retryAfter`, 60) |
 | No connection | Offline or server down | "Can't reach the server — check your connection." |
+| Another account's device | This device's log belongs to someone else (ADR-034) | "This device holds arie's log. Sign in as arie here." |
+
+**While signing in** the key is made from the password on the phone (a few
+seconds, ADR-033): the button reads **SIGNING IN…** and the caption under
+the form says "Making your key from the password — a few seconds…". The
+screen waits for the first sync before it closes.
+
+**Server row**: the address built into the app (`IRONLOG_DEFAULT_SERVER`,
+ROLLOUT Stage 4) as a row; tap it to edit. A build without one shows the
+field, with "The address the server admin gave you." No scheme means
+`https://`.
 
 **After signing in** (existing account): from first run, set-up **ends**
 (the profile comes from the server) and Today opens; from Settings,
@@ -201,6 +217,7 @@ AC-3 opens. Snackbar: "Signed in. Your log and settings synced."
 | **Opens from** | ON-2 *Join with an invite* · AC-3 (signed out) · AC-1 swap |
 | **Backlog · UC** | F15, F17 · UC-20, UC-22 |
 | **Prototype** | ✅ |
+| **App** | ✅ `Join.qml` (branch `online`) |
 
 **Layout**: "Ask the server admin for an invite code." · **Invite code**
 (capitals, monospace) · **Username** · **Password** + Show + length hint ·
@@ -213,6 +230,8 @@ matching) · *I already have an account* (swaps to AC-1, doesn't stack).
 |---|---|
 | Bad invite | "That invite code doesn't work. Ask the server admin for a new one." |
 | Username taken | "That username is taken. Try another." *(not in the prototype)* |
+| Username shape | Hint under the field while typing: "▲ 3–32 characters: letters, digits, . _ -" |
+| Username repeated as the password | Password hint: "▲ That's your username repeated. Pick another." |
 | No connection | "Can't reach the server — check your connection." |
 
 **After joining** (new account): from first run, set-up **continues** at
@@ -234,6 +253,7 @@ uploads on the first sync.
 | **Opens from** | Settings → Privacy & data → *Account & sync* (its value shows the short status) |
 | **Backlog · UC** | F16 · UC-21 |
 | **Prototype** | ✅ (Settings → *Prototype only* → **Network** switches online / offline / down) |
+| **App** | ✅ `Account.qml`, `SignOutSheet.qml` (branch `online`) |
 
 **Layout**: status card (icon + words, "Signed in as … · server") ·
 **Devices** (this phone + "now"; others with "Last synced 3 days ago" and
@@ -244,7 +264,7 @@ uploads on the first sync.
 |---|---|---|---|
 | Synced | ● green | "Synced · 2 min ago" | SYNC NOW |
 | Syncing | ◌ blue | "Syncing…" | SYNCING… (disabled) |
-| Offline | ● grey | "Offline — saved on this phone, syncs when you're back" | SYNC NOW (disabled) |
+| Offline | ● grey | "Offline — saved on this phone, syncs when you're back" | TRY AGAIN *(app: enabled — it only learns it's offline from a failed try, and retries by itself every minute)* |
 | Can't sync | ▲ red | "Can't sync: server unreachable. Your data is safe on this phone." | TRY AGAIN |
 | Signed out | ○ grey | "This phone only" + "what you logged so far uploads on the first sync" | JOIN WITH AN INVITE · *Sign in* |
 
@@ -267,6 +287,12 @@ The same short status appears on **Today**'s date line ("Mon 23 Nov ·
   edit (arc42 §8.3). The card says this in plain words.
 - **Signing out keeps the log on the phone** (the app works without an
   account). *Decision made here; arc42 didn't say.*
+- **Signed out by another device**: a card says "This device was signed out
+  from another device. Your log stays here." (the app, ADR-034).
+- **Signed out, log already owned**: the card says "This phone's log belongs
+  to arie. Sign in as arie to sync it again." Another account is refused.
+- *On this device* (app): Backups & CSV export ›, and where the log is
+  stored — the old "This phone only" screen's content, kept.
 
 ---
 
@@ -282,6 +308,7 @@ The same short status appears on **Today**'s date line ("Mon 23 Nov ·
 | **Opens from** | AC-1 *Forgot password?* |
 | **Backlog · UC** | F15, F21 · UC-25 |
 | **Prototype** | ✅ |
+| **App** | Until F21: a sheet (`ForgotSheet.qml`) — "Ask the server admin to reset your account. Then join again with the same username and a new password." Nothing is lost: signed-in devices hold the whole log. Admin steps: ROLLOUT "Someone forgot their password" |
 
 **Layout**: "Enter the recovery code you saved when you took your first
 photo." · **Username** (carried over from AC-1) · **Recovery code**

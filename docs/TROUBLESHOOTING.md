@@ -537,3 +537,29 @@ Windows firewall for **private** networks.
 **PREVENT**
 ROLLOUT Stages 1–2 say "type the `http://`". On the VPS you never type it:
 `IRONLOG_DEFAULT_SERVER` fills the field.
+
+---
+
+### Linux: `ld: cannot open output file IronLog: Is a directory`
+
+**SYMPTOM**
+The app builds on Windows and Android, but on Linux the very last step,
+linking `IronLog`, fails with `cannot open output file IronLog: Is a
+directory`. Found by CI on 2026-12-03, the first Linux build of the QML app.
+
+**CAUSE**
+`qt_add_qml_module(IronLog URI IronLog …)` puts the module's generated
+files (qmldir, type info) in a build folder named after the URI:
+`build/IronLog/`. The Linux executable has no extension, so it wants the
+same path. On Windows it's `IronLog.exe` and on Android `libIronLog.so`, so
+nothing collided there.
+
+**FIX**
+`OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/IronLog` in
+`qt_add_qml_module`. The app still loads its QML from the embedded
+resources (`engine.loadFromModule("IronLog", "Main")`), so nothing else
+changes.
+
+**PREVENT**
+When the executable and the QML URI share a name, set `OUTPUT_DIRECTORY`.
+A platform CI doesn't build is a platform nobody has built.

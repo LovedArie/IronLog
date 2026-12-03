@@ -65,6 +65,28 @@ v0.3 feature is built on top.
 
 ---
 
+## Iteration 3 — Online, branch `online` (built 2026-12-03; field run next)
+
+**Goal**: the owner's Windows PC and Android phone share one log through
+the VPS that already runs TickTimer.
+
+**Built** (tested against the real server, not yet on a phone or the VPS):
+F15 `ironlog-server`, F16 sync client + AC-1/2/3, F17 join with an invite,
+I5 deploy files, CI builds the Android APK (part of I4). Decisions:
+ADR-016 accepted, ADR-033, ADR-034.
+
+**Definition of done** — [ROLLOUT.md](ROLLOUT.md) Stages 0–4 ticked:
+- The app passes the owner's own run on the PC (Stage 0).
+- Two windows, one log, by hand (Stage 1).
+- The signed APK runs on the owner's phone and syncs over Wi-Fi (Stage 2).
+- `ironlog.<domain>` answers; port 8081 doesn't; TickTimer still does (Stage 3).
+- Phone and PC show the same week through the VPS (Stage 4).
+
+**Risks attacked**: R-14 (sync loses data), R-13 (Android), R-17
+(QHttpServer), R-25 (shared VPS).
+
+---
+
 ## Sources
 
 - Larman, *Applying UML and Patterns* (3rd ed.), Ch. 2, Ch. 4 §4.1, §4.3, Ch. 8 §8.3.
