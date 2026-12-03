@@ -9,6 +9,10 @@
 //                        script: it can `import IronLog` and call Nav / view models)
 //   --screenshot <png>   save the window to a PNG and quit
 //   --delay <ms>         wait this long before the screenshot (default 700)
+//
+// Sync: this device's account lives beside the log, in <log>.account.json
+// (e.g. ironlog.account.json). Two windows with two --data files are two
+// "devices" — the quickest sync test there is (docs/ROLLOUT.md Stage 1).
 
 #include <QCommandLineParser>
 #include <QDir>
@@ -23,6 +27,7 @@
 
 #include "core/SampleData.h"
 #include "services/Controller.h"
+#include "services/SyncService.h"
 #include "vm/Prefs.h"
 
 using namespace ironlog;
@@ -68,6 +73,11 @@ int main(int argc, char* argv[]) {
     if (cli.isSet("demo") && controller.log().sets.empty() && controller.log().cardio.empty()) {
         controller.changeQuietly([&](Log& log) { log = makeSampleLog(controller.today()); });
     }
+
+    // Sync (F16). Signed out, it does nothing and never touches the network.
+    const QFileInfo logFile(dataPath);
+    SyncService sync(&controller, logFile.dir().filePath(logFile.completeBaseName() + ".account.json"));
+    if (cli.isSet("screenshot")) sync.setAutoSync(false);   // screenshots never wait on a server
 
     QQmlApplicationEngine engine;
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,

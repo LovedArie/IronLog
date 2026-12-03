@@ -203,3 +203,152 @@ TEST_CASE("Sync: every record type is merged, not only sets", "[sync]") {
     CHECK(m.pauses.size() == 1);
     CHECK_FALSE(gameOn(m));
 }
+
+// ---- what the server needs (fromLocal) ---------------------------------------
+
+TEST_CASE("Sync: fromLocal counts what the other copy lacks; equal copies need nothing", "[sync]") {
+    Log phone, server;
+    phone.sets = {set("a", 10), set("b", 11)};
+    server.sets = {set("a", 10)};
+    CHECK(sync::merge(phone, server).fromLocal == 1);   // "b" must go up
+    CHECK(sync::merge(phone, phone).fromLocal == 0);
+    CHECK(sync::merge(phone, phone).fromRemote == 0);
+}
+
+// TickTimer ROLLOUT 2f: switching to a new, empty server looked like "the
+// server moved, I'm not dirty → pull", and the pull REPLACED the planner with
+// an empty one. Here a pull is always a merge, so the same situation uploads.
+TEST_CASE("Sync: an empty new server never empties the device; everything goes up", "[sync][trap]") {
+    Log phone;
+    phone.sets = {set("a", 10), set("b", 11), set("c", 12)};
+    phone.profile.goalProgram = "badminton";
+    phone.profile.updatedAt = 5;
+    const Log emptyServer;                       // revision 0, never heard of us
+    const auto r = sync::merge(phone, emptyServer);
+    CHECK(r.log.sets.size() == 3);
+    CHECK(r.log.profile.goalProgram == "badminton");
+    CHECK(r.fromRemote == 0);
+    CHECK(r.fromLocal == 4);                     // 3 sets + the profile
+}
+
+// ---- every edit is a new edit (ADR-034) -------------------------------------
+
+namespace {
+Id counterId() {
+    static int n = 0;
+    return "new-" + std::to_string(++n);
+}
+} // namespace
+
+TEST_CASE("Stamp: a changed record beats the old stamp even with a slow clock", "[sync][stamp]") {
+    Log before;
+    before.sets = {set("a", 1000, 8)};
+    Log after = before;
+    after.sets[0].reps = 10;
+    const Log s = sync::stampChanges(before, after, /*now*/ 500, counterId);
+    CHECK(find(s, "a").updatedAt == 1001);       // not 500: the clock is behind
+    CHECK(find(s, "a").reps == 10);
+}
+
+TEST_CASE("Stamp: an unchanged record keeps its stamp; a new one gets an id and now", "[sync][stamp]") {
+    Log before;
+    before.sets = {set("a", 10)};
+    Log after = before;
+    StrengthSet fresh = set("", 0);
+    after.sets.push_back(fresh);
+    const Log s = sync::stampChanges(before, after, 9000, counterId);
+    REQUIRE(s.sets.size() == 2);
+    CHECK(find(s, "a").updatedAt == 10);
+    CHECK_FALSE(s.sets[1].id.empty());
+    CHECK(s.sets[1].updatedAt == 9000);
+}
+
+TEST_CASE("Stamp: a record erased from the vector comes back as a tombstone", "[sync][stamp]") {
+    Log before;
+    before.sets = {set("a", 10), set("b", 11)};
+    Log after = before;
+    after.sets.erase(after.sets.begin());        // a view model forgot to tombstone
+    const Log s = sync::stampChanges(before, after, 9000, counterId);
+    REQUIRE(s.sets.size() == 2);
+    CHECK(find(s, "a").deleted);
+    CHECK(find(s, "a").updatedAt == 9000);
+    // …so the delete travels: the server's older live copy loses.
+    Log server;
+    server.sets = {set("a", 10), set("b", 11)};
+    CHECK(find(sync::merge(s, server).log, "a").deleted);
+}
+
+TEST_CASE("Stamp: the profile gets a newer stamp only when it changed", "[sync][stamp]") {
+    Log before;
+    before.profile.updatedAt = 50;
+    Log same = before;
+    CHECK(sync::stampChanges(before, same, 9000, counterId).profile.updatedAt == 50);
+    Log changed = before;
+    changed.profile.goalProgram = "badminton";   // the default is "general"
+    CHECK(sync::stampChanges(before, changed, 9000, counterId).profile.updatedAt == 9000);
+}
+
+TEST_CASE("Revert: undo an added set = a tombstone that also wins on the server", "[sync][undo]") {
+    Log before;
+    before.sets = {set("a", 10)};
+    Log after = before;
+    after.sets.push_back(set("x", 20));          // the change: add x
+    // x syncs to the server; another device's set "y" arrives here.
+    Log server = after;
+    Log current = after;
+    current.sets.push_back(set("y", 30));
+
+    // Undo the change.
+    const Log undone = sync::stampChanges(current, sync::revert(current, after, before), 40, counterId);
+    CHECK(find(undone, "x").deleted);            // x is gone…
+    CHECK_FALSE(find(undone, "y").deleted);      // …y was never part of the change
+    CHECK_FALSE(find(undone, "a").deleted);
+
+    // Next sync: the undo is not undone by the server's older copy of x.
+    const auto r = sync::merge(undone, server);
+    CHECK(find(r.log, "x").deleted);
+    CHECK(r.fromLocal >= 1);
+}
+
+TEST_CASE("Revert: undo an edit restores the old value with a newer stamp; redo brings it back", "[sync][undo]") {
+    Log before;
+    before.sets = {set("a", 10, 8)};
+    Log after = before;
+    after.sets[0].reps = 12;
+    after = sync::stampChanges(before, after, 20, counterId);
+
+    const Log undone = sync::stampChanges(after, sync::revert(after, after, before), 30, counterId);
+    CHECK(find(undone, "a").reps == 8);
+    CHECK(find(undone, "a").updatedAt == 30);
+
+    const Log redone = sync::stampChanges(undone, sync::revert(undone, before, after), 40, counterId);
+    CHECK(find(redone, "a").reps == 12);
+    CHECK(find(redone, "a").updatedAt == 40);
+}
+
+TEST_CASE("Revert: restoring a backup is a new edit that wins after sync", "[sync][undo]") {
+    Log backup;
+    backup.sets = {set("a", 10, 8)};
+    Log current = backup;
+    current.sets[0].reps = 3;                    // a bad edit…
+    current.sets[0].updatedAt = 20;
+    current.sets.push_back(set("b", 21));        // …and a set added after the backup
+    const Log restored = sync::stampChanges(current, sync::revert(current, current, backup), 30, counterId);
+    CHECK(find(restored, "a").reps == 8);
+    CHECK(find(restored, "b").deleted);
+    // The server still has the bad edit and b; the restore wins anyway.
+    const auto r = sync::merge(restored, current);
+    CHECK(find(r.log, "a").reps == 8);
+    CHECK(find(r.log, "b").deleted);
+}
+
+TEST_CASE("Demo: sample records are found and stripped; real ones stay", "[sync][demo]") {
+    Log log = makeSampleLog(kDay);
+    CHECK(sync::hasDemo(log));
+    log.sets.push_back(set("real-1", 10));
+    const Log clean = sync::withoutDemo(log);
+    CHECK_FALSE(sync::hasDemo(clean));
+    REQUIRE(clean.sets.size() == 1);
+    CHECK(clean.sets[0].id == "real-1");
+    CHECK_FALSE(sync::hasDemo(Log{}));
+}

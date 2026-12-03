@@ -13,6 +13,8 @@ Column {
     property bool password: false
     property bool numeric: false
     property bool multiline: false
+    property int hints: 0                     // extra keyboard hints, e.g. Qt.ImhNoAutoUppercase
+    property bool code: false                 // monospace capitals (invite codes)
     property alias input: input
     signal edited(string text)
     signal accepted()
@@ -29,10 +31,13 @@ Column {
             placeholderText: root.placeholder
             placeholderTextColor: Theme.outline
             echoMode: root.password && !root._show ? TextInput.Password : TextInput.Normal
-            inputMethodHints: root.numeric ? Qt.ImhFormattedNumbersOnly : root.password ? Qt.ImhSensitiveData | Qt.ImhNoPredictiveText : Qt.ImhNone
+            inputMethodHints: root.hints | (root.numeric ? Qt.ImhFormattedNumbersOnly
+                                            : root.password ? Qt.ImhSensitiveData | Qt.ImhNoPredictiveText : Qt.ImhNone)
             wrapMode: root.multiline ? TextInput.Wrap : TextInput.NoWrap
             color: Theme.ink
             font.pixelSize: 16
+            font.family: root.code ? "monospace" : Qt.application.font.family
+            font.capitalization: root.code ? Font.AllUppercase : Font.MixedCase
             leftPadding: Theme.m; rightPadding: Theme.m
             background: Rectangle {
                 radius: Theme.radius; color: Theme.surface

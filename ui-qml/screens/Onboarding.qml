@@ -1,6 +1,6 @@
 import QtQuick
 
-// First run (ON-1…10): ten short steps, about two minutes. Every answer
+// First run (ON-1…10): short steps, about two minutes. Every answer
 // stays in a draft (ProfileVM.draft) until the last step, which saves
 // everything in one change. Back and Skip never lose an answer.
 //
@@ -10,31 +10,42 @@ import QtQuick
 AppScreen {
     id: root
     property bool replay: false
-    property int step: 1                      // 1 … 10
+    property int step: 1                      // 1 … last
     property bool editing: false              // came from a summary row; the button says Done
-    readonly property var steps: ["welcome", "goal", "days", "places", "body", "sport", "start", "game", "ready", "summary"]
+    // ON-2 (account) only on a real first run: a replay is set up already,
+    // and the account lives in Settings → Account & sync.
+    readonly property var steps: replay
+        ? ["welcome", "goal", "days", "places", "body", "sport", "start", "game", "ready", "summary"]
+        : ["welcome", "account", "goal", "days", "places", "body", "sport", "start", "game", "ready", "summary"]
+    readonly property int last: steps.length
     readonly property string stepName: steps[step - 1]
     readonly property var d: ProfileVM.draft
     readonly property bool ok: { App.watch(d); return ProfileVM.stepOk(stepName) }
-    readonly property bool skippable: stepName === "body" || stepName === "sport"
+    readonly property bool skippable: stepName === "body" || stepName === "sport" || stepName === "account"
 
     title: step === 1 ? "Welcome" : "Set up"
     showBack: step > 1 || replay
     closeIcon: step === 1 && replay
     backAction: function() {
-        if (editing) { editing = false; step = 10 }
+        if (editing) { editing = false; step = last }
         else if (step > 1) step -= 1
         else if (replay) Nav.back()
     }
-    actions: Txt { kind: "label"; muted: true; text: "Step " + root.step + "/10" }
+    actions: Txt { kind: "label"; muted: true; text: "Step " + root.step + "/" + root.last }
     spacing: Theme.l
 
     Component.onCompleted: ProfileVM.beginDraft(replay)
     onStepChanged: flickable.contentY = 0
 
     function next() {
-        if (editing) { editing = false; step = 10 }
-        else if (step < 10) step += 1
+        if (editing) { editing = false; step = last }
+        else if (step < last) step += 1
+    }
+    // After Sign in / Join from first run (ON-1 link or ON-2). An account that
+    // already has a plan ends set-up; a new one goes on to the goal.
+    function afterAccount(onboarded) {
+        if (onboarded) Nav.home(0)
+        else step = steps.indexOf("goal") + 1
     }
     function edit(name) { editing = true; step = steps.indexOf(name) + 1 }
     function finish(train) {
@@ -45,28 +56,36 @@ AppScreen {
     }
     function inUnit(lb) { return d.units === "kg" ? Math.round(lb * 0.45359237 * 2) / 2 : lb }
 
-    StepDots { width: parent.width; stretch: true; count: 10; index: root.step - 1 }
+    StepDots { width: parent.width; stretch: true; count: root.last; index: root.step - 1 }
 
     Loader {
         width: parent.width
-        sourceComponent: [welcome, goal, days, places, body, sport, start, game, ready, summary][root.step - 1]
+        sourceComponent: ({welcome: welcome, account: account, goal: goal, days: days, places: places, body: body,
+                           sport: sport, start: start, game: game, ready: ready, summary: summary})[root.stepName]
     }
 
     footer: [
         PrimaryButton {
-            text: root.step === 1 ? "Get started" : root.step === 10 ? "▶  Train now" : root.editing ? "Done" : "Next"
+            text: root.step === 1 ? "Get started" : root.step === root.last ? "▶  Train now" : root.editing ? "Done" : "Next"
             enabled: root.ok
-            onClicked: root.step === 10 ? root.finish(true) : root.next()
+            onClicked: root.step === root.last ? root.finish(true) : root.next()
         },
         Btn {
             fill: true; kind: "text"
-            visible: (root.step === 1 && !root.replay) || root.step === 10 || (root.skippable && !root.editing)
-            text: root.step === 1 ? "Look around with sample data" : root.step === 10 ? "Look around first" : "Skip"
+            visible: (root.step === 1 && !root.replay) || root.step === root.last || (root.skippable && !root.editing)
+            text: root.step === 1 ? "Look around with sample data" : root.step === root.last ? "Look around first"
+                : root.stepName === "account" ? "Not now" : "Skip"
             onClicked: {
                 if (root.step === 1) { App.loadDemo(); Nav.home(0) }
-                else if (root.step === 10) root.finish(false)
+                else if (root.step === root.last) root.finish(false)
                 else { ProfileVM.skip(root.stepName); root.next() }
             }
+        },
+        Btn {
+            fill: true; kind: "text"
+            visible: root.step === 1 && !root.replay
+            text: "I have an account"
+            onClicked: Nav.open("SignIn", {fromFirstRun: true, onDone: root.afterAccount})
         }
     ]
 
@@ -92,6 +111,44 @@ AppScreen {
             Txt {
                 width: parent.width; kind: "caption"; muted: true
                 text: "General guidance, not medical advice. Takes about 2 minutes; change anything later in Settings."
+            }
+        }
+    }
+
+    // ---- ON-2 account ----
+    Component {
+        id: account
+        Column {
+            spacing: Theme.m
+            Txt { width: parent.width; kind: "headline"; text: "Keep your log in sync?" }
+            Txt {
+                width: parent.width; kind: "label"; muted: true
+                text: "With an account your phone and your PC share one log. You can do this later in Settings."
+            }
+            ChoiceCard {
+                visible: !AccountVM.signedIn
+                title: "Join with an invite  ›"
+                subtitle: "New here: the server admin gave you a code"
+                onClicked: Nav.open("Join", {fromFirstRun: true, onDone: root.afterAccount})
+            }
+            ChoiceCard {
+                visible: !AccountVM.signedIn
+                title: "Sign in  ›"
+                subtitle: "You already have an account"
+                onClicked: Nav.open("SignIn", {fromFirstRun: true, onDone: root.afterAccount})
+            }
+            ChoiceCard {
+                visible: !AccountVM.signedIn
+                title: "Not now"
+                subtitle: "Keep everything on this phone"
+                selected: true
+                onClicked: root.next()
+            }
+            Card {
+                visible: AccountVM.signedIn
+                accent: "info"
+                Txt { width: parent.width; kind: "title"; text: AccountVM.shortStatus }
+                Txt { width: parent.width; text: "Signed in as " + AccountVM.user + ". Your answers sync to your other devices." }
             }
         }
     }

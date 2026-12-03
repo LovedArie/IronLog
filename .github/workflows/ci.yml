@@ -1,11 +1,17 @@
-# CI — build and test IronLog on every push to main and every pull request.
+# CI — build and test IronLog on every push (any branch) and every pull request.
 #
-# Three jobs, from fastest to most realistic:
+# Four jobs, from fastest to most realistic:
 #   core       Linux, NO Qt. Proves the domain core stays Qt-free (arc42 Q7).
-#   linux-qt   Linux, Qt 6.8 LTS (GCC). Builds the QML app, runs every test,
-#              starts the app headless and keeps a screenshot.
+#   linux-qt   Linux, Qt 6.8 LTS (GCC). Builds the QML app AND ironlog-server,
+#              runs every test — test_online starts the real server and syncs
+#              two "devices" through it — then screenshots the app, including
+#              the account screens signed in against a real server.
 #   windows    Windows, Qt 6.8 LTS MinGW — the owner's compiler family
-#              (MinGW 13.1, same as Qt 6.11's).
+#              (MinGW 13.1, same as Qt 6.11's). Server + live test too: the
+#              owner's Stage 1 (docs/ROLLOUT.md) runs the server on Windows.
+#   android    Qt 6.8 for Android (arm64): builds the APK. Not signed and not
+#              for installing — it proves the phone build compiles and packs,
+#              which TickTimer only found out on the evening of its first try.
 # The QML app needs Qt 6.5+ (engine.loadFromModule), so Ubuntu's apt Qt 6.4
 # is too old: both Qt jobs install 6.8 LTS; the owner builds 6.11 locally.
 
@@ -13,7 +19,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
   workflow_dispatch:   # "Run workflow" button in the Actions tab
 
@@ -32,8 +38,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Configure (app OFF — no Qt on this machine)
-        run: cmake -S . -B build -DIRONLOG_BUILD_APP=OFF -DCMAKE_BUILD_TYPE=Release
+      - name: Configure (app and server OFF — no Qt on this machine)
+        run: cmake -S . -B build -DIRONLOG_BUILD_APP=OFF -DIRONLOG_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel
       - name: Test
@@ -53,13 +59,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libgl-dev libxkbcommon-dev libfontconfig1 fonts-dejavu-core
-      - name: Install Qt 6.8 LTS
+      - name: Install Qt 6.8 LTS (+ HTTP Server for ironlog-server)
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
+          # Qt HTTP Server needs Qt WebSockets (TROUBLESHOOTING "HTTP Server not found").
+          modules: 'qthttpserver qtwebsockets'
           cache: true
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Prove the server and the live test are part of this build
+        run: grep -q "ironlog-server" build/Makefile && grep -q "test_online" build/Makefile
       - name: Build
         run: cmake --build build --parallel
       - name: Test
@@ -77,6 +87,15 @@ jobs:
         with:
           name: smoke-screenshot-linux
           path: ${{ runner.temp }}/smoke.png
+      # The account screens, signed out and signed in against a real server
+      # (two "devices"). Fails on any QML warning, like the smoke test.
+      - name: Account screens against a real server
+        run: tools/spec-shots/shoot-account.sh build "$RUNNER_TEMP/spec-shots"
+      - name: Keep the account screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: spec-shots-account
+          path: ${{ runner.temp }}/spec-shots/*.png
 
   windows:
     name: Full build (Windows, Qt 6.8 MinGW)
@@ -101,6 +120,7 @@ jobs:
           version: '6.8.3'
           arch: win64_mingw
           tools: 'tools_mingw1310,qt.tools.win64_mingw1310'
+          modules: 'qthttpserver qtwebsockets'
           cache: true
 
       - name: Put Qt's MinGW first on PATH
@@ -135,3 +155,50 @@ jobs:
       - name: Test
         shell: pwsh
         run: ctest --test-dir build --output-on-failure --timeout 120
+
+  android:
+    name: Android APK (Qt 6.8, arm64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NDK_VERSION: r26b          # Qt 6.8's NDK (26.1.10909125); docs/ANDROID.md lists the owner's
+    steps:
+      - uses: actions/checkout@v4
+      # target android installs the desktop Qt too (QT_HOST_PATH): Qt's
+      # build tools run on the host while the app is compiled for the phone.
+      - name: Install Qt 6.8 for Android (arm64)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          target: android
+          arch: android_arm64_v8a
+          cache: true
+      - name: Get the Android NDK
+        run: |
+          curl -sSLO "https://dl.google.com/android/repository/android-ndk-${NDK_VERSION}-linux.zip"
+          unzip -q "android-ndk-${NDK_VERSION}-linux.zip" -d "$RUNNER_TEMP"
+          echo "ANDROID_NDK_ROOT=$RUNNER_TEMP/android-ndk-${NDK_VERSION}" >> "$GITHUB_ENV"
+      # Qt ships the TLS plugin but not OpenSSL; CMakeLists.txt refuses to
+      # configure without it (docs/ANDROID.md §OpenSSL).
+      - name: Get OpenSSL for Android (KDAB)
+        run: git clone --depth 1 https://github.com/KDAB/android_openssl "$RUNNER_TEMP/android_openssl"
+      - name: Configure for Android
+        run: |
+          "$QT_ROOT_DIR/bin/qt-cmake" -S . -B build-android -DCMAKE_BUILD_TYPE=Release \
+            -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
+            -DQT_ANDROID_ABIS=arm64-v8a -DIRONLOG_ANDROID_OPENSSL="$RUNNER_TEMP/android_openssl"
+      - name: Build the APK
+        run: cmake --build build-android --parallel --target apk
+      - name: Check what was packed (permissions, OpenSSL, version)
+        run: |
+          APK="$(find build-android -name '*.apk' | head -1)"
+          echo "APK: $APK ($(du -h "$APK" | cut -f1))"
+          AAPT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)aapt"
+          "$AAPT" dump badging "$APK" | grep -E "^package:|uses-permission|sdkVersion|targetSdkVersion"
+          "$AAPT" dump badging "$APK" | grep -q "android.permission.INTERNET"
+          unzip -l "$APK" | grep -E "libssl|libcrypto"
+      - name: Keep the APK (unsigned — not for installing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ironlog-android-unsigned
+          path: build-android/**/*.apk

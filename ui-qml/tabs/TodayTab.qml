@@ -6,7 +6,7 @@ import QtQuick
 TabPage {
     id: root
     title: "Today"
-    subtitle: App.todayLabel + " · ○ This phone only"
+    subtitle: App.todayLabel + " · " + AccountVM.shortStatus
 
     property var done: { App.watch(App.rev); return TodayVM.doneToday() }
     property string lastText: { App.watch(App.rev); App.watch(PlanVM.planRev); return PlanVM.lastSummary() }

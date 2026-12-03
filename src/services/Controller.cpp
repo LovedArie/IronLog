@@ -4,6 +4,7 @@
 #include <QUuid>
 
 #include "core/SampleData.h"
+#include "core/Sync.h"
 #include "services/LogJson.h"
 
 namespace ironlog {
@@ -15,16 +16,30 @@ Controller* g_instance = nullptr;
 // Undo by snapshot: the log is small (a few hundred KB at most), so keeping
 // the "before" and "after" copies is simpler and safer than one inverse
 // command per kind of edit.
+//
+// With sync (ADR-034) undo can no longer just PUT BACK the old copy: records
+// another device added since would vanish, and an undone add would come back
+// on the next sync because a missing record is not a delete. So undo and redo
+// are NEW edits: only the records this change touched are set back, as
+// tombstones or old values with fresh stamps (sync::revert + stampChanges).
 class SnapshotCommand : public QUndoCommand {
 public:
     SnapshotCommand(Controller* c, const QString& text, Log before, Log after)
         : QUndoCommand(text), m_c(c), m_before(std::move(before)), m_after(std::move(after)) {}
-    void undo() override { m_c->apply(m_before); }
-    void redo() override { m_c->apply(m_after); }
+    void undo() override { m_c->applyEdit(m_c->asNewEdit(sync::revert(m_c->log(), m_after, m_before))); }
+    void redo() override {
+        if (m_first) {          // QUndoStack::push() calls redo() once: the change itself
+            m_first = false;
+            m_c->applyEdit(m_after);
+            return;
+        }
+        m_c->applyEdit(m_c->asNewEdit(sync::revert(m_c->log(), m_before, m_after)));
+    }
 
 private:
     Controller* m_c;
     Log m_before, m_after;
+    bool m_first = true;
 };
 
 Controller::Controller(QString dataPath, QString dataDir, QString pictureIndex, QObject* parent)
@@ -103,17 +118,34 @@ void Controller::change(const QString& what, const std::function<void(Log&)>& ed
     Log after = m_log;
     edit(after);
     // push() calls redo() once, which applies + saves + signals.
-    m_undo.push(new SnapshotCommand(this, what, m_log, std::move(after)));
+    m_undo.push(new SnapshotCommand(this, what, m_log, asNewEdit(std::move(after))));
 }
 
 void Controller::replaceLog(const QString& what, Log log) {
-    m_undo.push(new SnapshotCommand(this, what, m_log, std::move(log)));
+    // "Make the log look like this one" (restore a backup, load sample data)
+    // as a new edit, so the result also wins on every other device.
+    m_undo.push(new SnapshotCommand(this, what, m_log, asNewEdit(sync::revert(m_log, m_log, log))));
 }
 
 void Controller::changeQuietly(const std::function<void(Log&)>& edit) {
     Log after = m_log;
     edit(after);
-    apply(std::move(after));
+    applyEdit(asNewEdit(std::move(after)));
+}
+
+Log Controller::asNewEdit(Log after) const {
+    return sync::stampChanges(m_log, std::move(after), nowMs(), [this] { return newId(); });
+}
+
+void Controller::applyEdit(Log log) {
+    apply(std::move(log));
+    emit edited();
+}
+
+void Controller::applySynced(Log merged) {
+    // No stamping and no undo entry: every record already carries the stamp
+    // of the device that wrote it. Not an edit, so edited() stays quiet.
+    apply(std::move(merged));
 }
 
 void Controller::apply(Log log) {

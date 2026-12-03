@@ -183,11 +183,73 @@ TEST_CASE("Controller: every change saves, fired and can be undone", "[controlle
 
     REQUIRE(c.undoStack()->canUndo());
     CHECK(c.undoStack()->undoText() == "Add set");
+    // Undo is a NEW edit (ADR-034): the set stays as a tombstone, so the
+    // delete also reaches every other device on the next sync.
+    const long long added = c.log().sets[0].updatedAt;
     c.undoStack()->undo();
-    CHECK(c.log().sets.empty());
+    REQUIRE(c.log().sets.size() == 1);
+    CHECK(c.log().sets[0].deleted);
+    CHECK(c.log().sets[0].updatedAt > added);
     CHECK(fired == 2);
     c.undoStack()->redo();
-    CHECK(c.log().sets.size() == 1);
+    REQUIRE(c.log().sets.size() == 1);
+    CHECK_FALSE(c.log().sets[0].deleted);
+}
+
+TEST_CASE("Controller: edited() fires for local edits, not for a sync result", "[controller][sync]") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    Controller c(dir.filePath("ironlog.json"), kDataDir);
+    REQUIRE(c.open());
+    int edits = 0, changes = 0;
+    QObject::connect(&c, &Controller::edited, [&] { ++edits; });
+    QObject::connect(&c, &Controller::logChanged, [&] { ++changes; });
+
+    c.change("Add set", [&](Log& log) {
+        StrengthSet s; s.date = kToday; s.exerciseId = "dbbench"; s.weight = 20; s.reps = 8;
+        log.sets.push_back(s);   // no stamped(): the controller stamps it anyway
+    });
+    CHECK(edits == 1);
+    REQUIRE(c.log().sets.size() == 1);
+    CHECK_FALSE(c.log().sets[0].id.empty());
+    CHECK(c.log().sets[0].updatedAt > 0);
+
+    Log merged = c.log();
+    StrengthSet other; other.id = "from-phone"; other.updatedAt = 5; other.date = kToday;
+    other.exerciseId = "dbrow"; other.weight = 20; other.reps = 10;
+    merged.sets.push_back(other);
+    c.applySynced(merged);
+    CHECK(edits == 1);                                  // not an edit…
+    CHECK(changes == 2);                                // …but the screens reload
+    CHECK(c.log().sets.back().updatedAt == 5);          // stamps kept as they came
+    CHECK(c.undoStack()->count() == 1);                 // and nothing to undo
+
+    // Undoing the local add leaves the phone's set alone.
+    c.undoStack()->undo();
+    CHECK(edits == 2);
+    CHECK(c.log().sets.size() == 2);
+    CHECK(c.log().sets[0].deleted);
+    CHECK_FALSE(c.log().sets[1].deleted);
+}
+
+TEST_CASE("Controller: restoring an older log is a new edit (extras become tombstones)", "[controller][sync]") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    Controller c(dir.filePath("ironlog.json"), kDataDir);
+    REQUIRE(c.open());
+    c.change("Add set", [&](Log& log) {
+        StrengthSet s; s.date = kToday; s.exerciseId = "dbbench"; s.weight = 20; s.reps = 8;
+        log.sets.push_back(s);
+    });
+    const Log backup = c.log();
+    c.change("Add set", [&](Log& log) {
+        StrengthSet s; s.date = kToday; s.exerciseId = "dbrow"; s.weight = 20; s.reps = 8;
+        log.sets.push_back(s);
+    });
+    c.replaceLog("Restore backup", backup);
+    REQUIRE(c.log().sets.size() == 2);
+    CHECK_FALSE(c.log().sets[0].deleted);
+    CHECK(c.log().sets[1].deleted);
 }
 
 #include "services/Programs.h"

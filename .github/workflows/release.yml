@@ -6,8 +6,8 @@
 # Either way it refuses unless the version matches project(VERSION) in
 # CMakeLists.txt, and (for B) unless that tag doesn't exist yet.
 #
-# Later milestones add: Android APK (v0.3), web bundle (v0.3), and the VPS
-# deploy + /version check (v0.5, backlog I6).
+# Still to come: the signed Android APK and the web bundle (backlog I7), and
+# the VPS deploy + /version check (I6). CI already builds an unsigned APK.
 
 name: Release
 
@@ -78,9 +78,15 @@ jobs:
           MINGW="$(cygpath -u "$IQTA_TOOLS")/mingw1310_64/bin"
           echo "$(cygpath -w "$MINGW")" >> "$GITHUB_PATH"
 
+      # The server address pre-filled on Sign in / Join comes from a
+      # repository VARIABLE (Settings → Secrets and variables → Actions →
+      # Variables → IRONLOG_SERVER, e.g. ironlog.yourdomain.com). Not a
+      # secret: every app shows it. Through env, never pasted into the script.
       - name: Configure and build
+        env:
+          DEFAULT_SERVER: ${{ vars.IRONLOG_SERVER }}
         run: |
-          cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DIRONLOG_DEFAULT_SERVER="$DEFAULT_SERVER"
           cmake --build build --parallel
       - name: Test (PowerShell — see ci.yml for why not Git Bash)
         shell: pwsh

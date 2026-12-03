@@ -60,6 +60,12 @@ public:
     void replaceLog(const QString& what, Log log);
     // Same as change() but not on the undo stack (settings-like edits).
     void changeQuietly(const std::function<void(Log&)>& edit);
+    // Every path above stamps what changed (sync::stampChanges, ADR-034):
+    // changed records get a newer updatedAt, removed ones become tombstones.
+
+    // A merge result from the sync service. Saved and shown, but NOT stamped,
+    // not undoable and not an edit (edited() is not emitted).
+    void applySynced(Log merged);
 
     QUndoStack* undoStack() { return &m_undo; }
 
@@ -67,12 +73,15 @@ public:
     QString notice() const { return m_notice; }
 
 signals:
-    void logChanged();
+    void logChanged();   // the log is different: screens reload
+    void edited();       // ...because of a LOCAL edit: the sync service marks itself dirty
     void saveFailed(const QString& error);
 
 private:
     friend class SnapshotCommand;
-    void apply(Log log);   // set + save + signal (used by undo/redo too)
+    Log asNewEdit(Log after) const;   // stampChanges(m_log, after, now)
+    void applyEdit(Log log);          // apply + edited()
+    void apply(Log log);              // set + save + logChanged()
 
     Store m_store;
     QString m_dataDir;

@@ -125,6 +125,18 @@ std::vector<T> mergeType(const char* type, const std::vector<T>& local, const st
         }
         counted[r.id] = true;
     }
+    // What the REMOTE copy lacks: a record it doesn't have, or one whose
+    // winning content differs from its own. That decides whether to upload.
+    std::map<Id, const T*> theirs;
+    for (const T& r : remote) {
+        const auto it = theirs.find(r.id);
+        if (it == theirs.end() || wins(r, *it->second)) theirs[r.id] = &r;
+    }
+    for (const auto& kv : byId) {
+        const auto it = theirs.find(kv.first);
+        if (it == theirs.end() || print(*it->second) != print(kv.second)) ++result.fromLocal;
+    }
+
     std::vector<T> out;
     out.reserve(byId.size());
     for (auto& kv : byId) out.push_back(std::move(kv.second));   // map order = by id
@@ -153,6 +165,7 @@ MergeResult merge(const Log& local, const Log& remote, long long lastSyncedAt) {
     }
     out.profile = remoteProfile ? remote.profile : local.profile;
     out.profile.updatedAt = std::max(local.profile.updatedAt, remote.profile.updatedAt);
+    if (print(out.profile) != theirs) ++result.fromLocal;
 
 #define IRONLOG_MERGE(field) out.field = mergeType(#field, local.field, remote.field, lastSyncedAt, result)
     IRONLOG_MERGE(sessions);
@@ -173,5 +186,116 @@ MergeResult merge(const Log& local, const Log& remote, long long lastSyncedAt) {
 #undef IRONLOG_MERGE
     return result;
 }
+
+
+// ---- every local edit is a new edit (ADR-034) -------------------------------
+
+namespace {
+
+// A stamp that beats `old` even if this device's clock is behind.
+long long newerThan(long long old, long long nowMs) { return std::max(nowMs, old + 1); }
+
+template <typename T>
+void stampType(const std::vector<T>& before, std::vector<T>& after, long long nowMs,
+               const std::function<Id()>& newId) {
+    std::map<Id, const T*> old;
+    for (const T& r : before) old[r.id] = &r;
+    std::map<Id, bool> seen;
+    for (T& r : after) {
+        if (r.id.empty()) r.id = newId();
+        seen[r.id] = true;
+        const auto it = old.find(r.id);
+        if (it == old.end()) {
+            r.updatedAt = std::max(r.updatedAt, nowMs);                       // brand new
+        } else if (print(*it->second) != print(r)) {
+            r.updatedAt = newerThan(it->second->updatedAt, nowMs);            // changed
+        }
+    }
+    // A record that vanished becomes a tombstone, so the delete can travel.
+    for (const T& r : before) {
+        if (seen.count(r.id)) continue;
+        T tomb = r;
+        if (!tomb.deleted) {
+            tomb.deleted = true;
+            tomb.updatedAt = newerThan(r.updatedAt, nowMs);
+        }
+        after.push_back(std::move(tomb));
+        seen[r.id] = true;
+    }
+}
+
+template <typename T>
+void revertType(std::vector<T>& current, const std::vector<T>& from, const std::vector<T>& to) {
+    std::map<Id, const T*> f, t;
+    for (const T& r : from) f[r.id] = &r;
+    for (const T& r : to) t[r.id] = &r;
+    std::map<Id, bool> ids;
+    for (const auto& kv : f) ids[kv.first] = true;
+    for (const auto& kv : t) ids[kv.first] = true;
+    for (const auto& kv : ids) {
+        const Id& id = kv.first;
+        const auto fi = f.find(id), ti = t.find(id);
+        const bool inFrom = fi != f.end(), inTo = ti != t.end();
+        if (inFrom && inTo && print(*fi->second) == print(*ti->second)) continue;   // untouched
+        const auto cur = std::find_if(current.begin(), current.end(), [&](const T& r) { return r.id == id; });
+        if (inTo) {
+            if (cur != current.end()) *cur = *ti->second;
+            else current.push_back(*ti->second);
+        } else if (cur != current.end()) {
+            cur->deleted = true;                                  // `to` never had it
+        }
+    }
+}
+
+template <typename T>
+void dropDemo(std::vector<T>& v) {
+    v.erase(std::remove_if(v.begin(), v.end(), [](const T& r) { return r.id.rfind("demo-", 0) == 0; }), v.end());
+}
+
+template <typename T>
+bool anyDemo(const std::vector<T>& v) {
+    return std::any_of(v.begin(), v.end(), [](const T& r) { return r.id.rfind("demo-", 0) == 0; });
+}
+
+} // namespace
+
+// Every record vector in the log, in one list, so no function forgets one.
+#define IRONLOG_EACH_TYPE(X) X(sessions) X(sets) X(cardio) X(mobility) X(checkIns) X(photos) \
+    X(reviews) X(gameModes) X(pauses) X(tokenUses) X(rewards) X(limitations) X(pain) X(goalTests) X(triggers)
+
+Log stampChanges(const Log& before, Log after, long long nowMs, const std::function<Id()>& newId) {
+    if (print(before.profile) != print(after.profile))
+        after.profile.updatedAt = newerThan(before.profile.updatedAt, nowMs);
+#define IRONLOG_STAMP(field) stampType(before.field, after.field, nowMs, newId);
+    IRONLOG_EACH_TYPE(IRONLOG_STAMP)
+#undef IRONLOG_STAMP
+    return after;
+}
+
+Log revert(const Log& current, const Log& from, const Log& to) {
+    Log out = current;
+    if (print(from.profile) != print(to.profile)) out.profile = to.profile;
+#define IRONLOG_REVERT(field) revertType(out.field, from.field, to.field);
+    IRONLOG_EACH_TYPE(IRONLOG_REVERT)
+#undef IRONLOG_REVERT
+    return out;
+}
+
+bool hasDemo(const Log& log) {
+    bool any = false;
+#define IRONLOG_ANY(field) any = any || anyDemo(log.field);
+    IRONLOG_EACH_TYPE(IRONLOG_ANY)
+#undef IRONLOG_ANY
+    return any;
+}
+
+Log withoutDemo(Log log) {
+#define IRONLOG_DROP(field) dropDemo(log.field);
+    IRONLOG_EACH_TYPE(IRONLOG_DROP)
+#undef IRONLOG_DROP
+    return log;
+}
+
+#undef IRONLOG_EACH_TYPE
 
 } // namespace ironlog::sync
