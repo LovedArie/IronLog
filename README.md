@@ -2,90 +2,100 @@
 
 [![CI](https://github.com/LovedArie/IronLog/actions/workflows/ci.yml/badge.svg)](https://github.com/LovedArie/IronLog/actions/workflows/ci.yml)
 
-IronLog is becoming a **phone-first training coach** (see *Where it's going*).
-Today, **v0.1.0 is a desktop training log** in C++17 and Qt 6:
-
-- Log your sets.
-- See personal records (PRs) the moment you hit them.
-- Check weekly sets per muscle group.
-- Watch your **e1RM** climb on a chart. *(e1RM = estimated one-rep max: the most you could lift once.)*
+IronLog is a **phone-first training coach** in C++17 and Qt 6 (Qt Quick / QML).
+It builds today's workout from your time, place and equipment, walks you
+through it set by set, and keeps everything inside the limits of a sore knee
+or shoulder. The training log is one JSON file on your device.
 
 > **Start here:** [Vision](docs/01_Vision.md) (what and why) →
+> [UI spec](docs/ui-spec/README.md) (every screen) →
 > [BACKLOG](docs/BACKLOG.md) (what's next) → [DEVELOPING](docs/DEVELOPING.md) (how we work).
 
-![Session tab](docs/screenshots/session.png)
+| Today | Plan | Session | You |
+|---|---|---|---|
+| ![Today](docs/screenshots/today.png) | ![Plan](docs/screenshots/plan.png) | ![Session](docs/screenshots/session.png) | ![You](docs/screenshots/you.png) |
 
 ---
 
-## Where it's going
+## What it does
 
-v0.1 is a desktop logbook. The goal ([Vision](docs/01_Vision.md),
-[Backlog](docs/BACKLOG.md)) is a **phone-first training coach**:
-
-- **Train now** builds today's workout from your time, place and equipment.
-- **Game (optional):** 8 skills level up as you train, like skills in an MMO
-  (online role-playing game). They fade slowly if you stop. A **Pause**
-  protects exam weeks.
-- **Weekly quest:** finish it to earn a rest token and your own reward.
-- **Pictures:** each exercise has a how-to picture, a muscle diagram and a short clip.
-- **Sync:** your data lives on your own server.
-
-| Milestone | Theme |
+| Area | What you get |
 |---|---|
-| v0.2 | Foundation: test build of the phone UI (QML spike), data format v2, exercise catalog v2, edit + undo, backups. *(CI/CD — automatic build, test and release — is already done.)* |
-| v0.3 | Coach: profiles, body limitations, goal programs, *Train now*, guided sessions, exercise pictures, daily stretch |
-| v0.4 | Game & body: skills, XP (experience points), slow decay, pauses, quests, streak, body check-ins, photos |
-| v0.5 | Online: server on the owner's rented server (VPS), accounts, sync |
-| v0.6 | Coach+: "ready for…" gates and triggers, goal tests every 4 weeks, cardio program, sport profile and prehab blocks, retire the desktop (Widgets) UI |
+| **Train now** | Four questions (time, situation, place, what's nearby) → a plan with a reason on every line. *Same as last time* starts in three taps. Swap any exercise; the options are only ones your body and your equipment allow. |
+| **Guided session** | One exercise at a time: log a set with one tap, rest timer, hold timer, PR badge, how-to picture and muscle diagram. Minimise it and it stays one tap away. |
+| **Body limitations** | Seven joints, four stages each. A stage decides which exercises may appear at all. Pain 0–10 after a session and the next morning moves things down, holds, or drops an exercise for two weeks. Red flags stop everything for that joint until a professional clears it. |
+| **Daily stretch** | Morning routine and add-ons with a per-side timer and pictures, a weekly reach test, a cool-down picked from what you haven't stretched this week. |
+| **Coach+** | A treadmill program built from a talk test (one change per step), goal tests every 4 weeks, "ready for…" offers from rules kept as data, prehab blocks for your joint and your sport. |
+| **Game (optional)** | Eight skills level up from what you log and fade slowly when ignored; a weekly quest, rest tokens, a streak, your own reward, pauses for exams or illness. Nothing is stored: every number is worked out from the log. Switch it off and the same data shows as plain progress. |
+| **Log and progress** | Edit or delete anything, with undo and redo. e1RM charts *(e1RM = estimated one-rep max)*, PRs, weekly sets per muscle against your program, weight and waist with a trend line, progress photos. |
+| **Your data** | Atomic saves, seven daily backups, restore, CSV export as a zip. An unreadable file is moved aside, never overwritten. A v0.1 log is migrated and a copy is kept. |
 
-## Features
+| **Sync, per user** | Join with an invite code, sign in on your PC, your Android phone and your iPhone (web app). Each user has their own log on the server. Offline changes wait and merge by record: no conflict screen. The password never leaves the device. |
 
-| Feature | What you see |
-|---|---|
-| **Log sets** | Pick a day on the calendar, choose an exercise, enter kg × reps. Weight and reps pre-fill from last time. |
-| **Personal records** | A gold **PR** badge on any set that beats your previous best estimated 1RM. |
-| **Weekly volume** | Sets per muscle group for the Monday–Sunday week, marked *below / on / above* a 10–20 set target (a common starting range, not a prescription). |
-| **Progress chart** | Estimated 1RM per session for any exercise, best point highlighted. |
-| **Custom exercises** | Add your own, each tied to a primary muscle group. |
-| **Safe saving** | Auto-saves after every change with an atomic write. A corrupt file is moved aside, never overwritten. |
-| **Sample data** | *File → Load sample data* fills an empty log with 8 weeks of push/pull/legs training. |
+Dark theme, kg or lb, reduce motion, man or woman exercise pictures: Settings.
 
-| Weekly volume | Progress |
-|---|---|
-| ![Weekly volume](docs/screenshots/weekly-volume.png) | ![Progress](docs/screenshots/progress.png) |
+### Where it runs
+
+| Device | How | Built and run here? |
+|---|---|---|
+| Windows PC | `IronLog.exe` (zip with its Qt DLLs) | ✅ |
+| Android phone | Signed APK, installed from a link ([ANDROID](docs/ANDROID.md)) | ✅ built; run on an emulator, not yet on a real phone |
+| iPhone, any browser | Web app, *Add to Home Screen* ([WEB](docs/WEB.md)) | ✅ built; run in desktop Chrome, not yet in Safari |
+| The server | `ironlog-server` behind Caddy on a small Linux box ([rollout](docs/rollout/README.md)) | ✅ built and tested; rehearsed in a container, **not yet on a real box** |
+
+Putting it on your server and phones is a runbook: [docs/rollout](docs/rollout/README.md).
+
+### Not built yet
+
+| Missing | Why | Backlog |
+|---|---|---|
+| The server on a real box, with your domain | Needs you: a VPS, a domain, an afternoon with [docs/rollout](docs/rollout/README.md). | I5, I6 |
+| Photo sync, photo encryption, recovery code | Photos stay on the device that took them. The log syncs; the pictures don't. | F21, ADR-020 |
+| Change password in the app | The server can do it (`POST /password`); there is no screen. Forgot it: the admin runs `ironlog-server passwd`. | F15 |
+| Camera capture | Qt Multimedia is not part of the build. Photos are imported from a file. | F21 |
+| Exercise clips | Shown only when Qt Multimedia is installed; otherwise the still picture. | F23 |
+| A real phone in hand | Android ran on an emulator, the web app in desktop Chrome. Touch keyboard, Safari and *Add to Home Screen* are unchecked. Photo import and CSV export don't work in the web app yet. | I4, I7 |
 
 ---
 
 ## Build and run
 
+Needs **Qt 6.5 or newer** with Qt Quick (tested with 6.11 MinGW), CMake 3.21+
+and a C++17 compiler.
+
 ### Qt Creator (Windows — the usual way)
 
 1. *File → Open File or Project…* → pick `CMakeLists.txt`.
-2. Choose your kit (e.g. **Desktop Qt 6.11.0 MinGW 64-bit**). Qt 6.4 or newer works.
+2. Choose your kit (e.g. **Desktop Qt 6.11 MinGW 64-bit**).
 3. Make sure the target selector (bottom-left, above ▶) says **IronLog**. Press ▶.
+
+The first start opens the first-run questions. *Look around with sample data*
+on the welcome step (or Settings → Load sample data) fills the app with
+8 weeks of training.
 
 ### Command line
 
 ```bash
-# Windows: run these in the "Qt 6.11.0 (MinGW 64-bit)" prompt
-cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_PREFIX_PATH="C:/Qt/6.11.0/mingw_64"
-# Linux: cmake -S . -B build
+# Windows: run these in the "Qt 6.11 (MinGW 64-bit)" prompt
+cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="C:/Qt/6.11.1/mingw_64"
+# Linux: cmake -S . -B build -DCMAKE_PREFIX_PATH=~/Qt/6.8.3/gcc_64
 cmake --build build
-./build/IronLog            # Windows: build\IronLog.exe · macOS: open build/IronLog.app
+./build/IronLog            # Windows: build\IronLog.exe
 ```
 
 > **Windows:** running the `.exe` from a plain terminal may exit instantly with
-> code `-1073741515` (missing Qt DLLs). Run `windeployqt IronLog.exe` once from
-> the **Qt command prompt**. See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+> code `-1073741515` (missing Qt DLLs). Run
+> `windeployqt --qmldir ui-qml IronLog.exe` once from the **Qt command
+> prompt**. See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ### Core only — no Qt needed
 
-The domain core is pure C++17. You can build and test it anywhere:
+All training rules are pure C++17. You can build and test them anywhere:
 
 ```bash
-cmake -S . -B build/core -DIRONLOG_BUILD_APP=OFF
-cmake --build build/core
-ctest --test-dir build/core --output-on-failure
+cmake -S . -B build-core -DIRONLOG_BUILD_APP=OFF
+cmake --build build-core
+ctest --test-dir build-core --output-on-failure
 ```
 
 ---
@@ -98,10 +108,11 @@ ctest --test-dir build --output-on-failure
 
 | Test exe | Covers | Needs Qt? |
 |---|---|---|
-| `test_core` | Date math, SetEntry rules, e1RM, PRs, weekly sets, sample data | No |
-| `test_services` | JSON save/load, corrupt-file handling, controller actions | Qt Core only |
+| `test_core` | Dates, stats and PRs, body limitations and pain rules, planner (with a random test that a plan never breaks a limitation), session review, stretching, prehab, cardio program, gates and triggers, game rules, CSV, sync merge | No |
+| `test_services` | Save and load, v1 migration, broken files, backups, the content in `data/` loads, zip export, the password stretch against published vectors | Qt Core only |
+| `test_sync_live` | Starts a real `ironlog-server` on a free port: invite, login brake, revisions and 409, two devices merging, offline then back, sign-out, two users on one phone | Qt Core + Network |
 
-In Qt Creator: *Tools → Tests → Run All Tests*, or pick a test target and press ▶.
+The screens are checked by headless screenshots (below), not by unit tests.
 
 ---
 
@@ -115,17 +126,30 @@ One JSON file, saved after every change:
 | Linux | `~/.local/share/IronLog/ironlog.json` |
 | macOS | `~/Library/Application Support/IronLog/ironlog.json` |
 
-The status bar shows the exact path. *Help → About* shows it too.
+Settings shows the exact path. Daily backups are in `backups/` beside it,
+imported photos in `photos/`.
 
 ### Developer options
 
 ```bash
-IronLog --data test.json --demo                  # separate file, filled with sample data
-IronLog --data test.json --date 2026-11-17 --tab week --screenshot week.png
+IronLog --data test.json --demo                    # separate file, filled with sample data
+IronLog --data test.json --demo --date 2026-11-23 --size 390x844 --screenshot today.png
+IronLog --data test.json --demo --init driver.qml --screenshot plan.png --delay 1200
 ```
 
-`--screenshot` renders the window to a PNG and quits. That's how the images in
-`docs/screenshots/` were made (headless: set `QT_QPA_PLATFORM=offscreen`).
+`--screenshot` saves the window to a PNG and quits. `--init` loads one extra
+QML file after start: a driver that opens the screen you want.
+
+```qml
+import QtQuick
+import IronLog
+QtObject { Component.onCompleted: Nav.open("Settings") }
+```
+
+Headless (CI, or no window wanted): set `QT_QPA_PLATFORM=offscreen`; on
+Windows also `QT_QPA_FONTDIR=C:/Windows/Fonts`, and
+`QT_FORCE_STDERR_LOGGING=1` to see QML warnings in the terminal.
+`Nav.open("Gallery")` shows every shared component.
 
 ---
 
@@ -134,21 +158,27 @@ IronLog --data test.json --date 2026-11-17 --tab week --screenshot week.png
 ```
 IronLog/
 ├── .github/workflows/      ci.yml (every push to main, every pull request) · release.yml (version tag or Release button)
-├── CMakeLists.txt          3 libraries/executables, one per layer
-├── include/                headers (declarations)
-│   ├── core/               Date, Exercise, SetEntry, Workout, Stats, SampleData
-│   ├── services/           TrainingController, JsonStore, QtConvert
-│   ├── ui/                 MainWindow, table models, ProgressChart, dialog
+├── CMakeLists.txt          core library, services library, the app, two test programs
+├── include/                headers
+│   ├── core/               pure C++17: Records, Catalog, Stats, Body, Program, Planner, Review,
+│   │                       Stretching, Prehab, Cardio, Rules, Game, Csv, Sync, SampleData, Date
+│   ├── services/           Qt Core: Controller (the one write path, undo), Store, LogJson,
+│   │                       Programs, Ladders, CoachData, RuleBook, Exporter, ZipWriter
+│   ├── vm/                 QML singletons: App, Prefs, TodayVM, PlanVM, SessionVM, BodyVM, StretchVM,
+│   │                       CoachVM, CardioVM, RulesVM, GameVM, LogVM, ProgressVM, PhotoVM, BackupVM, ProfileVM
 │   └── catch.hpp           Catch2 v2 single header (test framework)
-├── src/                    sources (definitions), same three folders
-├── tests/                  test_core.cpp, test_services.cpp
+├── src/                    sources, same folders, plus app/main.cpp
+├── ui-qml/                 Main.qml (shell) · tabs/ · screens/ · sheets/ · components/ · singletons/ (Theme, Nav)
+├── data/                   training content as JSON: exercises, stretches, programs/, ladders/,
+│                           sports/, prehab, rules/ — change the coaching without touching C++
+├── tests/                  core/test_*.cpp, services/test_*.cpp
 ├── diagrams/               PlantUML sources + rendered/ PNGs
 ├── assets/exercises/       exercise pictures (how-to + muscles), clips/, exercises.json, CREDITS
-├── assets/game/            body map colour key (game)
-├── tools/                  make_clips.py (builds the exercise clips)
-├── docs/                   UP artifacts 01–08, arc42, adr/, BACKLOG, DEVELOPING, RELEASING,
+├── assets/game/            body map outlines and colour key
+├── tools/                  Python: make_clips.py, make_bodymap.py, make_ladders.py
+├── docs/                   UP artifacts 01–08, arc42, adr/, ui-spec/, BACKLOG, DEVELOPING, RELEASING,
 │                           TROUBLESHOOTING, research/, archive/
-├── prototypes/             throwaway experiments (ui-prototype/: clickable 4-tab phone UI)
+├── prototypes/             throwaway experiments (ui-prototype/: the clickable phone UI the app was built from)
 └── question-bank.md        self-review Q&A for this project
 ```
 
@@ -158,35 +188,38 @@ IronLog/
 
 Details and reasoning: **[docs/adr/](docs/adr/README.md)** — one record per decision (summary in [arc42](docs/arc42.md) §9).
 
-1. **Three layers, arrows point down.** `ui → services → core`. The core has
-   no Qt at all, so it's fast to test and reusable (e.g. a future mobile UI).
-2. **One controller for every change.** The UI never edits data directly. It
-   calls `TrainingController`, which validates, saves, then emits `logChanged()`.
-3. **Invalid sets can't exist.** `SetEntry` has a private constructor. The only
-   way in is `SetEntry::make()`, which returns `std::optional` — empty if the
-   numbers are wrong.
-4. **Hand-painted chart.** `ProgressChart` uses `QPainter` instead of the
-   optional QtCharts module — one less thing to install.
-5. **Never lose data.** `QSaveFile` writes atomically. An unreadable file is
+1. **Layers, arrows point down.** `ui-qml → vm → services → core`. The core
+   has no Qt at all and never reads the clock (`today` is a parameter), so
+   every rule is a fast, repeatable test.
+2. **One controller for every change.** Screens never edit data. They call a
+   view model, which calls `Controller::change()`: it applies the edit, saves,
+   records an undo step, then emits `logChanged()`.
+3. **Safety filters run first.** The planner asks `body::fits()` before it
+   scores anything, and the same filter guards swaps and prehab blocks.
+4. **Derived, not stored.** Levels, streaks, PRs, the current stage of a
+   joint: all worked out from the log each time (ADR-014). Two devices with
+   the same log always agree.
+5. **Coaching as data.** Exercises, programs, stage ladders, gates and
+   triggers live in `data/*.json`.
+6. **Never lose data.** `QSaveFile` writes atomically. An unreadable file is
    renamed to `ironlog.json.unreadable-<time>` before anything new is saved.
-6. **v2 decisions** (phone UI in QML, rule-based planner, game state worked
-   out from the log, encrypted photos, ChatGPT exercise pictures):
-   ADR-010 to ADR-025 in [docs/adr/](docs/adr/README.md).
+   Deleting sets a tombstone, so undo and (later) sync can see it.
 
 ---
 
-## Gotchas already handled (lessons from earlier projects)
+## Gotchas already handled
 
-- Every `Q_OBJECT` header is listed in its target's sources → no
-  `undefined reference to vtable`.
-- Qt modules are added in **two** places (`find_package` COMPONENTS and
-  `target_link_libraries`).
-- Weekly stats take the date as a parameter instead of reading the clock
-  inside → tests can't break at midnight.
+- QML property names never start with `on` (QML reads that as a signal
+  handler); no QML file is named after a Qt Quick type; no C++ name is
+  `slots`, `signals` or `emit`.
+- A binding that must re-run when the log changes *uses* the revision:
+  `{ App.watch(App.rev); return … }`. A bare `App.rev;` is dropped by the QML
+  compiler.
+- Timers store end times, not counters, so a rest timer survives a
+  minimised session or a sleeping screen.
 - Only the application name is set (no organization) → data goes to
   `AppData/Roaming/IronLog/`, not a doubled `IronLog/IronLog/`.
-- Colours come from the palette (no stylesheet) → no half-dark/half-light
-  mix when Windows is in dark mode.
+- All of these, with symptoms: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ---
 
@@ -207,6 +240,10 @@ Details and reasoning: **[docs/adr/](docs/adr/README.md)** — one record per de
 | [BACKLOG](docs/BACKLOG.md) | What's next, ranked, with milestones v0.2–v0.6 |
 | [research/](docs/research/) | Feature research rounds 1–2 ([1](docs/research/feature-research.md), [2](docs/research/feature-research-2.md)) and [UI research](docs/research/ui-research.md) |
 | [DEVELOPING](docs/DEVELOPING.md) | Our git workflow; running on Windows, Android, iPhone |
+| [ANDROID](docs/ANDROID.md) | Building the Android APK: tools, commands, signing, traps |
+| [WEB](docs/WEB.md) | Building the web app (iPhone): how it remembers, traps |
+| [rollout/](docs/rollout/README.md) | Runbook: server, Android, iPhone, every release |
+| [deploy/](deploy/README.md) | The files the runbook copies onto the server |
 | [RELEASING](docs/RELEASING.md) | CI/CD pipelines and the release routine |
 | [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) | Symptom → cause → fix |
 | [reviews/](docs/reviews/README.md) | Doc review findings with sources, and the doc rules checklist |

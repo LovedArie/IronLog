@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "joint": "Hip",
+  "stages": [
+    {
+      "stage": 1,
+      "text": "Low hip stress: bridges, gentle hip stretches, easy walking.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 2,
+      "text": "+ medium: lunges and hinges in a comfortable range.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 3,
+      "text": "+ high: split squats, deeper positions.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 4,
+      "text": "Everything, incl. jumps (after a readiness gate).",
+      "unlocks": ""
+    }
+  ]
+}

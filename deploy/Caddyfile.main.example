@@ -1,0 +1,10 @@
+# /etc/caddy/Caddyfile — the main file holds NO app.
+# Each app is one file in /etc/caddy/sites/ (docs/rollout/02_new_server.md §E).
+# Adding an app = adding a file. Removing it = deleting one.
+#
+# Global options (a block with no name) are only allowed here, at the top:
+# {
+# 	email you@example.com
+# }
+
+import /etc/caddy/sites/*.caddy

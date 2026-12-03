@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "badminton",
+  "name": "Badminton",
+  "order": 1,
+  "written": true,
+  "areas": [
+    "Wrists and forearms",
+    "Inner thighs",
+    "Back of the shoulder",
+    "Spine rotation",
+    "Knees"
+  ],
+  "warmup": [
+    "ramp1",
+    "ramp2",
+    "ramp3",
+    "ramp4"
+  ],
+  "weakSpots": [
+    [
+      "Wrists and forearms",
+      "Add-on stretches: wrist flexor, wrist extensor"
+    ],
+    [
+      "Inner thighs",
+      "Add-on stretches: butterfly, side lunge"
+    ],
+    [
+      "Back of the shoulder",
+      "Add-on stretch: sleeper stretch"
+    ],
+    [
+      "Spine rotation",
+      "Add-on stretch: open book"
+    ],
+    [
+      "Knee control",
+      "Prehab: knee stability (2–3 a week)"
+    ]
+  ]
+}

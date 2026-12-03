@@ -9,11 +9,14 @@ ctest --test-dir build --output-on-failure
 
 ## Files
 
-| File | Builds into | Tests | Needs Qt? |
+CMake picks up every `.cpp` in the two folders — a new test file needs no
+CMake edit (re-run CMake once so it sees the file).
+
+| Files | Build into | Test | Need Qt? |
 |---|---|---|---|
 | `test_main.cpp` | `catch_main` (OBJECT library) | — Catch2's `main()`, compiled once and shared | No |
-| `test_core.cpp` | `test_core` | Date math, SetEntry invariant, e1RM, ExerciseLibrary, TrainingLog ordering, PRs, last set, weekly sets, sample data | No |
-| `test_services.cpp` | `test_services` | JSON round-trip, broken/newer files, skipped items, controller actions + signals, corrupt-file backup | Qt Core only |
+| `core/test_*.cpp` | `test_core` | The rules: dates, stats and PRs, body limitations and pain, planner, session review, stretching, prehab, cardio program, gates and triggers, game (XP, decay, pauses, quest, streak), CSV, sync merge | No |
+| `services/test_*.cpp` | `test_services` | Saving and loading (v2 round-trip, v1 migration, broken files, backups), the training content in `data/` loads, zip export | Qt Core only |
 
 ## Conventions
 
@@ -26,5 +29,5 @@ ctest --test-dir build --output-on-failure
 ## Why Catch2 and not QtTest?
 
 The core has no Qt, so its tests shouldn't either. Using one framework for
-both test files keeps things simple. (Earlier projects used QtTest for
-GUI-level tests; that's still the right tool if we ever test widgets.)
+both test programs keeps things simple. (Earlier projects used QtTest for
+GUI-level tests; for the QML screens we use headless screenshots instead: see README → Developer options.)

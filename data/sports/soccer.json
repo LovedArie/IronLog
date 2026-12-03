@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "soccer",
+  "name": "Soccer",
+  "order": 3,
+  "written": true,
+  "areas": [
+    "Inner thighs",
+    "Hamstrings",
+    "Knees",
+    "Ankles"
+  ],
+  "warmup": [
+    "ramp1",
+    "ramp2",
+    "ramp3",
+    "ramp4"
+  ],
+  "weakSpots": [
+    [
+      "Inner thighs",
+      "Add-on stretches: butterfly, side lunge"
+    ],
+    [
+      "Hamstrings",
+      "Morning stretch: seated hamstring"
+    ],
+    [
+      "Knee and ankle control",
+      "Prehab: single-leg balance, slow step-down"
+    ]
+  ]
+}

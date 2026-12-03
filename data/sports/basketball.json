@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "basketball",
+  "name": "Basketball",
+  "order": 4,
+  "written": true,
+  "areas": [
+    "Knees",
+    "Ankles",
+    "Hips",
+    "Shoulders"
+  ],
+  "warmup": [
+    "ramp1",
+    "ramp2",
+    "ramp3",
+    "ramp4"
+  ],
+  "weakSpots": [
+    [
+      "Landing control",
+      "Prehab: single-leg balance, slow step-down"
+    ],
+    [
+      "Calves and ankles",
+      "Morning stretch: calf on the slant board"
+    ],
+    [
+      "Hips",
+      "Morning stretch: kneeling hip flexor, figure-four glute"
+    ]
+  ]
+}

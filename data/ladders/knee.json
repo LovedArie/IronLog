@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "joint": "Knee",
+  "stages": [
+    {
+      "stage": 1,
+      "text": "Low knee stress: box squat, glute bridge, wall sit, low step-up. Kneeling moves get a pad.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 2,
+      "text": "+ medium: reverse lunge, goblet squat, leg press, higher step-up, single-leg RDL.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 3,
+      "text": "+ high: Bulgarian split squat, deeper squats.",
+      "unlocks": "A step up is offered after 2 weeks with all planned sessions, no pain above 3 and a weekly rating of 2 or less."
+    },
+    {
+      "stage": 4,
+      "text": "Everything, incl. forward lunges; jumps only after a readiness gate.",
+      "unlocks": ""
+    }
+  ]
+}

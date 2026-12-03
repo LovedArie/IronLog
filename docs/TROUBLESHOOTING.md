@@ -310,3 +310,182 @@ is only as good as the DLLs it finds at launch.
 - When a fix "works", keep the evidence: the diagnostic step stays in
   `ci.yml` so the next DLL surprise is visible in the log.
 
+
+---
+
+### QML: text is black on a dark button — a theme colour named `onPrimary` reads as `undefined`
+
+**SYMPTOM**
+A colour token in `Theme.qml` such as `property color onPrimary` has no
+effect. Text that uses it stays black. No error is printed.
+
+**CAUSE**
+In QML, any name that starts with `on` + a capital letter is a **signal
+handler** (`onClicked`, `onPrimaryChanged`…). `onPrimary: "#fff"` is read
+as "run this when the signal `primary` fires", not as a property.
+
+**FIX**
+Renamed the text tokens: `ink`, `inkMuted`, `inkOnPrimary`, `inkOnInverse`.
+
+**PREVENT**
+Never start a QML property name with `on`. The design tokens in the UI spec
+say "on-primary"; in code they are `inkOnPrimary`.
+
+---
+
+### QML: `Screen is not a type` / a component named like a Qt Quick type behaves oddly
+
+**SYMPTOM**
+A file `Screen.qml` in our module: other files that use `Screen { }` fail to
+load, or pick up Qt Quick's own `Screen` (the attached type with the display
+size) instead of ours.
+
+**CAUSE**
+Our QML files share one module, and Qt Quick's names are imported next to
+them. Two types with one name: which one wins depends on import order.
+
+**FIX**
+Renamed ours to `AppScreen`.
+
+**PREVENT**
+Never name a QML file after a Qt Quick type (`Screen`, `Flow`, `Item`,
+`Text`, `Timer`, `Row`…). Base names must also be unique inside `ui-qml/`,
+because the build puts every file into one flat module (`QT_RESOURCE_ALIAS`).
+
+---
+
+### `expected unqualified-id before 'protected'` on a member called `slots` (or `signals`, `emit`)
+
+**SYMPTOM**
+A plain C++ struct with a member `slots` or a local variable `signals`
+compiles in the Qt-free core build but fails as soon as a Qt header is
+included before it.
+
+**CAUSE**
+`slots`, `signals` and `emit` are **macros** in Qt (`slots` expands to
+nothing, `signals` to `public`). The preprocessor rewrites our names.
+
+**FIX**
+Renamed them (`slotPatterns`, `fired`).
+
+**PREVENT**
+Don't use `slots`, `signals`, `emit`, `foreach` or `forever` as C++ names,
+also not in the pure core — its headers are included by Qt code.
+
+---
+
+### Headless screenshot (`QT_QPA_PLATFORM=offscreen`) shows boxes but no text
+
+**SYMPTOM**
+`IronLog --screenshot x.png` under the offscreen platform on Windows: the
+layout is right, every label is empty. stderr says
+`QFontDatabase: Cannot find font directory …/lib/fonts`.
+
+**CAUSE**
+The offscreen platform plugin does not use the Windows font system. It looks
+for font files in Qt's own `lib/fonts` folder, which is empty.
+
+**FIX**
+Point it at the system fonts: `QT_QPA_FONTDIR=C:/Windows/Fonts`. (Linux uses
+fontconfig and needs nothing.)
+
+**PREVENT**
+The full command is in README → Developer options. Add
+`QT_FORCE_STDERR_LOGGING=1` too: a Windows GUI program prints QML warnings
+to the debugger, not the terminal, unless told otherwise.
+
+---
+
+### `QGuiApplication::beep` — `is not a member of 'QGuiApplication'`
+
+**SYMPTOM**
+Compile error in a QML app that never links Qt Widgets.
+
+**CAUSE**
+`beep()` belongs to `QApplication` (Widgets). A Qt Quick app uses
+`QGuiApplication`, which has no sound at all.
+
+**FIX**
+`MessageBeep(MB_OK)` on Windows inside `App::beep()`; phones will play a
+bundled sound through Qt Multimedia.
+
+**PREVENT**
+Before calling a `QApplication` function from the QML app, check the class
+it is declared in.
+
+---
+
+### QML: the screen doesn't update after a change, though the binding "mentions" `App.rev`
+
+**SYMPTOM**
+`property var plan: { App.rev; return PlanVM.current() }` shows the right
+data at start and never again: a swapped exercise, a dismissed offer or a
+toggled chip only appears after the screen is reopened. No warning.
+
+**CAUSE**
+A binding re-runs when a property it **read** changes. The QML compiler
+(qmlcachegen, on by default in `qt_add_qml_module`) removes the statement
+`App.rev;` because its value is never used, so the read never happens and
+nothing is tracked. Three feature slices hit this independently.
+
+**FIX**
+Use the value. `App.watch(x)` is an empty C++ function for exactly this:
+```qml
+property var plan: { App.watch(App.rev); return PlanVM.current() }
+readonly property var offer: App.rev >= 0 ? RulesVM.currentOffer() : ({})   // also fine
+```
+
+**PREVENT**
+Never write a bare `something;` in a binding to "touch" it. After any
+change to a view model, drive the change from a `--init` script and
+screenshot the screen that was already open.
+
+---
+
+### MinGW: `too many sections` / `file too big` when compiling a test
+
+**SYMPTOM**
+```
+as.exe: test_sync_live.cpp.obj: too many sections (36025)
+Fatal error: can't write 182 bytes to section .text: 'file too big'
+```
+Only on Windows (MinGW), only in a Debug build, only for one big test file.
+
+**CAUSE**
+A Windows object file holds at most 32 768 sections. `catch.hpp` with
+`CATCH_CONFIG_RUNNER` (all of Catch2 in one file) **plus** Qt templates
+**plus** many tests went over that.
+
+**FIX**
+Two things, both in the repo: Catch2's runner has its own small file
+(`tests/sync/sync_main.cpp`), and the target gets `-Wa,-mbig-obj` on MinGW
+(`CMakeLists.txt`).
+
+**PREVENT**
+Never put `#define CATCH_CONFIG_RUNNER` / `CATCH_CONFIG_MAIN` in a file
+that also holds tests.
+
+---
+
+### `curl -I` says the web app is not compressed, but it is
+
+**SYMPTOM**
+`curl -sI -H "Accept-Encoding: zstd,gzip" https://…/app/IronLog.wasm`
+shows no `Content-Encoding` line.
+
+**CAUSE**
+Not fully separated. In the container rehearsal (Caddy 2.6.2) the first try
+used `curl -I` (a `HEAD` request) and a plain `encode zstd gzip`: no
+`Content-Encoding`. The second try used a real GET and a site file that
+lists the content types (`application/wasm*` …): compressed. Both changes
+are now in the repo, so which one mattered was not tested alone.
+
+**FIX**
+Ask with a real GET and throw the body away:
+```powershell
+curl.exe -s -o NUL -D - -H "Accept-Encoding: zstd,gzip" "https://$APP.$DOMAIN/app/IronLog.wasm"
+```
+
+**PREVENT**
+Measure what a browser does (GET), not a shortcut. Seen in the container
+rehearsal of the runbook, 2026-12-03.

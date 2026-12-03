@@ -1,0 +1,54 @@
+{
+  "id": "general",
+  "name": "General fitness",
+  "blurb": "Two full-body days and two walks. A steady base for anyone.",
+  "week": [
+    {
+      "kind": "strength",
+      "title": "Strength"
+    },
+    {
+      "kind": "cardio",
+      "title": "Zone 2 walk"
+    },
+    {
+      "kind": "strength",
+      "title": "Strength"
+    },
+    {
+      "kind": "cardio",
+      "title": "Zone 2 walk"
+    }
+  ],
+  "slots": {
+    "A": [
+      "squat",
+      "push",
+      "pull",
+      "core"
+    ],
+    "B": [
+      "hinge",
+      "lunge",
+      "pull",
+      "push",
+      "core"
+    ]
+  },
+  "targets": {
+    "default": [
+      6,
+      14
+    ]
+  },
+  "slotOrder": [
+    "A",
+    "B"
+  ],
+  "prehabPerWeek": 3,
+  "examWeek": {
+    "strength": 2,
+    "cardio": 1
+  },
+  "version": 1
+}

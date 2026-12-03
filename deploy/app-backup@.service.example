@@ -1,0 +1,8 @@
+# /etc/systemd/system/app-backup@.service — "%i" is the app's name.
+# Start one by hand:  systemctl start app-backup@myapp.service
+[Unit]
+Description=Back up /var/lib/%i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/app-backup %i

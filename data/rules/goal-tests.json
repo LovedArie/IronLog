@@ -1,0 +1,52 @@
+{
+  "about": "Goal tests: measurements that are due every everyDays (arc42 §8.19). input: timer (counts up, each side) · stepper (a number, each side) · choice (pick one). Results are GoalTest records: \"<id>-<side>\" or \"<id>\".",
+  "everyDays": 28,
+  "why": [
+    "A test every 4 weeks turns \"I think it's better\" into a number.",
+    "The same tests each time, so the numbers compare.",
+    "One test is one day: sleep and stress move it a little. Look at the trend."
+  ],
+  "tests": [
+    {
+      "id": "balance",
+      "name": "Single-leg balance",
+      "shortName": "balance",
+      "skill": "Legs",
+      "input": "timer",
+      "unit": "s",
+      "minutes": 4,
+      "maxSeconds": 60,
+      "how": "Stand on one leg, hands on your hips. Stop when the other foot touches down or a hand leaves your hip.",
+      "safety": "Stand next to a wall or a chair. Stops by itself at 60 s.",
+      "sides": [{"key": "right", "label": "Right leg"}, {"key": "left", "label": "Left leg"}],
+      "passAtLeast": 30,
+      "passText": "30 s on each leg: one of the checks for phase 2 (jump training). The rest come from your log."
+    },
+    {
+      "id": "reach",
+      "name": "Reach test",
+      "shortName": "reach",
+      "skill": "Mobility",
+      "input": "stepper",
+      "unit": "cm",
+      "minutes": 3,
+      "lowerIsBetter": true,
+      "how": "Towel stretch position: one hand over the shoulder, the other up your back. Measure the gap between the fingertips.",
+      "safety": "Mild stretch only. No bouncing.",
+      "sides": [{"key": "right", "label": "Right hand on top"}, {"key": "left", "label": "Left hand on top"}]
+    },
+    {
+      "id": "gassed",
+      "name": "Time before gassed",
+      "shortName": "time before gassed",
+      "skill": "Stamina",
+      "input": "choice",
+      "unit": "min",
+      "minutes": 3,
+      "choices": [10, 15, 20, 25, 30],
+      "how": "Think of your last {sport} game. When did you start to get gassed: out of breath and slower?",
+      "later": "Ask me after my next game",
+      "when": ["sport == 1"]
+    }
+  ]
+}

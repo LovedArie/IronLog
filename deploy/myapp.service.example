@@ -1,0 +1,36 @@
+# /etc/systemd/system/myapp.service
+# Fill in with sed (docs/rollout/03_add_app_to_server.md step 5):
+#   myapp → your APP · MYAPP_PORT → your PORT
+[Unit]
+Description=myapp sync server (behind Caddy)
+After=network.target
+
+[Service]
+User=myapp
+Group=myapp
+# The invite code people need to join. It lives ONLY in this file, never in
+# the repo. Delete the line to close joining.
+Environment=IRONLOG_INVITE=CHANGE-ME
+ExecStart=/usr/local/bin/myapp-server --bind 127.0.0.1 --port MYAPP_PORT --data /var/lib/myapp
+Restart=on-failure
+RestartSec=3
+
+# The server needs its data folder and a loopback socket. Nothing else.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/myapp
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

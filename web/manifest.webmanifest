@@ -1,0 +1,16 @@
+{
+  "name": "IronLog",
+  "short_name": "IronLog",
+  "description": "Phone-first training coach: plans, guided sessions, progress.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F8FA",
+  "theme_color": "#2F5BD0",
+  "icons": [
+    { "src": "icons/ironlog-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/ironlog-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/ironlog-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

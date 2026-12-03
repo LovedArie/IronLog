@@ -1,0 +1,48 @@
+# /etc/caddy/sites/myapp.caddy — one app on its own subdomain.
+# Fill in with sed (docs/rollout/03_add_app_to_server.md step 6):
+#   myapp → your APP · MYAPP_PORT → your PORT · example.com → your DOMAIN
+#
+# Caddy gets the HTTPS certificate by itself and is the ONLY thing that faces
+# the internet. The app's server listens on 127.0.0.1 and never serves files.
+
+myapp.example.com {
+	# Compress what compresses. The list is written out because older Caddy
+	# versions did not count .wasm as compressible, and the web app is ~30 MB raw.
+	encode {
+		zstd
+		gzip
+		match {
+			header Content-Type application/wasm*
+			header Content-Type application/javascript*
+			header Content-Type text/*
+			header Content-Type application/json*
+			header Content-Type application/manifest+json*
+			header Content-Type image/svg+xml*
+		}
+	}
+
+	# The Android app: https://myapp.example.com/download/myapp.apk
+	handle_path /download/* {
+		root * /var/www/myapp
+		@apk path *.apk
+		header @apk Content-Type application/vnd.android.package-archive
+		file_server
+	}
+
+	# The web app (iPhone, any browser): https://myapp.example.com/app/
+	# no-cache = "ask before using your copy", so a new release is seen at once.
+	redir /app /app/
+	handle_path /app/* {
+		root * /var/www/myapp-app
+		header Cache-Control no-cache
+		file_server
+	}
+
+	# Everything else is the API.
+	handle {
+		request_body {
+			max_size 32MB
+		}
+		reverse_proxy 127.0.0.1:MYAPP_PORT
+	}
+}

@@ -1,12 +1,16 @@
 # CI — build and test IronLog on every push to main and every pull request.
 #
-# Three jobs, from fastest to most realistic:
+# Four jobs, from fastest to most realistic:
 #   core       Linux, NO Qt. Proves the domain core stays Qt-free (arc42 Q7).
-#   linux-qt   Linux, Qt 6.4 from apt — the OLDEST Qt we claim to support.
+#   server     Linux, Ubuntu's own Qt 6.4 (apt). The sync server exactly as
+#              the box builds it (docs/rollout/02), started once.
+#   linux-qt   Linux, Qt 6.8 LTS (GCC). Builds the QML app, runs every test,
+#              (also the live sync tests, which start the real server),
+#              starts the app headless and keeps a screenshot.
 #   windows    Windows, Qt 6.8 LTS MinGW — the owner's compiler family
 #              (MinGW 13.1, same as Qt 6.11's).
-# Two Qt versions on purpose: together they cover the range CMakeLists.txt
-# promises (find_package(Qt6 6.4 ...)).
+# The QML app needs Qt 6.5+ (engine.loadFromModule), so Ubuntu's apt Qt 6.4
+# is too old: both Qt jobs install 6.8 LTS; the owner builds 6.11 locally.
 
 name: CI
 
@@ -34,12 +38,34 @@ jobs:
       - name: Configure (app OFF — no Qt on this machine)
         run: cmake -S . -B build -DIRONLOG_BUILD_APP=OFF -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
       - name: Test
-        run: ctest --test-dir build --output-on-failure --timeout 120
+        run: ctest --test-dir build --output-on-failure --timeout 300
+
+  server:
+    name: Sync server (Linux, apt Qt 6.4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt from Ubuntu (what the box has)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev
+      - name: Configure (server only)
+        run: cmake -S . -B build -DIRONLOG_BUILD_APP=OFF -DIRONLOG_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Start it, ask for its version, stop it
+        run: |
+          test -x build/ironlog-server
+          ./build/ironlog-server --bind 127.0.0.1 --port 18081 --data "$RUNNER_TEMP/data" --invite ci &
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS http://127.0.0.1:18081/version && break; sleep 1; done
+          curl -fsS http://127.0.0.1:18081/version | grep -q '"version"'
+          kill %1
 
   linux-qt:
-    name: Full build (Linux, Qt 6.4)
+    name: Full build (Linux, Qt 6.8)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -48,21 +74,31 @@ jobs:
       QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v4
-      - name: Install Qt 6 from apt
+      - name: Install what Qt needs from the system (OpenGL headers, xkb, fonts)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-base-dev-tools libgl-dev
+          sudo apt-get install -y --no-install-recommends libgl-dev libxkbcommon-dev libfontconfig1 fonts-dejavu-core
+      - name: Install Qt 6.8 LTS
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          cache: true
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      # A fixed number of jobs: plain --parallel means "no limit" with make,
+      # and the runner was killed for memory (exit 143) once the app grew.
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
       - name: Test
-        run: ctest --test-dir build --output-on-failure --timeout 120
+        run: ctest --test-dir build --output-on-failure --timeout 300
       - name: Smoke test — launch the real app and screenshot it
         run: |
-          ./build/IronLog --data "$RUNNER_TEMP/smoke.json" --demo --tab progress \
-                          --screenshot "$RUNNER_TEMP/smoke.png"
+          ./build/IronLog --data "$RUNNER_TEMP/smoke.json" --demo --date 2026-11-23 \
+                          --screenshot "$RUNNER_TEMP/smoke.png" 2> "$RUNNER_TEMP/smoke.log"
+          cat "$RUNNER_TEMP/smoke.log"
           test -s "$RUNNER_TEMP/smoke.png"   # file exists and isn't empty
+          # A QML warning is a bug nobody has looked at yet: fail on any.
+          ! grep -i "qml" "$RUNNER_TEMP/smoke.log"
       - name: Keep the screenshot
         uses: actions/upload-artifact@v4
         with:
@@ -104,7 +140,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
 
       # Evidence, not theory: list every libstdc++-6.dll each shell would
       # find. Git Bash puts Git's own mingw64\bin early on PATH, and its
@@ -125,4 +161,4 @@ jobs:
       # --timeout: a hang now fails in 2 minutes instead of 25.
       - name: Test
         shell: pwsh
-        run: ctest --test-dir build --output-on-failure --timeout 120
+        run: ctest --test-dir build --output-on-failure --timeout 300

@@ -24,6 +24,27 @@ Same rules as TickTimer's backlog (TickTimer = the owner's earlier Qt timer app,
 
 ---
 
+## Status on branch `qml-app` (2026-12-03)
+
+The QML app was built in one pass from this backlog and the UI spec. The
+lines below are **not deleted yet**: delete each one after you have tried it
+on your own PC (and a phone, where it matters).
+
+| State | Items |
+|---|---|
+| Built, with tests and headless screenshots | F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F18, F24, F25, F26, F27, F28, H1 |
+| Built, with tests and headless screenshots (v0.7, 2026-12-03) | **F15** `ironlog-server` (own small HTTP server, ADR-033; no photo or envelope endpoints) · **F16** sync client, status in the UI; the log is not encrypted (ADR-034) · **F17** join with an invite, separate log per user |
+| Built in part | **F21** photos: import from a file, gallery, compare; no camera, no encryption, no recovery code, no sync · **F23** pictures and diagrams shown; clips only with Qt Multimedia · **I4** Android APK built and run on an emulator; web app built and run in desktop Chrome; **neither on a real phone yet** · **I5** deploy files written and rehearsed in an Ubuntu container; not on the real box |
+| Not started | I6, I7 (the Release workflow still builds only the Windows zip), AC-4 recovery code, a change-password screen |
+
+Known gaps inside the built items: accepted offers for a lighter week,
+jogging, the upper/lower split and the prehab stage-up are stored but not
+yet read by the planner; a running walk or talk test does not survive an app
+restart; the game-off wording of the fading notice (TD-2) is missing; file
+and folder dialogs and the kg paths were not exercised by a screenshot.
+
+---
+
 ## Roadmap
 
 | Milestone | Theme | Items | Why in this order |

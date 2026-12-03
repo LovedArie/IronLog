@@ -66,10 +66,10 @@ git push                      # 2. share it (CI starts)
 The plan is decided in [ADR-011](adr/ADR-011-phone-first.md): one codebase,
 three clients. **iPhone uses the web version — there is no native iOS app.**
 
-| Platform | Today (v0.1) | How it ships | When |
+| Platform | Today | How it ships | When |
 |---|---|---|---|
-| **Windows desktop** | ✅ runs (Qt Widgets) | zip from the Release button | now |
-| **Android phone** | ❌ not yet | APK (Qt for Android, arm64-v8a) — GitHub Release + `/download/` on your VPS | spike **I4** (v0.2), shipped from v0.3 |
+| **Windows desktop** | ✅ runs (the QML app) | zip from the Release button | now |
+| **Android phone** | 🟡 the APK builds and runs on the emulator ([ANDROID.md](ANDROID.md)); not yet on a real phone | APK (Qt for Android, arm64-v8a) — GitHub Release + `/download/` on your VPS | spike **I4** (v0.2), shipped from v0.3 |
 | **iPhone** | ❌ not yet | web app (Qt for WebAssembly) at `https://ironlog.<domain>/app/` | spike **I4** (v0.2), shipped from v0.3 |
 | **UI prototype** | ✅ any browser, any phone | `prototypes/ui-prototype/index.html` | now |
 
@@ -97,8 +97,8 @@ developer account, which is why ADR-011 chose the browser route.
 The web build is served by Caddy from your VPS, on the same address as the
 API. On the iPhone: open the address in Safari → *Share → Add to Home Screen*.
 
-The I4 spike writes the exact WebAssembly build steps (Qt's WebAssembly kit
-needs one specific Emscripten version per Qt release).
+Build it with `toolsuild-wasm.bat`. The steps, how it keeps its data and the
+traps: [WEB.md](WEB.md).
 
 ### UI prototype
 

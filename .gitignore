@@ -1,8 +1,18 @@
 # Build output
 build/
+build-*/
+build-wasm/
 dist/
 out/
 cmake-build-*/
+
+# Android (docs/ANDROID.md). A signing key in git is a leaked key: never.
+build-android/
+build-android-*/
+*.jks
+*.keystore
+*.apk
+*.aab
 
 # Compiled object files
 *.o
