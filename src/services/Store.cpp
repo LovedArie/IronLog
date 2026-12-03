@@ -7,6 +7,7 @@
 #include <QSaveFile>
 
 #include "services/LogJson.h"
+#include "services/Persist.h"
 
 namespace ironlog {
 
@@ -45,19 +46,24 @@ bool Store::save(const Log& log, QString* error) const {
         if (error) *error = file.errorString();
         return false;
     }
+    persist::flush();   // web: copy to the browser's storage (Persist.h)
     return true;
 }
 
 QString Store::moveAside() const {
     const QString target = m_path + ".unreadable-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
-    return QFile::rename(m_path, target) ? target : QString();
+    const bool ok = QFile::rename(m_path, target);
+    persist::flush();
+    return ok ? target : QString();
 }
 
 bool Store::keepV1Copy() const {
     const QFileInfo info(m_path);
     const QString target = info.absolutePath() + "/" + info.completeBaseName() + ".v1.json";
     if (QFile::exists(target)) return true;
-    return QFile::copy(m_path, target);
+    const bool ok = QFile::copy(m_path, target);
+    persist::flush();
+    return ok;
 }
 
 QString Store::keepCopy(const QString& tag) const {
@@ -65,7 +71,9 @@ QString Store::keepCopy(const QString& tag) const {
     const QFileInfo info(m_path);
     const QString target = QStringLiteral("%1/%2.%3-%4.json").arg(info.absolutePath(), info.completeBaseName(), tag,
                                                                  QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss"));
-    return QFile::copy(m_path, target) ? target : QString();
+    if (!QFile::copy(m_path, target)) return {};
+    persist::flush();
+    return target;
 }
 
 QString Store::backupDir() const { return QFileInfo(m_path).absolutePath() + "/backups"; }
@@ -80,6 +88,7 @@ bool Store::backupDaily(Date today) const {
     if (!QFile::copy(m_path, target)) return false;
     const QList<Backup> all = backups();
     for (int i = kBackupsKept; i < all.size(); ++i) QFile::remove(all[i].path);
+    persist::flush();
     return true;
 }
 

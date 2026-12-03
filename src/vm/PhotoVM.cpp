@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <map>
 
+#include "services/Persist.h"
 #include "vm/LogText.h"
 
 using namespace ironlog;
@@ -66,6 +67,7 @@ void PhotoVM::removeUnusedFiles() const {
     }
     for (const QString& name : dropped)
         if (!name.isEmpty() && !used.contains(name)) QFile::remove(dir.filePath(name));
+    if (!dropped.isEmpty()) persist::flush();
 }
 
 QVariantMap PhotoVM::photoMap(const ProgressPhoto* p) const {
@@ -174,6 +176,7 @@ QVariantMap PhotoVM::importPhoto(const QUrl& file, const QString& pose, const QS
         QFile::remove(dir.filePath(toQt(photo.previewRef)));
         return fail(QStringLiteral("Can't save the picture."));
     }
+    persist::flush();   // web: the two picture files (Persist.h)
     for (const BodyCheckIn& c : m_c->log().checkIns)
         if (!c.deleted && c.date == day) photo.checkInId = c.id;
 

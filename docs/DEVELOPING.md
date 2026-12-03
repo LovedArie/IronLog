@@ -97,8 +97,8 @@ developer account, which is why ADR-011 chose the browser route.
 The web build is served by Caddy from your VPS, on the same address as the
 API. On the iPhone: open the address in Safari → *Share → Add to Home Screen*.
 
-The I4 spike writes the exact WebAssembly build steps (Qt's WebAssembly kit
-needs one specific Emscripten version per Qt release).
+Build it with `toolsuild-wasm.bat`. The steps, how it keeps its data and the
+traps: [WEB.md](WEB.md).
 
 ### UI prototype
 

@@ -165,6 +165,33 @@ if(IRONLOG_BUILD_APP)
 endif()
 
 # ---------------------------------------------------------------------------
+# 2b. Web build (Qt for WebAssembly) — the iPhone's way in. docs/WEB.md.
+#     Built by tools/build-wasm.bat; nothing here touches other platforms.
+# ---------------------------------------------------------------------------
+if(EMSCRIPTEN AND IRONLOG_BUILD_APP)
+    # Network: pictures are fetched by URL, and the sync client needs it.
+    find_package(Qt6 REQUIRED COMPONENTS Network)
+    target_link_libraries(IronLog PRIVATE Qt6::Network)
+
+    # Saved data: web/index.html mounts IndexedDB (IDBFS) on /ironlog. The
+    # page needs the IDBFS object, so link it and export it (Persist.h).
+    target_link_options(IronLog PRIVATE -lidbfs.js)
+    set_target_properties(IronLog PROPERTIES QT_WASM_EXTRA_EXPORTED_METHODS "IDBFS")
+
+    # Pictures stay OUT of the .wasm: plain files next to index.html, loaded
+    # one by one when a screen shows them. The app only gets the name list.
+    if(NOT IRONLOG_BUNDLE_ASSETS)
+        file(GLOB WEB_PICTURES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/assets/exercises
+             assets/exercises/*.jpg)
+        list(JOIN WEB_PICTURES "\n" WEB_PICTURE_LIST)
+        file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/web-pictures.txt CONTENT "${WEB_PICTURE_LIST}\n" @ONLY)
+        set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/web-pictures.txt
+            PROPERTIES QT_RESOURCE_ALIAS assets/exercises/pictures.txt)
+        qt_add_resources(IronLog "webpictures" PREFIX "/" FILES ${CMAKE_CURRENT_BINARY_DIR}/web-pictures.txt)
+    endif()
+endif()
+
+# ---------------------------------------------------------------------------
 # 3. The sync server — a separate program for the box (arc42 §7.1).
 #    Needs only Qt Core + Network, so the server machine needs no graphics:
 #        cmake -S . -B build-server -DIRONLOG_BUILD_APP=OFF -DIRONLOG_BUILD_TESTS=OFF

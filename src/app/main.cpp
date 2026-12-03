@@ -23,6 +23,7 @@
 
 #include "core/SampleData.h"
 #include "services/Controller.h"
+#include "services/Persist.h"
 #include "vm/Prefs.h"
 
 #ifdef Q_OS_ANDROID
@@ -64,9 +65,10 @@ int main(int argc, char* argv[]) {
 
     QString dataPath = cli.value("data");
     if (dataPath.isEmpty()) {
-        const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        const QString dir = persist::dataDir();   // web: the folder index.html mounts (docs/WEB.md)
         QDir().mkpath(dir);
         dataPath = dir + "/ironlog.json";
+        if (!persist::settingsFile().isEmpty()) Prefs::setFile(persist::settingsFile());
     } else {
         dataPath = QFileInfo(dataPath).absoluteFilePath();
         Prefs::setFile(dataPath + ".prefs.ini");
