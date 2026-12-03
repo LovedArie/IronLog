@@ -38,7 +38,7 @@ jobs:
       - name: Configure (app OFF — no Qt on this machine)
         run: cmake -S . -B build -DIRONLOG_BUILD_APP=OFF -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
       - name: Test
         run: ctest --test-dir build --output-on-failure --timeout 300
 
@@ -55,7 +55,7 @@ jobs:
       - name: Configure (server only)
         run: cmake -S . -B build -DIRONLOG_BUILD_APP=OFF -DIRONLOG_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
       - name: Start it, ask for its version, stop it
         run: |
           test -x build/ironlog-server
@@ -85,8 +85,10 @@ jobs:
           cache: true
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      # A fixed number of jobs: plain --parallel means "no limit" with make,
+      # and the runner was killed for memory (exit 143) once the app grew.
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
       - name: Test
         run: ctest --test-dir build --output-on-failure --timeout 300
       - name: Smoke test — launch the real app and screenshot it
@@ -138,7 +140,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
 
       # Evidence, not theory: list every libstdc++-6.dll each shell would
       # find. Git Bash puts Git's own mingw64\bin early on PATH, and its

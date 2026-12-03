@@ -126,7 +126,7 @@ jobs:
       - name: Configure and build
         run: |
           cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --parallel
+          cmake --build build --parallel 4
       - name: Test (PowerShell — see ci.yml for why not Git Bash)
         shell: pwsh
         run: ctest --test-dir build --output-on-failure --timeout 300
@@ -201,7 +201,7 @@ jobs:
       - name: Build (server only)
         run: |
           cmake -S . -B build -DIRONLOG_BUILD_APP=OFF -DIRONLOG_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --parallel
+          cmake --build build --parallel 4
       - name: Start it once
         run: |
           ./build/ironlog-server --bind 127.0.0.1 --port 18081 --data "$RUNNER_TEMP/data" --invite ci &
