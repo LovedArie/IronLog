@@ -117,7 +117,8 @@ Log makeSampleLog(Date today) {
         }
 
         // Morning stretch most days (not every day: real life).
-        if ((d.toDayNumber() % 7) != 3 && (d.toDayNumber() % 11) != 5) {
+        // Sundays always: that's the morning of the weekly reach test.
+        if (wd == 6 || (wd != 3 && (d.toDayNumber() % 11) != 5)) {
             MobilityEntry m;
             m.date = d; m.minute = 7 * 60; m.routineId = "morning"; m.minutes = 12;
             if (wd == 6) {   // weekly reach test, getting closer

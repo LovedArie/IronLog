@@ -32,9 +32,16 @@ ApplicationWindow {
     }
     function back() {
         if (sheets.length > 0) { closeSheet(null); return }
-        if (stack.depth > 0 && stack.currentItem && typeof stack.currentItem.goBack === "function") { stack.currentItem.goBack(); return }
+        // A screen may handle Back itself (confirm, step back in a wizard). Its
+        // default goBack() calls Nav.back() again: that second call pops.
+        if (!_inBack && stack.depth > 0 && stack.currentItem && typeof stack.currentItem.goBack === "function") {
+            _inBack = true
+            try { stack.currentItem.goBack() } finally { _inBack = false }
+            return
+        }
         popScreen()
     }
+    property bool _inBack: false
     function popScreen() {
         if (stack.depth > 1) stack.pop()
         else if (stack.depth === 1) stack.clear(StackView.PopTransition)
