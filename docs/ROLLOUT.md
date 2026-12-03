@@ -80,21 +80,22 @@ screens.
 
 ### 1b. Start the server, open two windows
 
-From the Qt command prompt, in the build folder:
+From the Qt command prompt (Qt's DLLs are on its PATH), in the build folder:
 
 ```
-ironlog-server --invite test --data %TEMP%\ironlog-server
-IronLog --data %TEMP%\phone.json
-IronLog --data %TEMP%\pc.json
+start "IronLog server" ironlog-server --invite test --data %TEMP%\ironlog-server
+start "" IronLog --data %TEMP%\phone.json
+start "" IronLog --data %TEMP%\pc.json
 ```
 
-The server prints `listening on 127.0.0.1:8081`. Leave it open.
+The server's window prints `listening on 127.0.0.1:8081`. Leave it open.
 
 - [ ] Window 1: first run → *Keep your log in sync?* → **Join with an
       invite**. Invite `test`, username `arie`, a 15+ character password,
       server `http://localhost:8081`.
       *Type the `http://`* — without it the app assumes `https://`, which a
       server on your PC doesn't speak.
+- [ ] Finish window 1's first run (goal, days…), so the account has a plan.
 - [ ] Window 2: first run → *I have an account* → sign in as `arie`. Set-up
       should **end by itself**: the plan comes from the server.
 - [ ] Log a set in window 1. In window 2: *Settings → Account & sync →
@@ -187,6 +188,9 @@ journalctl -u ironlog -n 10 --no-pager        # "listening on 127.0.0.1:8081"
 ### 3d. Add IronLog's block to Caddy
 
 **Add, don't replace.** `/etc/caddy/Caddyfile` already holds TickTimer's block.
+(If you've already split it into `/etc/caddy/sites/*.caddy` with the
+project template's rollout 02 §E2, copy the block to
+`/etc/caddy/sites/ironlog.caddy` instead of appending.)
 
 ```sh
 cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.before-ironlog

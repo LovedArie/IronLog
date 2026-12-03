@@ -343,6 +343,23 @@ that's still signed in.
 
 ---
 
+## App screenshots (branch `online`)
+
+From the **real app**, not the prototype: Qt 6.8 on Linux in CI, 390 × 844,
+against a real `ironlog-server` (two devices: one joins, one signs in).
+`tools/spec-shots/shoot-account.sh` makes them; it also fails on any QML
+warning. Made 2026-12-03.
+
+| AC-1 Sign in | AC-1 Wrong password | AC-2 Join | ON-2 Account |
+|---|---|---|---|
+| <img src="img/app-acct-signin.png" width="170" alt="Sign in: username, password with Show, server field (no built-in server in this build), Sign in disabled, Forgot password, Join with an invite instead"> | <img src="img/app-acct-signin-error.png" width="170" alt="Alert card: Wrong username or password"> | <img src="img/app-acct-join.png" width="170" alt="Join IronLog: invite code, username, password with 0 of 15 characters hint, confirm, server, info card about length, Join disabled"> | <img src="img/app-onb-account.png" width="170" alt="Set up step 2 of 11: Keep your log in sync? Join with an invite, Sign in, Not now ticked; Next; Not now"> |
+
+| AC-3 Signed out | AC-3 Just joined | AC-3 Second device | Sign out? | Today |
+|---|---|---|---|---|
+| <img src="img/app-acct-signedout.png" width="150" alt="This phone only; Two devices one log card; On this device: Backups and where the log is; Join with an invite; Sign in"> | <img src="img/app-acct-joined.png" width="150" alt="Green dot Synced just now, signed in as arie; Devices: this device; Two devices one log; Sign out of this phone; Sync now"> | <img src="img/app-acct-synced.png" width="150" alt="Synced just now; Devices: this device now, the other one Last synced just now with Sign out"> | <img src="img/app-acct-signout-sheet.png" width="150" alt="Sheet: Sign out of this phone? Your log stays on this phone. Sign out, Cancel"> | <img src="img/app-today-synced.png" width="150" alt="Today: date line Mon 23 Nov, green dot Synced"> |
+
+---
+
 ## AC-5 Backups and CSV export
 
 | Backups | Restore? | CSV |
