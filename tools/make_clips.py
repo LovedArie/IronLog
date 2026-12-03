@@ -3,7 +3,8 @@
 Frames (720x960): start pose, end pose, start, end, muscle diagram.
 The how-to picture is split in half; the purple arrow between the poses is
 painted out. ffmpeg fades between the still frames.
-Usage: python3 tools/make_clips.py assets/exercises assets/exercises/clips [id ...]
+Usage: python3 tools/make_clips.py assets/exercises assets/exercises/clips [--woman] [id ...]
+  --woman  use each exercise's "how_woman" picture; writes ironlog-<id>-clip-woman.mp4
 Needs: Python 3 + Pillow, ffmpeg, the Inter font (paths in FONT / FONT_REG).
 """
 import json, subprocess, sys
@@ -34,6 +35,11 @@ STEPS = {
     "hipflex":  ("Start", "Shift forward, feel the stretch", "Hold 30 s each side"),
     "walk":     ("Step", "Step", "Easy pace: you can still talk"),
     "legpress": ("Legs long, knees soft", "Lower to about 90°", "Down 2 s · Press 1 s"),
+    # prehab block moves (F28)
+    "slbal":     ("Stand on both feet", "Lift one foot: balance", "Hold 30 s each leg"),
+    "stepdown":  ("Stand on the step", "Lower slowly, heel taps", "Down 3 s · Up 1 s"),
+    "sideplank": ("On your forearm", "Lift: one straight line", "Hold 20 s each side"),
+    "birddog":   ("Hands and knees", "Reach arm + opposite leg", "Reach 2 s · Back 1 s"),
 }
 
 
@@ -58,6 +64,34 @@ def remove_arrow(im):
     mask = mask.filter(ImageFilter.MaxFilter(7))
     im.paste(Image.new("RGB", im.size, bg), (0, 0), mask)
     return im
+
+
+def remove_loose_arrow(im):
+    """Batch 2 pictures have black arrows, which the blue mask above misses. Paint out any
+    drawing that lies wholly inside the gap between the poses: a piece of a pose always
+    reaches the edge of that band (it continues into the figure), an arrow does not."""
+    import numpy as np
+    from scipy import ndimage
+    a = np.asarray(im).astype(int)
+    bg = np.array(im.getpixel((8, 8)))[:3]
+    w, h = im.size
+    x0, x1, y0, y1 = int(w * 0.28), int(w * 0.72), int(h * 0.04), int(h * 0.72)
+    ink = np.abs(a[:, :, :3] - bg).sum(axis=2) > 60
+    band = np.zeros_like(ink)
+    band[y0:y1, x0:x1] = ink[y0:y1, x0:x1]
+    lab, _ = ndimage.label(band, structure=np.ones((3, 3)))
+    kill = np.zeros_like(ink)
+    for i, (ys, xs) in enumerate(ndimage.find_objects(lab), 1):
+        if xs.start <= x0 or xs.stop >= x1 or ys.start <= y0 or ys.stop >= y1:
+            continue                                  # touches the band edge: part of a pose
+        bw, bh = xs.stop - xs.start, ys.stop - ys.start
+        if not (w * 0.03 <= bw <= w * 0.22 and bh <= h * 0.18):
+            continue                                  # not arrow-sized
+        kill[ys, xs] |= lab[ys, xs] == i
+    if kill.any():
+        kill = ndimage.binary_dilation(kill, iterations=3)   # soft edges too
+        a[kill] = bg
+    return Image.fromarray(a.astype("uint8"), "RGB")
 
 
 def split_column(im):
@@ -112,17 +146,19 @@ def muscles_frame(title, img, main, helps):
     return c
 
 
-def build(ex, src, out, tmp):
+def build(ex, src, out, tmp, woman=False):
     eid, name = ex["id"], ex["name"]
     start_lbl, end_lbl, tempo = STEPS[eid]
-    how = remove_arrow(Image.open(src / ex["how"]).convert("RGB"))
+    suffix = "-woman" if woman else ""
+    how = remove_arrow(Image.open(src / ex["how_woman" if woman else "how"]).convert("RGB"))
+    how = remove_loose_arrow(how)
     half = split_column(how)
     left, right = how.crop((0, 0, half, how.height)), how.crop((half, 0, how.width, how.height))
     mus = Image.open(src / ex["muscles"]).convert("RGB") if ex.get("muscles") else None
     frames = [frame(name, left, start_lbl, tempo, "1"), frame(name, right, end_lbl, tempo, "2"), muscles_frame(name, mus, ex["main"], ex["helpers"])]
     paths = []
     for i, f in enumerate(frames):
-        p = tmp / f"{eid}-{i}.png"; f.save(p); paths.append(p)
+        p = tmp / f"{eid}{suffix}-{i}.png"; f.save(p); paths.append(p)
     # sequence: start, end, start, end, muscles (walk flips faster)
     fast = eid == "walk"
     seq = [(0, 0.9 if fast else 1.3), (1, 0.9 if fast else 1.6), (0, 0.9 if fast else 1.3), (1, 0.9 if fast else 1.6)]
@@ -140,11 +176,11 @@ def build(ex, src, out, tmp):
         chain.append(f"{prev}[{k}:v]xfade=transition=fade:duration={fade}:offset={offset:.2f}{tag}")
         prev = tag
     chain.append(f"{prev}format=yuv420p[out]")
-    tmpout = out / f"tmp_ironlog-{eid}-clip.mp4"
+    tmpout = out / f"tmp_ironlog-{eid}-clip{suffix}.mp4"
     args += ["-filter_complex", ";".join(chain), "-map", "[out]", "-r", "30", "-c:v", "libx264", "-crf", "24",
              "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmpout)]
     subprocess.run(args, check=True)
-    final = out / f"ironlog-{eid}-clip.mp4"
+    final = out / f"ironlog-{eid}-clip{suffix}.mp4"
     tmpout.rename(final)
     return final
 
@@ -154,9 +190,13 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     tmp = Path("/tmp/clips/frames"); tmp.mkdir(parents=True, exist_ok=True)
     data = json.loads((src / "exercises.json").read_text())["exercises"]
-    only = set(sys.argv[3:])
+    args = sys.argv[3:]
+    woman = "--woman" in args
+    only = set(a for a in args if not a.startswith("--"))
     for ex in data:
         if only and ex["id"] not in only:
             continue
-        f = build(ex, src, out, tmp)
+        if woman and not ex.get("how_woman"):
+            continue
+        f = build(ex, src, out, tmp, woman)
         print(f.name, f"{f.stat().st_size // 1024} KB")

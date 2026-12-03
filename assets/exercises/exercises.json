@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "generated": "2026-11-23",
+  "version": 3,
+  "generated": "2026-12-02",
   "source": "ChatGPT image generation (owner's account)",
   "exercises": [
     {
@@ -16,7 +16,9 @@
         "hamstrings",
         "abs"
       ],
-      "clip": "clips/ironlog-boxsquat-clip.mp4"
+      "clip": "clips/ironlog-boxsquat-clip.mp4",
+      "how_woman": "ironlog-boxsquat-how-woman.jpg",
+      "clip_woman": "clips/ironlog-boxsquat-clip-woman.mp4"
     },
     {
       "id": "goblet",
@@ -31,7 +33,9 @@
         "abs",
         "upper back"
       ],
-      "clip": "clips/ironlog-goblet-clip.mp4"
+      "clip": "clips/ironlog-goblet-clip.mp4",
+      "how_woman": "ironlog-goblet-how-woman.jpg",
+      "clip_woman": "clips/ironlog-goblet-clip-woman.mp4"
     },
     {
       "id": "wallsit",
@@ -45,7 +49,9 @@
         "glutes",
         "calves"
       ],
-      "clip": "clips/ironlog-wallsit-clip.mp4"
+      "clip": "clips/ironlog-wallsit-clip.mp4",
+      "how_woman": "ironlog-wallsit-how-woman.jpg",
+      "clip_woman": "clips/ironlog-wallsit-clip-woman.mp4"
     },
     {
       "id": "dbrow",
@@ -61,7 +67,9 @@
         "rear shoulders",
         "forearms"
       ],
-      "clip": "clips/ironlog-dbrow-clip.mp4"
+      "clip": "clips/ironlog-dbrow-clip.mp4",
+      "how_woman": "ironlog-dbrow-how-woman.jpg",
+      "clip_woman": "clips/ironlog-dbrow-clip-woman.mp4"
     },
     {
       "id": "ringrow",
@@ -77,7 +85,9 @@
         "rear shoulders",
         "abs"
       ],
-      "clip": "clips/ironlog-ringrow-clip.mp4"
+      "clip": "clips/ironlog-ringrow-clip.mp4",
+      "how_woman": "ironlog-ringrow-how-woman.jpg",
+      "clip_woman": "clips/ironlog-ringrow-clip-woman.mp4"
     },
     {
       "id": "bandrow",
@@ -92,7 +102,9 @@
         "rear shoulders",
         "biceps"
       ],
-      "clip": "clips/ironlog-bandrow-clip.mp4"
+      "clip": "clips/ironlog-bandrow-clip.mp4",
+      "how_woman": "ironlog-bandrow-how-woman.jpg",
+      "clip_woman": "clips/ironlog-bandrow-clip-woman.mp4"
     },
     {
       "id": "cablerow",
@@ -108,7 +120,9 @@
         "rear shoulders",
         "lower back"
       ],
-      "clip": "clips/ironlog-cablerow-clip.mp4"
+      "clip": "clips/ironlog-cablerow-clip.mp4",
+      "how_woman": "ironlog-cablerow-how-woman.jpg",
+      "clip_woman": "clips/ironlog-cablerow-clip-woman.mp4"
     },
     {
       "id": "dbbench",
@@ -122,7 +136,9 @@
         "triceps",
         "front shoulders"
       ],
-      "clip": "clips/ironlog-dbbench-clip.mp4"
+      "clip": "clips/ironlog-dbbench-clip.mp4",
+      "how_woman": "ironlog-dbbench-how-woman.jpg",
+      "clip_woman": "clips/ironlog-dbbench-clip-woman.mp4"
     },
     {
       "id": "pushup",
@@ -137,7 +153,9 @@
         "front shoulders",
         "abs"
       ],
-      "clip": "clips/ironlog-pushup-clip.mp4"
+      "clip": "clips/ironlog-pushup-clip.mp4",
+      "how_woman": "ironlog-pushup-how-woman.jpg",
+      "clip_woman": "clips/ironlog-pushup-clip-woman.mp4"
     },
     {
       "id": "revlunge",
@@ -152,7 +170,9 @@
         "hamstrings",
         "calves"
       ],
-      "clip": "clips/ironlog-revlunge-clip.mp4"
+      "clip": "clips/ironlog-revlunge-clip.mp4",
+      "how_woman": "ironlog-revlunge-how-woman.jpg",
+      "clip_woman": "clips/ironlog-revlunge-clip-woman.mp4"
     },
     {
       "id": "stepup",
@@ -167,7 +187,9 @@
         "hamstrings",
         "calves"
       ],
-      "clip": "clips/ironlog-stepup-clip.mp4"
+      "clip": "clips/ironlog-stepup-clip.mp4",
+      "how_woman": "ironlog-stepup-how-woman.jpg",
+      "clip_woman": "clips/ironlog-stepup-clip-woman.mp4"
     },
     {
       "id": "plank",
@@ -182,7 +204,9 @@
         "front shoulders",
         "glutes"
       ],
-      "clip": "clips/ironlog-plank-clip.mp4"
+      "clip": "clips/ironlog-plank-clip.mp4",
+      "how_woman": "ironlog-plank-how-woman.jpg",
+      "clip_woman": "clips/ironlog-plank-clip-woman.mp4"
     },
     {
       "id": "deadbug",
@@ -196,7 +220,9 @@
         "obliques",
         "hip flexors"
       ],
-      "clip": "clips/ironlog-deadbug-clip.mp4"
+      "clip": "clips/ironlog-deadbug-clip.mp4",
+      "how_woman": "ironlog-deadbug-how-woman.jpg",
+      "clip_woman": "clips/ironlog-deadbug-clip-woman.mp4"
     },
     {
       "id": "catcow",
@@ -210,7 +236,9 @@
       "helpers": [
         "abs"
       ],
-      "clip": "clips/ironlog-catcow-clip.mp4"
+      "clip": "clips/ironlog-catcow-clip.mp4",
+      "how_woman": "ironlog-catcow-how-woman.jpg",
+      "clip_woman": "clips/ironlog-catcow-clip-woman.mp4"
     },
     {
       "id": "hipflex",
@@ -223,7 +251,9 @@
       "helpers": [
         "quads"
       ],
-      "clip": "clips/ironlog-hipflex-clip.mp4"
+      "clip": "clips/ironlog-hipflex-clip.mp4",
+      "how_woman": "ironlog-hipflex-how-woman.jpg",
+      "clip_woman": "clips/ironlog-hipflex-clip-woman.mp4"
     },
     {
       "id": "walk",
@@ -238,7 +268,9 @@
         "hamstrings",
         "glutes"
       ],
-      "clip": "clips/ironlog-walk-clip.mp4"
+      "clip": "clips/ironlog-walk-clip.mp4",
+      "how_woman": "ironlog-walk-how-woman.jpg",
+      "clip_woman": "clips/ironlog-walk-clip-woman.mp4"
     },
     {
       "id": "legpress",
@@ -253,7 +285,224 @@
         "hamstrings",
         "calves"
       ],
-      "clip": "clips/ironlog-legpress-clip.mp4"
+      "clip": "clips/ironlog-legpress-clip.mp4",
+      "how_woman": "ironlog-legpress-how-woman.jpg",
+      "clip_woman": "clips/ironlog-legpress-clip-woman.mp4"
+    },
+    {
+      "id": "slbal",
+      "name": "Single-leg balance",
+      "how": "ironlog-slbal-how.jpg",
+      "muscles": null,
+      "main": [
+        "glutes"
+      ],
+      "helpers": [
+        "quads",
+        "calves",
+        "obliques"
+      ],
+      "clip": "clips/ironlog-slbal-clip.mp4",
+      "how_woman": "ironlog-slbal-how-woman.jpg",
+      "clip_woman": "clips/ironlog-slbal-clip-woman.mp4"
+    },
+    {
+      "id": "stepdown",
+      "name": "Slow step-down",
+      "how": "ironlog-stepdown-how.jpg",
+      "muscles": null,
+      "main": [
+        "quads",
+        "glutes"
+      ],
+      "helpers": [
+        "hamstrings",
+        "calves"
+      ],
+      "clip": "clips/ironlog-stepdown-clip.mp4",
+      "how_woman": "ironlog-stepdown-how-woman.jpg",
+      "clip_woman": "clips/ironlog-stepdown-clip-woman.mp4"
+    },
+    {
+      "id": "sideplank",
+      "name": "Side plank",
+      "how": "ironlog-sideplank-how.jpg",
+      "muscles": null,
+      "main": [
+        "obliques"
+      ],
+      "helpers": [
+        "glutes",
+        "abs",
+        "front shoulders"
+      ],
+      "clip": "clips/ironlog-sideplank-clip.mp4",
+      "how_woman": "ironlog-sideplank-how-woman.jpg",
+      "clip_woman": "clips/ironlog-sideplank-clip-woman.mp4"
+    },
+    {
+      "id": "birddog",
+      "name": "Bird dog",
+      "how": "ironlog-birddog-how.jpg",
+      "muscles": null,
+      "main": [
+        "lower back",
+        "glutes"
+      ],
+      "helpers": [
+        "abs",
+        "rear shoulders",
+        "hamstrings"
+      ],
+      "clip": "clips/ironlog-birddog-clip.mp4",
+      "how_woman": "ironlog-birddog-how-woman.jpg",
+      "clip_woman": "clips/ironlog-birddog-clip-woman.mp4"
+    }
+  ],
+  "stretches": [
+    {
+      "id": "neck",
+      "name": "Neck side tilt",
+      "how": "ironlog-stretch-neck-how.jpg",
+      "how_woman": "ironlog-stretch-neck-how-woman.jpg"
+    },
+    {
+      "id": "crossbody",
+      "name": "Cross-body shoulder",
+      "how": "ironlog-stretch-crossbody-how.jpg",
+      "how_woman": "ironlog-stretch-crossbody-how-woman.jpg"
+    },
+    {
+      "id": "towel",
+      "name": "Towel stretch",
+      "how": "ironlog-stretch-towel-how.jpg",
+      "how_woman": "ironlog-stretch-towel-how-woman.jpg"
+    },
+    {
+      "id": "doorway",
+      "name": "Doorway chest",
+      "how": "ironlog-stretch-doorway-how.jpg",
+      "how_woman": "ironlog-stretch-doorway-how-woman.jpg"
+    },
+    {
+      "id": "catcow",
+      "name": "Cat-cow",
+      "how": "ironlog-catcow-how.jpg",
+      "how_woman": "ironlog-catcow-how-woman.jpg"
+    },
+    {
+      "id": "child",
+      "name": "Child's pose",
+      "how": "ironlog-stretch-child-how.jpg",
+      "how_woman": "ironlog-stretch-child-how-woman.jpg"
+    },
+    {
+      "id": "hipflex",
+      "name": "Kneeling hip flexor",
+      "how": "ironlog-hipflex-how.jpg",
+      "how_woman": "ironlog-hipflex-how-woman.jpg"
+    },
+    {
+      "id": "fig4",
+      "name": "Figure-four glute",
+      "how": "ironlog-stretch-fig4-how.jpg",
+      "how_woman": "ironlog-stretch-fig4-how-woman.jpg"
+    },
+    {
+      "id": "hamstring",
+      "name": "Seated hamstring",
+      "how": "ironlog-stretch-hamstring-how.jpg",
+      "how_woman": "ironlog-stretch-hamstring-how-woman.jpg"
+    },
+    {
+      "id": "quad",
+      "name": "Standing quad",
+      "how": "ironlog-stretch-quad-how.jpg",
+      "how_woman": "ironlog-stretch-quad-how-woman.jpg"
+    },
+    {
+      "id": "calf",
+      "name": "Calf on the slant board",
+      "how": "ironlog-stretch-calf-how.jpg",
+      "how_woman": "ironlog-stretch-calf-how-woman.jpg"
+    },
+    {
+      "id": "armcircle",
+      "name": "Arm circles",
+      "how": "ironlog-stretch-armcircle-how.jpg",
+      "how_woman": "ironlog-stretch-armcircle-how-woman.jpg"
+    },
+    {
+      "id": "wristflex",
+      "name": "Wrist flexor",
+      "how": "ironlog-stretch-wristflex-how.jpg",
+      "how_woman": "ironlog-stretch-wristflex-how-woman.jpg"
+    },
+    {
+      "id": "wristext",
+      "name": "Wrist extensor",
+      "how": "ironlog-stretch-wristext-how.jpg",
+      "how_woman": "ironlog-stretch-wristext-how-woman.jpg"
+    },
+    {
+      "id": "overhead",
+      "name": "Overhead triceps + lat",
+      "how": "ironlog-stretch-overhead-how.jpg",
+      "how_woman": "ironlog-stretch-overhead-how-woman.jpg"
+    },
+    {
+      "id": "sleeper",
+      "name": "Sleeper stretch",
+      "how": null,
+      "how_woman": null
+    },
+    {
+      "id": "butterfly",
+      "name": "Butterfly",
+      "how": "ironlog-stretch-butterfly-how.jpg",
+      "how_woman": "ironlog-stretch-butterfly-how-woman.jpg"
+    },
+    {
+      "id": "sidelunge",
+      "name": "Side lunge stretch",
+      "how": "ironlog-stretch-sidelunge-how.jpg",
+      "how_woman": "ironlog-stretch-sidelunge-how-woman.jpg"
+    },
+    {
+      "id": "openbook",
+      "name": "Open book",
+      "how": "ironlog-stretch-openbook-how.jpg",
+      "how_woman": "ironlog-stretch-openbook-how-woman.jpg"
+    },
+    {
+      "id": "sidebend",
+      "name": "Standing side bend",
+      "how": "ironlog-stretch-sidebend-how.jpg",
+      "how_woman": "ironlog-stretch-sidebend-how-woman.jpg"
+    },
+    {
+      "id": "kneeschest",
+      "name": "Knees to chest",
+      "how": "ironlog-stretch-kneeschest-how.jpg",
+      "how_woman": "ironlog-stretch-kneeschest-how-woman.jpg"
+    },
+    {
+      "id": "childreach",
+      "name": "Child's pose side reach",
+      "how": "ironlog-stretch-childreach-how.jpg",
+      "how_woman": "ironlog-stretch-childreach-how-woman.jpg"
+    },
+    {
+      "id": "shin",
+      "name": "Kneeling shin",
+      "how": "ironlog-stretch-shin-how.jpg",
+      "how_woman": "ironlog-stretch-shin-how-woman.jpg"
+    },
+    {
+      "id": "footroll",
+      "name": "Foot roll",
+      "how": "ironlog-stretch-footroll-how.jpg",
+      "how_woman": "ironlog-stretch-footroll-how-woman.jpg"
     }
   ]
 }

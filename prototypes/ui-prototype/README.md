@@ -50,6 +50,8 @@ reload to start over.
     (beep at each part) → ⌄ (the mini bar) → Finish → Save. Back in Cardio → *Redo the talk test*
     → *⏩ skip 2 min* and answer 5 times. Progress → Body → **Do them now** (3 goal tests). Today →
     *Prehab* **Start**. You → Programs → *Sport*.
+15. **Pictures**: Settings → Look → *Exercise pictures* → **Woman**, then Train now or the
+    morning stretch: every picture and clip switches.
 
 ## What's real, what's fake
 
@@ -63,6 +65,7 @@ reload to start over.
 | Body limitations: safety filter before anything else, swaps named in the plan, pain 0–10 + next-morning check, red flags (ADR-026) | Joint stress per exercise is typed into `STRESS`; only the knee has a full stage ladder |
 | Skill detail and flare-ups: tap a body part; pain log per joint, pins on the map, red flags until cleared | Skill numbers come from `SKILL_INFO` sample data, not computed from the log |
 | First run: 10 steps, a draft saved only at the end, summary rows to change an answer ([spec ON-1…10](../../docs/ui-spec/09-onboarding-and-account.md)) | PAR-Q+ opens an info sheet; saving keeps the sample history |
+| Pictures: man or woman (Settings → Look → *Exercise pictures*), a picture for 23 of 24 stretches, pictures and clips for the 4 prehab moves (ADR-032) | The sleeper stretch has no picture; the prehab moves have no muscle diagram yet |
 | Coach+: goal tests (timer, steppers, choice), cardio program table built by one-change-per-step, talk test, cardio session with parts and intervals, prehab block, sport profile ([spec CP-1…6](../../docs/ui-spec/10-coach-plus.md)) | ⏩ skip buttons stand in for real minutes; only the badminton profile and the knee block are written |
 | Account screens: password rules (15+ characters, leaked-password check, Show), errors, login brake, sync states, sign out, restore + undo ([spec AC-1…5](../../docs/ui-spec/09-onboarding-and-account.md#account-screens-shared-rules)) | No network: a *Network* switch fakes it; magic words (`wrong`, `bad`) show errors; the leaked list is 6 samples; the CSV is a preview |
 | One "ready for…" offer at a time, with its reason (ADR-027) | The offer, goal-test results, cardio week and prehab block are fixed sample data, not computed |

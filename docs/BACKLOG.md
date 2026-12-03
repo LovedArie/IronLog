@@ -124,12 +124,16 @@ Same rules as TickTimer's backlog (TickTimer = the owner's earlier Qt timer app,
   - "Joints: pain" starts the pain check (P7). Answers feed the next plan.
   - Progression gates (P6) are shown as **unlocks**.
 - **F23** Exercise pictures in the app (ADR-025). Needs F2. *(M)*
-  - **Done:** 17 how-to pictures, 15 muscle diagrams and 17 clips in
-    `assets/exercises/`, listed in `exercises.json`. The UI prototype
-    already shows them (plan thumbnail, session card, how-to sheet).
+  - **Done:** 21 how-to pictures (17 exercises + 4 prehab moves), 15 muscle
+    diagrams and 21 clips; 23 of 24 stretches have a picture; **every
+    how-to picture also in a woman version** with the same pose (ADR-032).
+    All in `assets/exercises/`, listed in `exercises.json`. The UI prototype
+    shows them (plan thumbnail, session card, how-to sheet, stretch player,
+    Settings → Look → Exercise pictures).
   - **To do:** bundle them as Qt resources; thumbnail on plan rows, card in
-    the session, how-to sheet with 3 form cues; plank + dead-bug diagrams
-    (ChatGPT's filter refused them).
+    the session, how-to sheet with 3 form cues; diagrams for plank, dead bug
+    (refused by ChatGPT's filter) and the 4 prehab moves; a sleeper-stretch
+    picture.
 - **F24** **Daily stretch** (arc42 §8.17, ADR-028). Needs F2 (stretches in the catalog), F11 (logging). *(M)*
   - **Morning routine**, every day: 12 stretches, ~12 min. Guided player:
     one stretch per screen, hold timer per side, "switch sides" beep + buzz,

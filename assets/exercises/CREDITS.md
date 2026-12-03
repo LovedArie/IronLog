@@ -50,3 +50,59 @@ An earlier realistic skin-off anatomy chart was dropped: ChatGPT's content
 filter refused most edits of it. Three diagrams (cat-cow, hip flexor,
 walk) were made in a second chat from a pasted copy of the same diagram.
 Reverse lunge, step-up and leg press share one diagram (same muscles).
+
+## Batch 2 (2026-12-02): stretches, prehab moves, the woman
+
+Same tool, account and checks as above, in the owner's Chrome.
+25 + 42 images, each checked by eye.
+
+**Stretches (man)** — in the first chat ("Create Box Squat Image"), one
+message each:
+
+> Next asset, same character, same style, plain off-white background, no
+> text. A STRETCH: ONE pose only, centered, the whole body visible.
+> *STRETCH NAME, view: pose…* Gentle, safe, correct form. Anatomy must be
+> correct: two arms, two legs, five fingers per hand. Landscape 3:2.
+
+Floor stretches add "on a simple light-grey exercise mat"; the open book
+uses the two-pose layout. Cat-cow and the kneeling hip flexor reuse the
+exercise pictures. Redone once with more exact wording: figure-four (the
+bottom foot stayed on the mat), wrist flexor and extensor (looked the same
+from the side → front close-ups showing the palm / the back of the hand),
+child's pose side reach (reach not visible → top-down view). **Sleeper
+stretch: no picture** — three tries, the forearm never pointed up.
+
+**Prehab moves (man)** — the exercise template ("Next exercise, same
+character, same style, same layout…") for single-leg balance, slow
+step-down, side plank and bird dog.
+
+**The woman** — a new chat. First message, with the man's box-squat
+picture attached:
+
+> Create an image for a fitness app. Style: exactly the same Japanese anime
+> illustration style as the attached picture … Character (keep her exactly
+> the same in every future image): an original young athletic woman, lean
+> build, dark-navy hair in a high ponytail, white headband, red t-shirt,
+> navy leggings, white sneakers. Recreate the attached picture exactly, with
+> the same exercise, the same poses, the same layout, the same camera angle,
+> the same props and the same arrow, but with this woman instead of the man.
+
+**Colour drift and the fix.** Asking "next one" in the same chat let her
+hair and leggings turn purple, one picture at a time (12 of 22). The
+recipe that works: every message attaches **two** pictures — the man's
+picture (pose) and her box-squat picture (colours) — and says:
+
+> Recreate the FIRST attached picture exactly (same exercise, same poses,
+> layout, camera angle, props and arrows), but with the woman from the
+> SECOND attached picture instead of the man. Keep her exactly like the
+> second picture: same face, DARK NAVY hair in a high ponytail (not
+> purple), white headband, red t-shirt, NAVY BLUE leggings (not purple),
+> white sneakers. …
+
+Each result is checked automatically: the share of purple vs navy pixels,
+minus the same share in the man's picture (some mats are purple). Over
+25 points more → one retry ("Her hair and leggings came out purple…").
+
+**Files:** `ironlog-<id>-how-woman.jpg`, `ironlog-stretch-<id>-how.jpg`,
+`ironlog-stretch-<id>-how-woman.jpg`; clips `clips/ironlog-<id>-clip-woman.mp4`
+from `tools/make_clips.py --woman`.

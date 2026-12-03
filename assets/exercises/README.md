@@ -7,6 +7,8 @@ Two pictures and one clip per exercise ([ADR-025](../../docs/adr/ADR-025-exercis
 | `ironlog-<id>-how.jpg` | **How**: the IronLog character in side view, start pose → end pose |
 | `ironlog-<id>-muscles.jpg` | **Muscles**: front + back muscle diagram; main muscles dark blue, helpers light blue |
 | `clips/ironlog-<id>-clip.mp4` | **Clip** (~7 s, 720 × 960): start ↔ end pose twice, then the muscles with their names. Built by `tools/make_clips.py` |
+| `ironlog-<id>-how-woman.jpg`, `clips/ironlog-<id>-clip-woman.mp4` | The same picture and clip with the woman (same pose; [ADR-032](../../docs/adr/ADR-032-pictures-man-or-woman.md)) |
+| `ironlog-stretch-<id>-how.jpg`, `…-how-woman.jpg` | **Stretch**: one hold pose (the open book shows start → end). Cat-cow and the hip flexor use the exercise pictures |
 
 `ironlog-muscles-base.jpg` is the plain grey diagram every muscle picture
 was coloured from — paste it into a new ChatGPT chat to make more that match.
@@ -15,7 +17,8 @@ was coloured from — paste it into a new ChatGPT chat to make more that match.
 The app shows the muscle names as text too (never colour alone).
 
 All images: 1200 × 800 JPEG, made with ChatGPT image generation on
-2026-11-23 and checked by eye for form and anatomy errors. How they were
+2026-11-23 (batch 1) and 2026-12-02 (batch 2: stretches, prehab moves, the
+woman) and checked by eye for form and anatomy errors. How they were
 made, and how to make more that match: [CREDITS.md](CREDITS.md).
 
 ## Missing
@@ -23,6 +26,8 @@ made, and how to make more that match: [CREDITS.md](CREDITS.md).
 | Exercise | Missing | Why |
 |---|---|---|
 | Plank, Dead bug | muscle diagram | ChatGPT's content filter refused these two (false positive on the body diagram). Owner to decide: retry later, or use the app's text legend only |
+| Single-leg balance, Slow step-down, Side plank, Bird dog | muscle diagram | Not made yet (batch 2 did the how-to pictures); the app shows the muscle names |
+| Sleeper stretch | picture | ChatGPT drew the arm wrong three times; the app shows the text instructions |
 
 ## Adding an exercise
 

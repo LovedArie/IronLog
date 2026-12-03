@@ -265,6 +265,7 @@ textarea, input[type=text], input[type=password] { width:100%; min-height:var(--
 .field .hint.bad { color:var(--danger); font-weight:600; }   /* ▲ in the words too: never colour alone */
 input.code { font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; }
 /* Coach+ */
+.stretchpic { width:100%; aspect-ratio:3/2; object-fit:contain; border-radius:8px; background:#fbf8f6; display:block; margin-bottom:var(--s); }
 .ctable { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
 .ctable th { text-align:left; font-size:12px; color:var(--onVar); font-weight:600; padding:var(--xs) 2px; }
 .ctable td { padding:var(--s) 2px; border-top:1px solid var(--outlineVar, var(--surfaceVar)); }
@@ -319,6 +320,7 @@ const LB_TO_KG = 0.45359237;
 const S = {
   tab: "today", overlay: [], sheet: null, snack: null, fresh: true,
   game: true, theme: "system", reduceMotion: false, units: "lb",
+  picChar: "man",        // exercise and stretch pictures: "man" or "woman" (ADR-032)
   sounds: true, vibration: true, keepAwake: true,
   // Weekly plan: 3 strength + 2 cardio (from the goal program)
   week: [
@@ -522,7 +524,14 @@ function buildPlan(w) {
    ===================================================================== */
 // Published page: the files sit next to index.html. In the repo: two folders up.
 const PIC = location.pathname.includes("/prototypes/ui-prototype/") ? "../../assets/exercises/" : "assets/exercises/";
-const NO_DIAGRAM = new Set(["plank", "deadbug"]);   // ChatGPT's filter refused these two
+const NO_DIAGRAM = new Set(["plank", "deadbug", "slbal", "stepdown", "sideplank", "birddog"]);   // refused by ChatGPT's filter, or not made yet
+// Picture files (ADR-025, ADR-032): the woman's version adds "-woman" to the name
+const picSuffix = () => S.picChar === "woman" ? "-woman" : "";
+const howFile = id => `${PIC}ironlog-${id}-how${picSuffix()}.jpg`;
+const clipFile = id => `${PIC}clips/ironlog-${id}-clip${picSuffix()}.mp4`;
+// Stretches: their own picture, the exercise picture for cat-cow and hip flexor, none for the sleeper stretch
+const STRETCH_PIC = { catcow: "catcow", hipflex: "hipflex", sleeper: null };
+const stretchFile = id => { const k = id in STRETCH_PIC ? STRETCH_PIC[id] : `stretch-${id}`; return k && `${PIC}ironlog-${k}-how${picSuffix()}.jpg`; };
 const MUSCLE = {
   chest: "Chest", frontDelt: "Front shoulders", rearDelt: "Rear shoulders", biceps: "Biceps", triceps: "Triceps",
   forearms: "Forearms", abs: "Abs", obliques: "Obliques", hipFlexors: "Hip flexors", quads: "Quads",
@@ -530,6 +539,14 @@ const MUSCLE = {
 };
 // p = main muscles, s = helpers (same as exercises.json), cues = 3 form tips.
 const MEDIA = {
+  slbal: { p: ["glutes"], s: ["quads", "calves", "obliques"],
+    cues: ["Hands on hips, stand tall.", "Standing knee soft, over the middle of the foot.", "Hips stay level. Wall or chair nearby."] },
+  stepdown: { p: ["quads", "glutes"], s: ["hamstrings", "calves"],
+    cues: ["Low step, about 15 cm.", "3 s down; the heel just taps the floor.", "Knee stays over the middle toes."] },
+  sideplank: { p: ["obliques"], s: ["glutes", "abs", "frontDelt"],
+    cues: ["Elbow under the shoulder.", "Lift the hips: one straight line.", "Breathe. Knees down makes it easier."] },
+  birddog: { p: ["lowerBack", "glutes"], s: ["abs", "rearDelt", "hamstrings"],
+    cues: ["Hands under shoulders, knees under hips.", "Reach one arm and the opposite leg long.", "Back flat: no tilting the hips."] },
   boxsquat: { p: ["quads", "glutes"], s: ["hamstrings", "abs"],
     cues: ["Hold the dumbbell at your chest.", "Sit back until you touch the box — don't drop onto it.", "Knees follow your toes. Push the floor away to stand."] },
   goblet: { p: ["quads", "glutes"], s: ["abs", "upperBack"],
@@ -569,14 +586,14 @@ const exName = id => EX[id] ? EX[id].name : id;
 const muscleNames = list => list.map(k => MUSCLE[k]).join(", ");
 
 function howImg(id, cls = "") {
-  return `<img class="${cls}" src="${PIC}ironlog-${id}-how.jpg" loading="lazy" decoding="async"
+  return `<img class="${cls}" src="${howFile(id)}" loading="lazy" decoding="async"
     alt="How to do ${esc(exName(id))}: start position left, end position right">`;
 }
 /* Clip: loops silently. Reduce motion → it stays still until you press play.
    The poster is the how-to picture, so something shows before it loads. */
 function clipVideo(id, cls = "") {
   const play = S.reduceMotion ? "controls preload=\"none\"" : "autoplay loop preload=\"metadata\"";
-  return `<video class="${cls}" src="${PIC}clips/ironlog-${id}-clip.mp4" poster="${PIC}ironlog-${id}-how.jpg"
+  return `<video class="${cls}" src="${clipFile(id)}" poster="${howFile(id)}"
     ${play} muted playsinline aria-label="${esc(exName(id))}: start, end, then the muscles it works"></video>`;
 }
 function muscleImg(id, cls = "") {
@@ -1073,7 +1090,8 @@ function viewStretch() {
   return `${top}
     <div class="bar" style="margin:0 var(--l)"><i style="width:${st.i / n * 100}%"></i></div>
     <div class="scroll" data-scroll="stretch">
-      <div class="card"><div class="row between"><span class="over">${esc(x.area)}</span>${x.tight ? '<span class="badge new">TIGHT SPOT</span>' : ""}</div>
+      <div class="card">${(f => f ? `<img class="stretchpic" src="${f}" alt="${esc(x.name)}: ${esc(x.how)}" decoding="async">` : "")(stretchFile(R.ids[st.i]))}
+        <div class="row between"><span class="over">${esc(x.area)}</span>${x.tight ? '<span class="badge new">TIGHT SPOT</span>' : ""}</div>
         <div class="t-title mt">${esc(x.name)}</div><p class="muted" style="margin:6px 0 0">${esc(x.how)}</p></div>
       <div class="card" style="text-align:center">${ring}${label}
         ${x.reps ? "" : `<div class="row mt" style="justify-content:center"><button class="btn" data-a="stAdj" data-v="-15">−15 s</button><button class="btn" data-a="stAdj" data-v="15">+15 s</button><button class="btn text" data-a="stNext">Skip ›</button></div>`}
@@ -1700,7 +1718,8 @@ function viewSettings() {
         <div class="listrow" style="cursor:default"><span class="grow">Units</span>${seg("units", ["kg", "lb"])}</div>
         ${nav("Default rest", "90 s", "info", "rest")}${sw("keepAwake", "Keep screen on in session")}${sw("sounds", "Sounds")}${sw("vibration", "Vibration")}</div>
       <div class="card"><div class="over">Game</div>${sw("game", "Play it like a game")}${nav("Game rules v2 — how it works", "", "why", "xp")}</div>
-      <div class="card"><div class="over">Look</div><div class="listrow" style="cursor:default"><span class="grow">Theme</span>${seg("theme", ["System", "Light", "Dark"]).replace('width:180px', 'width:220px')}</div>${sw("reduceMotion", "Reduce motion")}</div>
+      <div class="card"><div class="over">Look</div><div class="listrow" style="cursor:default"><span class="grow">Theme</span>${seg("theme", ["System", "Light", "Dark"]).replace('width:180px', 'width:220px')}</div>${sw("reduceMotion", "Reduce motion")}
+        <div class="listrow" style="cursor:default"><span class="grow">Exercise pictures</span>${seg("picChar", ["Man", "Woman"])}</div></div>
       <div class="card"><div class="over">Privacy &amp; data</div>${nav("Account &amp; sync", syncBadge(), "openAcct", "account")}${nav("Photo lock &amp; key backup", S.recoverySaved ? "code saved" : "not set up", "info", "keys")}${nav("Backups &amp; CSV export", "7 on this phone", "openAcct", "backups")}</div>
       <div class="card"><div class="over">About</div>${nav("Not medical advice · credits", "", "info", "about")}</div>
       <div class="card"><div class="over">Prototype only</div>${nav("Replay first run", "ON-1…10", "onbStart", "replay")}

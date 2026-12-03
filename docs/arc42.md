@@ -584,18 +584,24 @@ keyboard's dictation: no speech code in v1.
 Every exercise shows two pictures (ADR-025): a **how-to picture** (the
 IronLog anime character, start pose → end pose) and a **muscle diagram**
 (main muscles dark blue, helpers light blue). Both are images made with ChatGPT and
-checked by eye; the code-drawn alternative (ADR-024) was rejected.
+checked by eye; the code-drawn alternative (ADR-024) was rejected. Every
+stretch has one how-to picture too (the sleeper stretch has none yet). Each
+how-to picture exists **twice, with identical poses: a man and a woman**;
+Settings → Look → *Exercise pictures* picks one (ADR-032). Muscle diagrams
+are shared.
 
 | Piece | Where | What it does |
 |---|---|---|
-| Image files | `assets/exercises/ironlog-<id>-how.jpg`, `…-muscles.jpg` | 1200 × 800 JPEG, ~65–140 KB each |
-| `exercises.json` | `assets/exercises/` | Exercise id → files + main/helper muscles; read with the catalog (F2) |
+| Image files | `assets/exercises/ironlog-<id>-how.jpg`, `…-how-woman.jpg`, `…-muscles.jpg`; stretches `ironlog-stretch-<id>-how(-woman).jpg` | 1200 × 800 JPEG, ~50–140 KB each |
+| `exercises.json` | `assets/exercises/` | Exercise id → files (both versions) + main/helper muscles; a `stretches` list; read with the catalog (F2) |
 | Qt resource file | `ui-qml/` (planned) | Bundles the images into the app, so they work offline |
-| Clip per exercise | built with ffmpeg (planned) | Switches between start and end pose at the exercise's tempo, then the muscle diagram |
+| Clip per exercise | `clips/`, built by `tools/make_clips.py` (`--woman` for her version) | Switches between start and end pose at the exercise's tempo, then the muscle diagram |
 | `CREDITS.md` | `assets/exercises/` | Tool, date, prompts, checks — how to make more that match |
 
 Rules: the muscle names are always shown as text too (never colour alone);
-a missing diagram falls back to the text legend (plank, dead bug today).
+a missing diagram falls back to the text legend (plank, dead bug and the
+four prehab moves today); a missing picture falls back to the text
+instructions (sleeper stretch).
 
 **Three muscle vocabularies, one mapping (F2).** `exercises.json` uses 16
 display names; the core has 10 `MuscleGroup` values; the game has 8 skills.
@@ -761,6 +767,7 @@ Older, longer reasoning for ADR-001 to 009 is also in
 | [029](adr/ADR-029-cardio-program.md) | Cardio program from a talk-test baseline | Accepted | 2026-12-02 |
 | [030](adr/ADR-030-sport-profile-and-prehab.md) | Sport profiles and prehab blocks as data | Accepted | 2026-12-02 |
 | [031](adr/ADR-031-exercise-choice-filter-then-score.md) | Exercise choice — safety filters first, then a score | Accepted | 2026-12-02 |
+| [032](adr/ADR-032-pictures-man-or-woman.md) | Exercise and stretch pictures in a man and a woman version | Proposed | 2026-12-02 |
 
 **Proposed** decisions are waiting for evidence: ADR-012 (QML) on the I4
 spike, ADR-016 (QHttpServer) on F15.

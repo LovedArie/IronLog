@@ -58,3 +58,4 @@ table; the **reasoning lives here**.
 | [029](ADR-029-cardio-program.md) | Cardio program from a talk-test baseline | Accepted | 2026-12-02 |
 | [030](ADR-030-sport-profile-and-prehab.md) | Sport profiles and prehab blocks as data | Accepted | 2026-12-02 |
 | [031](ADR-031-exercise-choice-filter-then-score.md) | Exercise choice — safety filters first, then a score | Accepted | 2026-12-02 |
+| [032](ADR-032-pictures-man-or-woman.md) | Exercise and stretch pictures in a man and a woman version | Proposed | 2026-12-02 |

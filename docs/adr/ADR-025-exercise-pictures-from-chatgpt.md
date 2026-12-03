@@ -45,6 +45,9 @@ for the muscle picture as an anatomy view, not the character, and for videos.
 - The UI prototype shows the real files (plan thumbnail, session card with
   the clip, how-to sheet); the code-drawn pictures were removed from it.
 
+See also: ADR-032 (a woman version of every how-to picture, plus the
+stretches and prehab moves).
+
 ## Alternatives considered
 
 - **Code-drawn pictures (ADR-024)** — owner rejected the look.

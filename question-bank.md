@@ -974,3 +974,19 @@ on your own, or to pull from when you *ask* to be quizzed.
 > So the message only appears if something else renders within 5 s;
 > otherwise the snack timer clears it unseen. Fix: call `snack()` **before** `go()`. The prototype had
 > this bug in three older places, including the flare-up result.
+
+**M60 🟡 Why is each woman picture made from the man's picture, not from a text description?**
+> Attaching the man's picture fixes the exercise, poses, angle, props and
+> arrows, so only the character changes. Form cues then read the same in
+> both versions, and the shared muscle diagram still fits (ADR-032).
+
+**M61 🔴 Spot the issue: the woman's pictures were made one after another in one chat, and later ones had purple hair and leggings.**
+> Each picture copied the colours of the one before it, so small shifts
+> added up (12 of 22 drifted). Fix: attach her first picture as a colour
+> reference to every request, and check each result automatically
+> (purple vs navy pixels, minus the man's picture, because some mats are
+> purple). A fixed reference stops errors from adding up.
+
+**M62 🟢 Why are the muscle diagrams shared between the man and the woman?**
+> They are flat diagrams of muscle groups, not pictures of a person, so
+> one set fits both and there is half the work for each new exercise.
