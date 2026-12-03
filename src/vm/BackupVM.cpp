@@ -10,6 +10,7 @@
 #include "core/Csv.h"
 #include "services/Exporter.h"
 #include "services/LogJson.h"
+#include "services/Persist.h"
 #include "vm/LogText.h"
 
 using namespace ironlog;
@@ -50,6 +51,7 @@ bool BackupVM::backupNow() {
     for (const Store::Backup& b : store.backups())
         if (b.date == today) QFile::remove(b.path);
     const bool ok = store.backupDaily(today);
+    persist::flush();
     emit backupsChanged();
     return ok;
 }

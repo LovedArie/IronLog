@@ -1,5 +1,7 @@
 #include "vm/Prefs.h"
 
+#include "services/Persist.h"
+
 namespace {
 QString g_file;
 Prefs* g_prefs = nullptr;
@@ -32,5 +34,9 @@ QVariant Prefs::get(const QString& key, const QVariant& fallback) const {
 void Prefs::set(const QString& key, const QVariant& value) {
     if (m_settings->value(key) == value) return;
     m_settings->setValue(key, value);
+    if (ironlog::persist::isWeb()) {
+        m_settings->sync();   // write the INI file now, not "later"
+        ironlog::persist::flush();
+    }
     emit changed();
 }

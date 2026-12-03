@@ -1,0 +1,320 @@
+<!doctype html>
+<!--
+  IronLog web app — the page around the Qt for WebAssembly build.
+  tools/build-wasm.bat copies this file to build-wasm/serve/ and fills in
+  @VERSION@ and @WASM_BYTES@. Read docs/WEB.md before changing it.
+
+  What this page does that Qt's own page does not:
+    1. Saved data. It mounts IndexedDB on /ironlog and loads it BEFORE the
+       app's main() runs; the app asks for a copy back after every save.
+    2. A boot screen with real progress, and errors shown ON THE PAGE
+       (an iPhone has no console).
+    3. Add to Home Screen: manifest, icons, a phone viewport.
+    4. Debug switches:  ?probe  (numbers drawn over the app)
+                        ?nostore (skip the storage mount)
+
+  Every path is relative, so the folder works under /app/ or anywhere.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>IronLog</title>
+  <!-- 1 CSS pixel = 1 Qt pixel, no zoom, and use the whole screen (notch area too). -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="IronLog">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/ironlog-192.png">
+  <style>
+    :root { --bg: #F7F8FA; --ink: #1B1D21; --muted: #5C6370; --primary: #2F5BD0; --track: #DDE1E8; --bad: #B3261E; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #111316; --ink: #E6E8EC; --muted: #9AA1AD; --primary: #9DB6FF; --track: #2A2E35; --bad: #FFB4AB; }
+    }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+    }
+    /* Keep the app out from under the notch and the home bar. */
+    body {
+      box-sizing: border-box;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    #screen { width: 100%; height: 100%; }
+    #boot {
+      position: fixed; inset: 0; z-index: 10; background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      padding: 24px; box-sizing: border-box; text-align: center;
+    }
+    #boot img { width: 96px; height: 96px; border-radius: 22px; }
+    #boot h1 { margin: 0; font-size: 22px; }
+    #bar { width: min(260px, 70vw); height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+    #fill { width: 0; height: 100%; background: var(--primary); transition: width .15s linear; }
+    #status { color: var(--muted); font-size: 14px; min-height: 1.4em; }
+    #error {
+      display: none; max-width: 520px; color: var(--bad); font-size: 14px; white-space: pre-wrap;
+      word-break: break-word; text-align: left; user-select: text; -webkit-user-select: text;
+    }
+    #reload {
+      display: none; border: 0; border-radius: 24px; padding: 12px 28px; font: inherit; font-weight: 700;
+      background: var(--primary); color: var(--bg);
+    }
+    #warn {
+      display: none; position: fixed; left: 12px; right: 12px; z-index: 20; top: calc(12px + env(safe-area-inset-top));
+      padding: 12px 16px; border-radius: 12px; background: #5A1D1A; color: #fff; font-size: 14px;
+    }
+    #probe {
+      display: none; position: fixed; z-index: 30; left: 8px; top: calc(8px + env(safe-area-inset-top));
+      padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .82); color: #7CFC9A;
+      font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre; pointer-events: none;
+      max-width: calc(100vw - 16px); box-sizing: border-box; overflow: hidden;
+    }
+    /* Only read by the probe: how big the safe-area insets are. */
+    #insets { position: fixed; visibility: hidden; pointer-events: none;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  </style>
+</head>
+<body>
+  <div id="screen"></div>
+
+  <div id="boot">
+    <img src="icons/ironlog-192.png" alt="">
+    <h1>IronLog</h1>
+    <div id="bar"><div id="fill"></div></div>
+    <div id="status">Starting…</div>
+    <div id="error"></div>
+    <button id="reload" type="button" onclick="location.reload()">Try again</button>
+    <noscript>IronLog needs JavaScript. Please turn it on.</noscript>
+  </div>
+  <div id="warn"></div>
+  <div id="probe"></div>
+  <div id="insets"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var VERSION = '@VERSION@';
+    var WASM_FILE = 'IronLog.wasm';
+    var WASM_BYTES = Number('@WASM_BYTES@') || 0;   // the real size: right even when the server compresses
+    var DATA_DIR = '/ironlog';                      // the same folder as persist::dataDir() in Persist.cpp
+    var MOUNT_TIMEOUT_MS = 10000;
+
+    var query = new URLSearchParams(location.search);
+    var NOSTORE = query.has('nostore');
+    var PROBE = query.has('probe');
+
+    var el = function (id) { return document.getElementById(id); };
+    var started = false;
+
+    // The state of saved data. The app reaches it as Module.ironlogStore
+    // (Persist.cpp calls flush()); the probe prints it.
+    var store = {
+      skipped: NOSTORE, mounted: false, loaded: false, files: 0, saves: 0, error: '',
+      persistent: 'not asked', busy: false, again: false,
+      flush: function () {}                          // replaced once the store is loaded
+    };
+
+    // ---- what the user sees while it loads, and when it breaks ----
+    function status(text) { el('status').textContent = text; }
+    function progress(got) {
+      if (WASM_BYTES > 0) {
+        var part = Math.min(1, got / WASM_BYTES);
+        el('fill').style.width = (part * 100).toFixed(1) + '%';
+        status('Downloading… ' + Math.round(part * 100) + ' %');
+      } else {
+        status('Downloading… ' + (got / 1048576).toFixed(1) + ' MB');
+      }
+    }
+    function fail(text) {
+      el('boot').style.display = 'flex';
+      el('bar').style.display = 'none';
+      status(started ? 'IronLog stopped.' : 'IronLog could not start.');
+      var box = el('error');
+      box.style.display = 'block';
+      if (box.textContent.indexOf(text) < 0) box.textContent = (box.textContent ? box.textContent + '\n' : '') + text;
+      el('reload').style.display = 'inline-block';
+    }
+    function warn(text) {
+      var box = el('warn');
+      box.textContent = text + '  (tap to hide)';
+      box.style.display = 'block';
+      box.onclick = function () { box.style.display = 'none'; };
+    }
+    // Qt ends main() by throwing "unwind"; that is its normal way, not an error.
+    function isNoise(text) { return /unwind|ExitStatus/.test(String(text)); }
+    window.addEventListener('error', function (e) {
+      if (isNoise(e.message)) return;
+      fail(e.message + (e.filename ? '\n' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var why = e.reason && (e.reason.message || e.reason);
+      if (!isNoise(why)) fail(String(why));
+    });
+
+    // ---- 1. download the .wasm, counting bytes for the progress bar ----
+    function fetchWasm() {
+      return fetch(WASM_FILE).catch(function (e) {
+        throw new Error('Could not download the app (' + (e.message || e) + '). Check the connection.');
+      }).then(function (response) {
+        if (!response.ok) throw new Error('Could not download ' + WASM_FILE + ' (HTTP ' + response.status + ').');
+        if (!response.body || !window.ReadableStream || !WebAssembly.compileStreaming)
+          return response.arrayBuffer().then(function (bytes) { return WebAssembly.compile(bytes); });
+        var reader = response.body.getReader();
+        var got = 0;
+        var counted = new ReadableStream({
+          pull: function (out) {
+            return reader.read().then(function (chunk) {
+              if (chunk.done) { status('Preparing…'); out.close(); return; }
+              got += chunk.value.byteLength;
+              progress(got);
+              out.enqueue(chunk.value);
+            });
+          },
+          cancel: function (why) { return reader.cancel(why); }
+        });
+        return WebAssembly.compileStreaming(new Response(counted, { headers: { 'Content-Type': 'application/wasm' } }));
+      });
+    }
+
+    // ---- 2. saved data: IndexedDB mounted on DATA_DIR, loaded before main() ----
+    function countFiles(FS, dir) {
+      var n = 0;
+      FS.readdir(dir).forEach(function (name) {
+        if (name === '.' || name === '..') return;
+        var path = dir + '/' + name;
+        if (FS.isDir(FS.stat(path).mode)) n += countFiles(FS, path); else n += 1;
+      });
+      return n;
+    }
+    function mountStore(instance) {
+      return new Promise(function (done) {
+        if (NOSTORE) { done(); return; }
+        var FS = instance.FS;
+        var finished = false;
+        var finish = function (error) {
+          if (finished) return;
+          finished = true;
+          if (error) {
+            store.error = error;
+            warn('This browser is not keeping IronLog\'s data (' + error + '). Changes will be lost when the page closes.');
+          } else {
+            store.loaded = true;
+            try { store.files = countFiles(FS, DATA_DIR); } catch (e) {}
+            store.flush = function () {
+              // One copy at a time; saves that arrive meanwhile share one more copy.
+              if (store.busy) { store.again = true; return; }
+              store.busy = true;
+              FS.syncfs(false, function (err) {
+                store.busy = false;
+                if (err) {
+                  store.error = 'save: ' + err;
+                  warn('IronLog could not save to this browser (' + err + ').');
+                } else {
+                  store.saves += 1;
+                }
+                if (store.again) { store.again = false; store.flush(); }
+              });
+            };
+          }
+          done();
+        };
+        try {
+          if (!instance.IDBFS) throw new Error('IDBFS is not in this build');
+          try { FS.mkdir(DATA_DIR); } catch (e) { /* already there */ }
+          FS.mount(instance.IDBFS, {}, DATA_DIR);
+          store.mounted = true;
+        } catch (e) {
+          finish('mount: ' + (e.message || e));
+          return;
+        }
+        // If the load never answers, start anyway but never save: a late
+        // answer must not let an empty folder replace good data.
+        setTimeout(function () { finish('load: no answer from IndexedDB'); }, MOUNT_TIMEOUT_MS);
+        FS.syncfs(true, function (err) { finish(err ? 'load: ' + err : ''); });
+      });
+    }
+    // Leaving the page (or the app going to the background): one more copy.
+    document.addEventListener('visibilitychange', function () { if (document.hidden) store.flush(); });
+    window.addEventListener('pagehide', function () { store.flush(); });
+
+    // ---- 3. ?probe: the numbers a phone can't show any other way ----
+    function standalone() {
+      return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    }
+    function drawProbe() {
+      var vv = window.visualViewport;
+      var scr = el('screen').getBoundingClientRect();
+      var pad = getComputedStyle(el('insets'));
+      var yes = function (b) { return b ? 'yes' : 'NO'; };
+      el('probe').textContent = [
+        'IronLog ' + VERSION + ' probe',
+        'window   ' + innerWidth + ' x ' + innerHeight + (vv ? '   visual ' + Math.round(vv.width) + ' x ' + Math.round(vv.height) : ''),
+        'app area ' + Math.round(scr.width) + ' x ' + Math.round(scr.height),
+        'screen   ' + screen.width + ' x ' + screen.height + '   dpr ' + (window.devicePixelRatio || 1),
+        'insets   t' + parseInt(pad.paddingTop) + ' r' + parseInt(pad.paddingRight) + ' b' + parseInt(pad.paddingBottom) + ' l' + parseInt(pad.paddingLeft),
+        'layout   ' + (scr.width >= 840 ? 'wide (rail)' : 'phone (bottom tabs)'),
+        'home-screen app  ' + (standalone() ? 'yes' : 'no'),
+        'store    ' + (store.skipped ? 'SKIPPED (?nostore)' : 'mounted ' + yes(store.mounted) + ' · loaded ' + yes(store.loaded)),
+        '         files at start ' + store.files + ' · saves ' + store.saves,
+        '         browser promised to keep it: ' + store.persistent,
+        store.error ? 'ERROR    ' + store.error : 'no storage error',
+        'started  ' + yes(started)
+      ].join('\n');
+    }
+    if (PROBE) {
+      el('probe').style.display = 'block';
+      drawProbe();
+      setInterval(drawProbe, 500);
+    }
+
+    // ---- 4. start ----
+    function start() {
+      if (typeof qtLoad !== 'function' || typeof window.IronLog_entry !== 'function') {
+        fail('A file of the app did not load (IronLog.js or qtloader.js). Check the connection and try again.');
+        return;
+      }
+      status('Downloading…');
+      qtLoad({
+        ironlogStore: store,
+        qt: {
+          module: fetchWasm(),
+          containerElements: [el('screen')],
+          // Qt calls main() after this promise: so the saved data is in place first.
+          entryFunction: function (config) {
+            return window.IronLog_entry(config).then(function (instance) {
+              status(NOSTORE ? 'Starting…' : 'Loading your data…');
+              return mountStore(instance).then(function () { return instance; });
+            });
+          },
+          onExit: function (exit) {
+            if (exit.crashed) fail(started ? 'The app crashed: ' + (exit.text || 'no details') : (exit.text || 'no details'));
+            else if (exit.code) fail('The app closed with code ' + exit.code + '.');
+          }
+        }
+      }).then(function () {
+        started = true;
+        el('boot').style.display = 'none';
+        // Ask the browser not to clear this site's data when space is short.
+        if (!NOSTORE && navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().then(function (kept) { store.persistent = kept ? 'yes' : 'no'; },
+                                           function () { store.persistent = 'unknown'; });
+        }
+      }).catch(function (e) {
+        if (!isNoise(e && e.message)) fail(String((e && e.message) || e));
+      });
+    }
+    window.addEventListener('load', start);
+  })();
+  </script>
+  <!-- If one of these fails to load, start() says so on the page. -->
+  <script src="IronLog.js"></script>
+  <script src="qtloader.js"></script>
+</body>
+</html>

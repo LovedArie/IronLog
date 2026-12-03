@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QSet>
 #include <algorithm>
 #include <cmath>
 
@@ -13,6 +14,7 @@
 #endif
 
 #include "core/SampleData.h"
+#include "services/Persist.h"
 #include "services/QtConvert.h"
 #include "vm/Prefs.h"
 
@@ -20,13 +22,30 @@ using namespace ironlog;
 
 namespace {
 
+// Web build: the pictures are plain files next to index.html, fetched by URL
+// when a screen shows one. A URL can't be asked "do you exist?", so the build
+// puts the list of file names into the app (CMakeLists, if(EMSCRIPTEN)).
+const QSet<QString>& webPictures() {
+    static const QSet<QString> names = [] {
+        QSet<QString> out;
+        QFile list(QStringLiteral(":/assets/exercises/pictures.txt"));
+        if (list.open(QIODevice::ReadOnly))
+            for (const QByteArray& line : list.readAll().split('\n'))
+                if (!line.trimmed().isEmpty()) out.insert(QString::fromUtf8(line.trimmed()));
+        return out;
+    }();
+    return names;
+}
+
 // Where the pictures are: inside the executable (phones, releases), next to
-// it (a deployed zip), or in the source tree (developer builds).
+// it (a deployed zip), in the source tree (developer builds), or on the web
+// server (the web build).
 QString assetRoot() {
 #ifdef IRONLOG_BUNDLED_ASSETS
     return QStringLiteral(":/assets");
 #else
     static const QString root = [] {
+        if (!webPictures().isEmpty()) return persist::webBase() + "assets";
         const QString beside = QCoreApplication::applicationDirPath() + "/assets";
         if (QFileInfo::exists(beside + "/exercises")) return beside;
         return QStringLiteral(IRONLOG_SOURCE_DIR "/assets");
@@ -38,6 +57,7 @@ QString assetRoot() {
 QUrl urlOf(const QString& path) {
     if (path.isEmpty()) return {};
     if (path.startsWith(":/")) return QUrl("qrc" + path);
+    if (path.startsWith("http")) return QUrl(path);
     return QUrl::fromLocalFile(path);
 }
 
@@ -169,6 +189,7 @@ QStringList App::skills() const {
 
 QString App::picture(const QString& file) const {
     const QString path = assetRoot() + "/exercises/" + file;
+    if (path.startsWith("http")) return webPictures().contains(file) ? path : QString();
     return QFile::exists(path) ? path : QString();
 }
 
