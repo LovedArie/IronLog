@@ -412,3 +412,30 @@ bundled sound through Qt Multimedia.
 **PREVENT**
 Before calling a `QApplication` function from the QML app, check the class
 it is declared in.
+
+---
+
+### QML: the screen doesn't update after a change, though the binding "mentions" `App.rev`
+
+**SYMPTOM**
+`property var plan: { App.rev; return PlanVM.current() }` shows the right
+data at start and never again: a swapped exercise, a dismissed offer or a
+toggled chip only appears after the screen is reopened. No warning.
+
+**CAUSE**
+A binding re-runs when a property it **read** changes. The QML compiler
+(qmlcachegen, on by default in `qt_add_qml_module`) removes the statement
+`App.rev;` because its value is never used, so the read never happens and
+nothing is tracked. Three feature slices hit this independently.
+
+**FIX**
+Use the value. `App.watch(x)` is an empty C++ function for exactly this:
+```qml
+property var plan: { App.watch(App.rev); return PlanVM.current() }
+readonly property var offer: App.rev >= 0 ? RulesVM.currentOffer() : ({})   // also fine
+```
+
+**PREVENT**
+Never write a bare `something;` in a binding to "touch" it. After any
+change to a view model, drive the change from a `--init` script and
+screenshot the screen that was already open.

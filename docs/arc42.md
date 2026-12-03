@@ -125,11 +125,12 @@ vision: [01_Vision.md](01_Vision.md). Use cases: [02_UseCaseModel.md](02_UseCase
 
 | Block | Tech | Responsibility | Status |
 |---|---|---|---|
-| `core/` | Pure C++17 | All training knowledge: log, catalog, stats, body limitations, planner, rules engine, game, sync merge | ✅ log, catalog, stats |
-| `data/` | JSON, bundled as Qt resources | Training content: exercise catalog, goal programs, stage ladders, stretch routines, sport profiles, gates and triggers (§8.22) | planned |
-| `services/` | Qt Core + Network | Controller (every write), JSON store, sync, auth, view models | ✅ controller, store |
-| `ui-qml/` | Qt Quick | Phone-first screens: tabs **Today · Log · Progress · You** (ADR-023); Train now questions, guided session + mini bar, "How was it?", Why? sheet | planned |
-| `ui/` | Qt Widgets | v0.1 desktop UI; retired when QML reaches parity | ✅ |
+| `core/` | Pure C++17 | All training knowledge: log, catalog, stats, body limitations, planner, rules engine, game, sync merge | ✅ all but the server-side use of merge |
+| `data/` | JSON, bundled as Qt resources | Training content: exercise catalog, goal programs, stage ladders, stretch routines, sport profiles, gates and triggers (§8.22) | ✅ |
+| `services/` | Qt Core + Network | Controller (every write), JSON store, content loaders, export; sync and auth | ✅ all but sync and auth |
+| `vm/` | Qt Qml | View models: QML singletons that turn the log into plain data for screens | ✅ |
+| `ui-qml/` | Qt Quick | Phone-first screens: tabs **Today · Log · Progress · You** (ADR-023); Train now questions, guided session + mini bar, "How was it?", Why? sheet | ✅ (Windows desktop build; phone builds not run yet) |
+| `ui/` | Qt Widgets | v0.1 desktop UI | removed (H1) |
 | `server/` | Qt Core + HttpServer | Accounts, sessions, revisioned log storage | planned |
 
 **Rule**: dependencies point down only (`ui → services → core`). The server

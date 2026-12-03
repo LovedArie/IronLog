@@ -24,6 +24,26 @@ Same rules as TickTimer's backlog (TickTimer = the owner's earlier Qt timer app,
 
 ---
 
+## Status on branch `qml-app` (2026-12-03)
+
+The QML app was built in one pass from this backlog and the UI spec. The
+lines below are **not deleted yet**: delete each one after you have tried it
+on your own PC (and a phone, where it matters).
+
+| State | Items |
+|---|---|
+| Built, with tests and headless screenshots | F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F18, F24, F25, F26, F27, F28, H1 |
+| Built in part | **F21** photos: import from a file, gallery, compare; no camera, no encryption, no recovery code · **F23** pictures and diagrams shown; clips only with Qt Multimedia · **F16** only `sync::merge` and its tests · **F17** only first run and the "This phone only" account screen |
+| Not started | I4 (no Android or WebAssembly build was run), I5, I6, I7, F15 |
+
+Known gaps inside the built items: accepted offers for a lighter week,
+jogging, the upper/lower split and the prehab stage-up are stored but not
+yet read by the planner; a running walk or talk test does not survive an app
+restart; the game-off wording of the fading notice (TD-2) is missing; file
+and folder dialogs and the kg paths were not exercised by a screenshot.
+
+---
+
 ## Roadmap
 
 | Milestone | Theme | Items | Why in this order |
