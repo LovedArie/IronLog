@@ -3,7 +3,7 @@
 // CP-6). QML singleton. Every function is a fact about the log: mention
 // App.rev in the binding so it re-runs.
 //
-//     property var block: { App.rev; return CoachVM.prehab() }
+//     property var block: { App.watch(App.rev); return CoachVM.prehab() }
 
 #include <QObject>
 #include <QQmlEngine>

@@ -8,7 +8,7 @@ AppScreen {
     id: root
     title: "Progress photos"
     property bool covered: true
-    property var days: { App.rev; return PhotoVM.days() }
+    property var days: { App.watch(App.rev); return PhotoVM.days() }
     readonly property var poses: PhotoVM.poses()
 
     Connections {

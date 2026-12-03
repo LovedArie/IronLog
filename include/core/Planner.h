@@ -31,6 +31,9 @@ struct Context {
     // the view model. Empty = ramp1 … ramp4.
     std::string sportName;                 // "Badminton"
     std::vector<std::string> sportWarmup;  // exercise ids
+    // Exercises behind a "ready for…" gate that hasn't passed yet (ADR-027).
+    // The rules engine names them; the planner never plans or offers them.
+    std::vector<std::string> locked;
 };
 
 struct PlanItem {

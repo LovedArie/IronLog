@@ -7,9 +7,9 @@ import QtQuick
 // `active` is false when none applies; the card then takes no space.
 Card {
     id: root
-    property var pause: { App.rev; return GameVM.pause() }
-    property bool offer: { App.rev; return GameVM.pauseOffer() }
-    property var fade: { App.rev; return App.gameOn ? GameVM.fadingNotice() : ({}) }
+    property var pause: { App.watch(App.rev); return GameVM.pause() }
+    property bool offer: { App.watch(App.rev); return GameVM.pauseOffer() }
+    property var fade: { App.watch(App.rev); return App.gameOn ? GameVM.fadingNotice() : ({}) }
     readonly property string mode: pause.active ? "pause" : offer ? "offer" : fade.skill !== undefined ? "fade" : ""
     readonly property bool active: mode !== ""
 

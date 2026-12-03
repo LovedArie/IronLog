@@ -6,10 +6,10 @@ TabPage {
     id: root
     title: "You"
     readonly property bool game: App.gameOn
-    property var sheet: { App.rev; return GameVM.sheet() }
-    property var pause: { App.rev; return GameVM.pause() }
-    property var programs: { App.rev; return GameVM.programsCard() }
-    property var unlocks: { App.rev; return GameVM.unlocks() }
+    property var sheet: { App.watch(App.rev); return GameVM.sheet() }
+    property var pause: { App.watch(App.rev); return GameVM.pause() }
+    property var programs: { App.watch(App.rev); return GameVM.programsCard() }
+    property var unlocks: { App.watch(App.rev); return GameVM.unlocks() }
     property bool showAll: false
 
     // Skills for the list: fading first, then the highest level.

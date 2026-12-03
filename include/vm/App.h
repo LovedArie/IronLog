@@ -5,7 +5,11 @@
 // emits logChanged(); App then bumps `rev`. A binding that reads the log
 // mentions App.rev so it re-runs:
 //
-//     property var plan: { App.rev; return PlanVM.current() }
+//     property var plan: { App.watch(App.rev); return PlanVM.current() }
+//
+// watch() does nothing; it only makes the binding USE the value. A bare
+// `App.rev;` statement is dropped by the QML compiler, and the binding then
+// never re-runs (see TROUBLESHOOTING).
 //
 // View models return plain data (QVariantMap / QVariantList) — screens only
 // display it, and call Q_INVOKABLE actions to change things.
@@ -54,6 +58,7 @@ public:
     QString notice() const;
     bool hasMultimedia() const;
 
+    Q_INVOKABLE void watch(const QVariant&) const {}   // see the note at the top
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
 

@@ -4,7 +4,7 @@ import QtQuick
 //   Nav.open("Prehab")
 AppScreen {
     id: root
-    property var block: { App.rev; return CoachVM.prehab() }
+    property var block: { App.watch(App.rev); return CoachVM.prehab() }
     title: "Prehab"
     subtitle: block.valid ? block.reason : ""
     backAction: () => Nav.shell.popScreen()

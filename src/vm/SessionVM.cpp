@@ -1,6 +1,7 @@
 #include "vm/SessionVM.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "core/Stats.h"
 #include "services/QtConvert.h"
@@ -13,6 +14,13 @@ namespace {
 
 constexpr int kCountdownMs = 3000;       // 3-2-1 before a hold
 constexpr int kDefaultRestSec = 90;      // the plan's 60–90 s; Settings can change it
+
+// Settings → Default rest (Profile kv "rest.seconds"), for items without their own.
+int settingsRest(const Profile& p) {
+    const auto it = p.kv.find("rest.seconds");
+    const int v = it == p.kv.end() ? 0 : std::atoi(it->second.c_str());
+    return v > 0 ? v : kDefaultRestSec;
+}
 
 bool usesDumbbells(const Exercise* e) {
     if (!e) return false;
@@ -230,7 +238,7 @@ void SessionVM::startRest() {
     const bool lastSet = static_cast<int>(doneSets(m_sessionId, it->exerciseId).size()) >= it->sets;
     const bool lastItem = m_index == static_cast<int>(m_items.size()) - 1;
     if (lastSet && lastItem) { m_restEnds = m_restTotal = 0; m_restBeeped = true; return; }
-    const int sec = it->rest > 0 ? it->rest : Prefs::instance()->get("restSeconds", kDefaultRestSec).toInt();
+    const int sec = it->rest > 0 ? it->rest : settingsRest(m_c->log().profile);
     m_restTotal = qint64(std::max(5, sec)) * 1000;
     m_restEnds = m_c->nowMs() + m_restTotal;
     m_restBeeped = false;

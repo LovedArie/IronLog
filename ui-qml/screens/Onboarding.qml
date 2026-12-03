@@ -15,7 +15,7 @@ AppScreen {
     readonly property var steps: ["welcome", "goal", "days", "places", "body", "sport", "start", "game", "ready", "summary"]
     readonly property string stepName: steps[step - 1]
     readonly property var d: ProfileVM.draft
-    readonly property bool ok: { d; return ProfileVM.stepOk(stepName) }
+    readonly property bool ok: { App.watch(d); return ProfileVM.stepOk(stepName) }
     readonly property bool skippable: stepName === "body" || stepName === "sport"
 
     title: step === 1 ? "Welcome" : "Set up"
@@ -444,7 +444,7 @@ AppScreen {
             Card {
                 padding: Theme.m; spacing: 0
                 Repeater {
-                    model: { root.d; return ProfileVM.summary() }
+                    model: { App.watch(root.d); return ProfileVM.summary() }
                     ListRow {
                         required property int index
                         required property var modelData
@@ -457,7 +457,7 @@ AppScreen {
                 }
             }
             Repeater {
-                model: { root.d; return ProfileVM.notes() }
+                model: { App.watch(root.d); return ProfileVM.notes() }
                 Card {
                     required property string modelData
                     accent: "info"

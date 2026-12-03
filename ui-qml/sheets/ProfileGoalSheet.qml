@@ -4,7 +4,7 @@ import QtQuick
 Sheet {
     id: root
     title: "Goal program"
-    readonly property string current: { App.rev; return ProfileVM.profile().goal }
+    readonly property string current: { App.watch(App.rev); return ProfileVM.profile().goal }
     Repeater {
         model: ProfileVM.goals()
         ChoiceCard {

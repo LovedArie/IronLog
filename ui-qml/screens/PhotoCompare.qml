@@ -5,13 +5,13 @@ import QtQuick
 AppScreen {
     id: root
     title: "Compare"
-    property var days: { App.rev; return PhotoVM.days() }          // newest first
+    property var days: { App.watch(App.rev); return PhotoVM.days() }          // newest first
     readonly property var oldestFirst: days.slice().reverse()
     property string isoA: days.length > 0 ? days[days.length - 1].iso : ""
     property string isoB: days.length > 0 ? days[0].iso : ""
     property string pose: "front"
     property int mode: 0                                           // 0 slider · 1 side by side
-    property var pair: { App.rev; return PhotoVM.compare(root.isoA, root.isoB, root.pose) }
+    property var pair: { App.watch(App.rev); return PhotoVM.compare(root.isoA, root.isoB, root.pose) }
     readonly property bool hasA: !!pair.a.id && !pair.a.missing
     readonly property bool hasB: !!pair.b.id && !pair.b.missing
 

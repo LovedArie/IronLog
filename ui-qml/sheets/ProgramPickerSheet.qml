@@ -5,7 +5,7 @@ import QtQuick
 // per-muscle targets, never the log.
 Sheet {
     id: root
-    property var list: { App.rev; return GameVM.programs() }
+    property var list: { App.watch(App.rev); return GameVM.programs() }
     title: "Goal program"
     Txt { width: parent.width; kind: "label"; muted: true; text: "Sets your week and your per-muscle targets. You can change it any time; nothing you logged is lost." }
     Repeater {

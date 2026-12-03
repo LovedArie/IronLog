@@ -508,3 +508,16 @@ TEST_CASE("Planner: the cool-down names add-on stretches for areas not stretched
     log.mobility = {m};
     CHECK(build(log, ctxOf(30)).cooldown.empty());   // the add-ons routine covered both areas
 }
+
+TEST_CASE("Planner: an exercise behind a gate that hasn't passed is never planned (ADR-027)", "[planner]") {
+    const Log log = freshLog();
+    for (int minutes : {30, 45, 60}) {
+        const SessionPlan open = build(log, ctxOf(minutes));
+        REQUIRE_FALSE(open.items.empty());
+        // Lock whatever came first: the plan must find something else for that slot.
+        Context ctx = ctxOf(minutes);
+        ctx.locked = {open.items.front().exerciseId};
+        const SessionPlan locked = build(log, ctx);
+        for (const auto& item : locked.items) CHECK(item.exerciseId != ctx.locked.front());
+    }
+}

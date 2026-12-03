@@ -15,9 +15,9 @@ AppScreen {
     readonly property int step: Math.max(0, poses.indexOf(pose))
     readonly property string poseName: pose.charAt(0).toUpperCase() + pose.slice(1)
     // This day's photo of the pose (if any) and the one before it.
-    property var mine: { App.rev; return PhotoVM.latest(root.pose, App.addDays(root.iso, 1)) }
+    property var mine: { App.watch(App.rev); return PhotoVM.latest(root.pose, App.addDays(root.iso, 1)) }
     readonly property bool have: !!mine.id && mine.iso === root.iso
-    property var ghost: { App.rev; return PhotoVM.latest(root.pose, root.iso) }
+    property var ghost: { App.watch(App.rev); return PhotoVM.latest(root.pose, root.iso) }
 
     closeIcon: true
     title: poseName + " · " + (step + 1) + " of " + poses.length

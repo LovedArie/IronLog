@@ -7,7 +7,7 @@ Rectangle {
     property string exerciseId: ""
     property string stretchKey: ""
     property string fallbackText: ""
-    readonly property url _src: { App.rev; return stretchKey !== "" ? App.stretchUrl(stretchKey) : App.howUrl(exerciseId) }
+    readonly property url _src: { App.watch(App.rev); return stretchKey !== "" ? App.stretchUrl(stretchKey) : App.howUrl(exerciseId) }
     readonly property bool hasPicture: String(_src) !== ""
     width: parent ? parent.width : 0
     implicitHeight: width * 2 / 3

@@ -9,7 +9,7 @@ import QtQuick
 Card {
     id: root
     property bool framed: true
-    property var block: { App.rev; return CoachVM.prehab() }
+    property var block: { App.watch(App.rev); return CoachVM.prehab() }
     readonly property bool active: block.show === true
 
     visible: active

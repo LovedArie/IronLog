@@ -5,7 +5,7 @@ Rectangle {
     id: root
     property string exerciseId: ""
     property string letter: ""               // shown when there is no picture (e.g. "R" for a RAMP step)
-    readonly property url _src: { App.rev; return App.howUrl(exerciseId) }
+    readonly property url _src: { App.watch(App.rev); return App.howUrl(exerciseId) }
     width: 84; height: 62; radius: 10
     color: String(_src) !== "" ? "#FFFFFF" : Theme.surfaceVariant
     border.width: 1; border.color: Theme.surfaceVariant

@@ -3,7 +3,7 @@
 //
 // Everything it returns is DERIVED from the log on each call (ADR-014):
 //
-//     property var sheet: { App.rev; return GameVM.sheet() }
+//     property var sheet: { App.watch(App.rev); return GameVM.sheet() }
 //
 // The only things it writes are the user's own choices: a pause, the weekly
 // reward, the goal program, and the record of a rest token being spent.

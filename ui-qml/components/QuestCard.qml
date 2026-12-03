@@ -7,10 +7,10 @@ import QtQuick
 // sick / injured pause: rest is the plan) — the card then takes no space.
 Card {
     id: root
-    property var quest: { App.rev; return GameVM.quest() }
-    property int streakWeeks: { App.rev; return GameVM.streak() }
-    property int tokenCount: { App.rev; return GameVM.tokens() }
-    property string rewardText: { App.rev; return GameVM.reward() }
+    property var quest: { App.watch(App.rev); return GameVM.quest() }
+    property int streakWeeks: { App.watch(App.rev); return GameVM.streak() }
+    property int tokenCount: { App.watch(App.rev); return GameVM.tokens() }
+    property string rewardText: { App.watch(App.rev); return GameVM.reward() }
     readonly property bool game: App.gameOn
     readonly property bool active: quest.total > 0
 

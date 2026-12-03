@@ -13,7 +13,7 @@ Item {
     property string only: ""                 // "" = the whole sheet; a skill = only that area in xp
     property bool interactive: true
     property bool labels: true               // FRONT / BACK under the figures
-    property var map: { App.rev; return GameVM.bodyMap() }
+    property var map: { App.watch(App.rev); return GameVM.bodyMap() }
     signal picked(string skill)
 
     // The part of the 1200 × 800 drawing that holds the two figures.

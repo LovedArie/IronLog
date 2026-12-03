@@ -6,7 +6,7 @@ Item {
     id: root
     property string exerciseId: ""
     property bool playing: !Theme.reduceMotion
-    readonly property url _clip: { App.rev; return App.clipUrl(exerciseId) }
+    readonly property url _clip: { App.watch(App.rev); return App.clipUrl(exerciseId) }
     readonly property bool canPlay: App.hasMultimedia && String(_clip) !== ""
     width: parent ? parent.width : 0
     implicitHeight: still.implicitHeight

@@ -8,7 +8,7 @@ Sheet {
     property string entryType: "session"     // session | sets | cardio | stretch | checkin
     property string entryId: ""
     property string iso: App.today
-    property var info: { App.rev; return LogVM.entry(root.entryType, root.entryId, root.iso) }
+    property var info: { App.watch(App.rev); return LogVM.entry(root.entryType, root.entryId, root.iso) }
     title: info.found ? info.title : "Entry"
     spacing: Theme.s
 

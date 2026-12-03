@@ -54,6 +54,12 @@ int score(const Exercise& e, const Profile& profile, const Log& log) {
 
 // Everything but the body: equipment, quiet, small space.
 bool fitsPlace(const Exercise& e, const Profile& profile, const Context& ctx, std::string* reason) {
+    // Behind a "ready for…" gate that hasn't passed: treated like a place it
+    // can't be done in, so no path plans it or offers it as a swap.
+    if (std::find(ctx.locked.begin(), ctx.locked.end(), e.id) != ctx.locked.end()) {
+        if (reason) *reason = "not unlocked yet";
+        return false;
+    }
     if (ctx.situation != "sport" && !hasEquipment(e, availableEquipment(profile, ctx))) {
         if (reason) *reason = "equipment not here";
         return false;

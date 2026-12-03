@@ -6,7 +6,7 @@ import QtQuick
 AppScreen {
     id: root
     title: "Settings"
-    readonly property var p: { App.rev; return ProfileVM.profile() }
+    readonly property var p: { App.watch(App.rev); return ProfileVM.profile() }
 
     component Group: Txt { kind: "over"; topPadding: Theme.s }
     component Rows: Card { padding: Theme.m; spacing: 0 }
@@ -86,7 +86,7 @@ AppScreen {
                     Image {
                         id: preview
                         anchors.fill: parent
-                        source: { Prefs.picChar; App.rev; return App.howUrl("boxsquat") }
+                        source: { Prefs.picChar; App.watch(App.rev); return App.howUrl("boxsquat") }
                         fillMode: Image.PreserveAspectFit
                         sourceSize.width: 240
                     }

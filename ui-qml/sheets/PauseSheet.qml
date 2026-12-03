@@ -8,7 +8,7 @@ Sheet {
     id: root
     property string reason: "exams"
     property int days: 7
-    property var running: { App.rev; return GameVM.pause() }
+    property var running: { App.watch(App.rev); return GameVM.pause() }
     readonly property int cap: GameVM.pauseCap(reason)
     readonly property var reasons: ["exams", "sick", "injured", "travel"]
     function label(r) { return r.charAt(0).toUpperCase() + r.slice(1) }

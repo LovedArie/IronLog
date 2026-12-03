@@ -8,7 +8,7 @@ import QtQuick
 Sheet {
     id: root
     property string skill: "Legs"
-    property var d: { App.rev; return GameVM.skill(skill) }
+    property var d: { App.watch(App.rev); return GameVM.skill(skill) }
     readonly property bool game: App.gameOn
     readonly property bool bodyPart: d.body === true
     readonly property bool soon: d.fading === true || d.fadesInDays > 0
@@ -186,7 +186,7 @@ Sheet {
         PrimaryButton {
             visible: root.bodyPart
             text: root.soon ? "TRAIN " + root.skill.toUpperCase() + " NOW" : "TRAIN NOW"
-            onClicked: { const s = root.skill; root.close(); Nav.open("TrainNow", {focus: s}) }
+            onClicked: { const s = root.skill; root.close(); Nav.open("TrainNow") }
         },
         Btn { kind: root.bodyPart ? "secondary" : "primary"; fill: true; text: root.bodyPart ? "Close" : "CLOSE"; onClicked: root.close() }
     ]

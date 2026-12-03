@@ -9,22 +9,22 @@ TabPage {
     property int section: 0                   // 0 Strength · 1 Body · 2 Photos
 
     // ---- strength ----
-    property var prs: { App.rev; return ProgressVM.recentPrs(5) }
-    property var trained: { App.rev; return ProgressVM.trainedExercises() }
+    property var prs: { App.watch(App.rev); return ProgressVM.recentPrs(5) }
+    property var trained: { App.watch(App.rev); return ProgressVM.trainedExercises() }
     property string exId: ""
     readonly property string shownId: exId !== "" ? exId : (trained.length > 0 ? trained[0].id : "")
-    property var series: { App.rev; return ProgressVM.series(root.shownId) }
+    property var series: { App.watch(App.rev); return ProgressVM.series(root.shownId) }
     property bool moreExercises: false
     property bool allMuscles: false
-    property var muscles: { App.rev; return ProgressVM.muscleRows(root.allMuscles) }
-    property var stall: { App.rev; return ProgressVM.stall() }
+    property var muscles: { App.watch(App.rev); return ProgressVM.muscleRows(root.allMuscles) }
+    property var stall: { App.watch(App.rev); return ProgressVM.stall() }
     // ---- body ----
-    property var checkIn: { App.rev; return ProgressVM.checkInStatus() }
-    property var weight: { App.rev; return ProgressVM.bodySeries("weight", 6) }
-    property var waist: { App.rev; return ProgressVM.bodySeries("waist", 6) }
-    property var reach: { App.rev; return ProgressVM.reachSeries(8) }
-    property var tests: { App.rev; return ProgressVM.goalTests() }
-    property string photoSummary: { App.rev; return PhotoVM.summary() }
+    property var checkIn: { App.watch(App.rev); return ProgressVM.checkInStatus() }
+    property var weight: { App.watch(App.rev); return ProgressVM.bodySeries("weight", 6) }
+    property var waist: { App.watch(App.rev); return ProgressVM.bodySeries("waist", 6) }
+    property var reach: { App.watch(App.rev); return ProgressVM.reachSeries(8) }
+    property var tests: { App.watch(App.rev); return ProgressVM.goalTests() }
+    property string photoSummary: { App.watch(App.rev); return PhotoVM.summary() }
 
     Segmented { labels: ["Strength", "Body", "Photos"]; index: root.section; onPicked: i => root.section = i }
 
@@ -210,7 +210,7 @@ TabPage {
                     values: bodyCard.modelData.data.values
                     labels: bodyCard.modelData.data.labels
                     unit: bodyCard.modelData.data.unit
-                    lowerIsBetter: false
+                    lowerIsBetter: false; showBest: false
                     chartHeight: 120
                 }
                 Txt {
@@ -260,6 +260,7 @@ TabPage {
                     value: modelData.text
                 }
             }
+            Btn { kind: "text"; text: "Goal tests ›"; onClicked: Nav.open("GoalTests") }
         }
 
         Card {

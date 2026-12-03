@@ -11,6 +11,7 @@ Column {
     property bool lowerIsBetter: false
     property int chartHeight: 150
     property int decimals: 1
+    property bool showBest: true        // ring the best point and name it (off for weight, waist)
     width: parent ? parent.width : 0
     spacing: Theme.xs
     readonly property real _min: values.length ? Math.min.apply(null, values) : 0
@@ -41,6 +42,7 @@ Column {
             ctx.stroke()
             ctx.fillStyle = line
             for (let i = 0; i < n; ++i) { ctx.beginPath(); ctx.arc(X(i), Y(v[i]), 3, 0, 2 * Math.PI); ctx.fill() }
+            if (!root.showBest) return
             const best = root.lowerIsBetter ? root._min : root._max, bi = v.indexOf(best)
             ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(bi), Y(best), 7, 0, 2 * Math.PI); ctx.stroke()
         }
@@ -53,6 +55,6 @@ Column {
     Txt {
         width: parent.width; kind: "caption"; muted: true
         visible: root.values.length > 0
-        text: "Best " + root.fmt(root.lowerIsBetter ? root._min : root._max) + " · latest " + root.fmt(root.values.length ? root.values[root.values.length - 1] : 0)
+        text: (root.showBest ? "Best " + root.fmt(root.lowerIsBetter ? root._min : root._max) + " · latest " : "Latest ") + root.fmt(root.values.length ? root.values[root.values.length - 1] : 0)
     }
 }

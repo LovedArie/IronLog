@@ -5,8 +5,8 @@ import QtQuick
 AppScreen {
     id: root
     property string place: "home"             // home | gym | limited
-    readonly property var kit: { App.rev; return ProfileVM.kit(place) }
-    readonly property var p: { App.rev; return ProfileVM.profile() }
+    readonly property var kit: { App.watch(App.rev); return ProfileVM.kit(place) }
+    readonly property var p: { App.watch(App.rev); return ProfileVM.profile() }
     readonly property bool kg: App.units === "kg"
     readonly property string placeName: place === "gym" ? "Gym" : place === "limited" ? "Limited" : "Home"
     title: placeName + " equipment"

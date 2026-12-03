@@ -5,10 +5,10 @@ import QtQuick
 //   Nav.open("Sport")
 AppScreen {
     id: root
-    property string sportId: { App.rev; return CoachVM.sportId() }
-    property var profile: { App.rev; return CoachVM.sportProfile() }
-    property var sports: { App.rev; return CoachVM.sports() }
-    property var days: { App.rev; return CoachVM.sportDays() }
+    property string sportId: { App.watch(App.rev); return CoachVM.sportId() }
+    property var profile: { App.watch(App.rev); return CoachVM.sportProfile() }
+    property var sports: { App.watch(App.rev); return CoachVM.sports() }
+    property var days: { App.watch(App.rev); return CoachVM.sportDays() }
     readonly property bool picked: sportId !== ""
 
     title: "Sport"

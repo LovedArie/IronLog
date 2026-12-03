@@ -6,7 +6,7 @@ import QtQuick
 Item {
     id: root
     property int weeks: 12
-    property var cells: { App.rev; return GameVM.heat(weeks) }
+    property var cells: { App.watch(App.rev); return GameVM.heat(weeks) }
     readonly property real gap: 3
     readonly property real labelW: 16
     readonly property real cell: Math.max(4, Math.min(22, (width - labelW - gap * (weeks - 1)) / weeks))

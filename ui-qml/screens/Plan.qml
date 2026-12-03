@@ -5,7 +5,7 @@ import QtQuick
 AppScreen {
     id: root
     property bool fromWizard: false      // ‹ goes back to the questions, answers kept
-    // The revs are used (not just read): a bare `App.rev;` statement is dropped by the QML compiler.
+    // The revs are used (not just read): a bare `App.watch(App.rev);` statement is dropped by the QML compiler.
     readonly property var plan: PlanVM.planRev + App.rev >= 0 ? PlanVM.current() : ({})
     readonly property var items: plan.items || []
     readonly property bool sport: plan.situation === "sport"
@@ -13,7 +13,7 @@ AppScreen {
     // XP preview comes from the game slice; hidden when the game is off.
     readonly property int xp: {
         if (PlanVM.planRev + App.rev < 0) return 0
-        return App.gameOn && typeof GameVM !== "undefined" && items.length > 0 ? GameVM.previewXp(plan) : 0
+        return App.gameOn && typeof GameVM !== "undefined" && items.length > 0 ? GameVM.previewXp(plan.items) : 0
     }
     readonly property string contextLine: {
         const where = plan.situation === "cramming"

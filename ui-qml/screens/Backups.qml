@@ -6,8 +6,8 @@ AppScreen {
     id: root
     title: "Backups & CSV export"
     property int tick: 0
-    property var backups: { App.rev; root.tick; return BackupVM.backups() }
-    property var contents: { App.rev; return BackupVM.exportContents() }
+    property var backups: { App.watch(App.rev); App.watch(root.tick); return BackupVM.backups() }
+    property var contents: { App.watch(App.rev); return BackupVM.exportContents() }
     property string exported: ""            // path of the last export
     property string error: ""
 

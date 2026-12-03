@@ -8,7 +8,9 @@
 
 #include "core/Body.h"
 #include "core/Stats.h"
+#include "core/Rules.h"
 #include "services/Programs.h"
+#include "services/RuleBook.h"
 #include "services/QtConvert.h"
 
 using namespace ironlog;
@@ -190,6 +192,13 @@ planner::Context PlanVM::contextOf(const Answers& a) const {
     ctx.place = a.place.toStdString();
     ctx.nearby = toStd(a.nearby);
     ctx.sore = toStd(a.sore);
+    {
+        const Log& log = m_c->log();
+        const rules::RuleSet& book = RuleBook::instance();
+        const rules::Result r = rules::evaluate(log, log.profile, m_c->catalog(), book, m_c->today());
+        for (const rules::Gate& g : book.gates)
+            if (g.kind == "exercise" && !r.passed(g.id)) ctx.locked.push_back(g.target);
+    }
     if (a.situation == "sport") {
         ctx.sportName = sportName().toStdString();
         const Catalog& catalog = m_c->catalog();

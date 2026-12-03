@@ -6,9 +6,9 @@ TabPage {
     id: root
     title: "Log"
     property string day: App.today
-    property var days: { App.rev; return LogVM.days(28) }
-    property var entries: { App.rev; return LogVM.entries(root.day) }
-    property string pause: { App.rev; return LogVM.pauseOn(root.day) }
+    property var days: { App.watch(App.rev); return LogVM.days(28) }
+    property var entries: { App.watch(App.rev); return LogVM.entries(root.day) }
+    property string pause: { App.watch(App.rev); return LogVM.pauseOn(root.day) }
     readonly property string dayName: App.dayLabel(root.day)
 
     actions: [

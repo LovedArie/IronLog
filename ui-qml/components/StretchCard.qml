@@ -9,9 +9,9 @@ import QtQuick
 Card {
     id: root
     property bool framed: true
-    property var morning: { App.rev; return StretchVM.routine("morning") }
-    property var addons: { App.rev; return StretchVM.routine("addons") }
-    property var week: { App.rev; return StretchVM.week() }
+    property var morning: { App.watch(App.rev); return StretchVM.routine("morning") }
+    property var addons: { App.watch(App.rev); return StretchVM.routine("addons") }
+    property var week: { App.watch(App.rev); return StretchVM.week() }
     readonly property bool active: (morning.count > 0 && !morning.doneToday) || (addons.count > 0 && !addons.doneToday)
 
     visible: active
