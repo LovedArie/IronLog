@@ -415,4 +415,8 @@ TEST_CASE("Sync: the server URL is cleaned where it is typed", "[sync]") {
     CHECK(SyncClient::normalServer("https://ironlog.example.com//") == "https://ironlog.example.com");
     CHECK(SyncClient::normalServer("http://192.168.1.20:8081") == "http://192.168.1.20:8081");
     CHECK(SyncClient::normalServer("") == "");
+    // the web app's link, pasted: the server is the part before the path
+    CHECK(SyncClient::normalServer("https://ironlog.example.com/app/") == "https://ironlog.example.com");
+    CHECK(SyncClient::normalServer("ironlog.example.com/app/index.html?x=1#top") == "https://ironlog.example.com");
+    CHECK(SyncClient::normalServer("http://192.168.1.20:8081/app") == "http://192.168.1.20:8081");
 }

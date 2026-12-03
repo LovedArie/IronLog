@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QNetworkReply>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QSysInfo>
 #include <QThread>
 #include <QUrl>
@@ -70,7 +71,11 @@ QString SyncClient::normalServer(const QString& typed) {
     QString s = typed.trimmed();
     if (s.isEmpty()) return s;
     if (!s.contains("://")) s.prepend("https://");
-    while (s.endsWith('/')) s.chop(1);
+    // Only the address of the server: people paste the web app's link
+    // (".../app/") or a page of it, and the API is at the root.
+    const int host = s.indexOf("://") + 3;
+    const int cut = s.indexOf(QRegularExpression("[/?#]"), host);
+    if (cut >= 0) s.truncate(cut);
     return s;
 }
 

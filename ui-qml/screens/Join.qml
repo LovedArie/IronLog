@@ -36,6 +36,7 @@ AppScreen {
                 return
             }
             root.error = SyncVM.errorText(code)
+            root.flickable.contentY = 0      // the message is at the top
             if (code === "wait") root.waitLeft = waitSeconds
         }
     }
@@ -85,7 +86,9 @@ AppScreen {
         Field {
             id: server
             visible: root.editServer || text === ""
-            text: SyncVM.suggestedServer
+            // Filled ONCE. A binding here ran again on every sync state change
+            // (tapping the button is one) and wiped the address just typed.
+            Component.onCompleted: text = SyncVM.suggestedServer
             placeholder: "ironlog.example.com"
             hint: "The address of your IronLog server."
             input.inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
