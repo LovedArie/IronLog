@@ -74,7 +74,7 @@ Card {
             anchors { right: parent.right; rightMargin: -Theme.s; verticalCenter: parent.verticalCenter }
             width: Math.min(implicitWidth, parent.width * 0.55)
             kind: "text"
-            text: root.rewardText !== "" ? "Reward: " + root.rewardText + " ✎" : "Add a reward ✎"
+            text: root.rewardText !== "" ? "Reward: " + root.rewardText + " ›" : "Add a reward ›"
             onClicked: Nav.sheet("RewardSheet")
         }
     }

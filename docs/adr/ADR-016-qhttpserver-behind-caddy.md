@@ -1,6 +1,6 @@
 # ADR-016: QHttpServer behind Caddy on loopback
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR-033](ADR-033-own-small-http-server.md) (the "behind Caddy on loopback" part stays)
 - **Date:** 2026-11-23
 - **Deciders:** owner
 

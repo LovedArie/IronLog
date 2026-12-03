@@ -33,7 +33,7 @@ Rectangle {
             visible: root.showBack
             anchors { left: parent.left; leftMargin: Theme.s; verticalCenter: parent.verticalCenter }
             kind: "text"; width: Theme.tap; fontSize: 26
-            text: root.closeIcon ? "✕" : "‹"
+            text: root.closeIcon ? "×" : "‹"
             Accessible.name: root.closeIcon ? "Close" : "Back"
             onClicked: root.goBack()
         }

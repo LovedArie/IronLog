@@ -54,7 +54,7 @@ Item {
             Btn {
                 id: closeBtn
                 anchors { right: parent.right; rightMargin: Theme.s; bottom: parent.bottom }
-                kind: "text"; width: Theme.tap; fontSize: 18; text: "✕"
+                kind: "text"; width: Theme.tap; fontSize: 26; text: "×"
                 Accessible.name: "Close"
                 onClicked: root.close()
             }

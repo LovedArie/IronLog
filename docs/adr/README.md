@@ -42,7 +42,7 @@ table; the **reasoning lives here**.
 | [013](ADR-013-rule-based-planner.md) | Rule-based planner; AI later on top | Accepted | 2026-11-23 |
 | [014](ADR-014-derived-game-state.md) | Game state derived from the log | Accepted | 2026-11-23 |
 | [015](ADR-015-record-level-merge.md) | Record-level merge on top of TickTimer's revisioned protocol | Accepted | 2026-11-23 |
-| [016](ADR-016-qhttpserver-behind-caddy.md) | QHttpServer behind Caddy on loopback | Proposed | 2026-11-23 |
+| [016](ADR-016-qhttpserver-behind-caddy.md) | QHttpServer behind Caddy on loopback | Superseded by 033 | 2026-11-23 |
 | [017](ADR-017-systemd-no-docker.md) | systemd, no Docker, on the existing VPS | Accepted | 2026-11-23 |
 | [018](ADR-018-risk-driven-order.md) | Risk-driven milestone order | Accepted | 2026-11-23 |
 | [019](ADR-019-personal-docs-out-of-repo.md) | Personal training documents stay out of the public repo | Accepted | 2026-11-23 |
@@ -59,3 +59,6 @@ table; the **reasoning lives here**.
 | [030](ADR-030-sport-profile-and-prehab.md) | Sport profiles and prehab blocks as data | Accepted | 2026-12-02 |
 | [031](ADR-031-exercise-choice-filter-then-score.md) | Exercise choice — safety filters first, then a score | Accepted | 2026-12-02 |
 | [032](ADR-032-pictures-man-or-woman.md) | Exercise and stretch pictures in a man and a woman version | Proposed | 2026-12-02 |
+| [033](ADR-033-own-small-http-server.md) | A small own HTTP server on QTcpServer, not QHttpServer | Accepted | 2026-12-03 |
+| [034](ADR-034-login-key-and-plain-log.md) | Login key from PBKDF2; the log is not encrypted on the server | Accepted | 2026-12-03 |
+| [035](ADR-035-phones-without-stores.md) | Phones without app stores — signed APK and a web app | Accepted | 2026-12-03 |
