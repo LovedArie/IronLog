@@ -49,8 +49,9 @@ are diagrams, not a person.
   owner chose in ADR-025.
 - **Only the woman for the partner's account, chosen at sign-up** — a
   setting is simpler and works without accounts (v0.2–v0.4).
-- **Ask in first run** — possible later; for now a setting avoids adding an
-  eleventh first-run step.
+- **Ask in first run** — first left for later. Added 2026-12-04 as a
+  Man / Woman switch under the welcome picture (no extra step); the
+  setting in Settings stays.
 
 ## Sources
 

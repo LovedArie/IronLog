@@ -42,9 +42,9 @@
 
 | ID | Asks | Controls | Pre-picked | NEXT needs | Skip |
 |---|---|---|---|---|---|
-| ON-1 | — | Name, one-line promise, box squat picture, 3 promise cards (plans around your day · logs in one tap · knows your joints), disclaimer. **GET STARTED** · *I have an account* (→ AC-1) | — | — | — |
+| ON-1 | — | Name, one-line promise, box squat picture, **Pictures show a** Man / Woman (the picture above switches at once; the same setting as Settings → Look, ADR-032; it changes pictures only, never the plan), 3 promise cards (plans around your day · logs in one tap · knows your joints), disclaimer. **GET STARTED** · *I have an account* (→ AC-1) | — | — | — |
 | ON-2 | "Keep your log in sync?" | **Join with an invite** › (→ AC-2) · **Sign in** › (→ AC-1) · **Not now** — keep everything on this phone | Not now | — | ✅ |
-| ON-3 | "What's your main goal?" | 4 `ChoiceCard`s, each with one line: Badminton singles · Lean & toned (upper) · Lean & toned (lower) · General | none | a goal | — |
+| ON-3 | "What's your main goal?" | 4 `ChoiceCard`s, each with one pose from a move of that plan (side lunge · band row · step-up · goblet squat; the man or the woman) and one line: Badminton singles · Lean & toned (upper) · Lean & toned (lower) · General | none | a goal | — |
 | ON-4 | "Units and training days" | Segmented **lb / kg** · weekday chips · "**3 a week.** Your goal suggests…" | lb · Mon Wed Fri | ≥ 1 day | — |
 | ON-5 | "Where do you train?" | **Home · Gym · Both**. Home or Both → "Your home kit": dumbbell chips and other kit, *pre-filled with a common home kit* (dumbbells 5–25 lb, bands, mat). Gym or Both → a card: full gym assumed, edit in Settings → Places | Home | — | — |
 | ON-6 | "Any joint that needs care?" | **No · Yes**. Yes → joint chips (7 joints, several allowed); per joint a card: Left · Right · Both, then 4 stage cards in *how it feels* words, then a caption with what plans will use. **PAR-Q+** card: "7 yes/no questions. Any yes? Check with a doctor first. You can still continue." + *Open the PAR-Q+ ›* | No; a new joint starts at Both, stage 1 | No, or ≥ 1 joint | ✅ |

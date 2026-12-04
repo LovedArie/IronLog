@@ -84,6 +84,19 @@ AppScreen {
             Txt { width: parent.width; kind: "display"; text: "IronLog" }
             Txt { width: parent.width; kind: "title"; text: "Plans today's workout around your time, place and body." }
             HowImage { exerciseId: "boxsquat"; fallbackText: "Box squat" }
+            // Who the pictures show (ADR-032). Kept as a setting, not in the
+            // draft: it changes pictures only, never the plan.
+            Item {
+                width: parent.width; height: 48
+                Txt { anchors.verticalCenter: parent.verticalCenter; kind: "label"; text: "Pictures show a" }
+                Segmented {
+                    anchors.right: parent.right
+                    width: 180
+                    labels: ["Man", "Woman"]
+                    index: Prefs.picChar === "woman" ? 1 : 0
+                    onPicked: i => Prefs.picChar = (i === 1 ? "woman" : "man")
+                }
+            }
             Repeater {
                 model: [["Plans around your day", "Time, place and how today feels"],
                         ["Logs in one tap", "Repeat a set without typing"],
@@ -128,6 +141,16 @@ AppScreen {
                 model: ProfileVM.goals()
                 ChoiceCard {
                     required property var modelData
+                    // One pose from a move the plan really holds: what you
+                    // will do, not a body to look like.
+                    readonly property var pic: ({
+                        "badminton":  { how: "stretch-sidelunge", clip: Qt.rect(180, 60, 880, 740) },
+                        "lean-upper": { how: "bandrow", clip: Qt.rect(620, 0, 580, 800) },
+                        "lean-lower": { how: "stepup",  clip: Qt.rect(120, 60, 365, 740) },
+                        "general":    { how: "goblet",  clip: Qt.rect(140, 0, 310, 800) }
+                    })[modelData.id]
+                    picture: { App.watch(App.rev); return pic ? App.howUrl(pic.how) : "" }
+                    pictureClip: pic ? pic.clip : Qt.rect(0, 0, 0, 0)
                     title: modelData.name
                     subtitle: modelData.blurb
                     selected: root.d.goal === modelData.id

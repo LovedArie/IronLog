@@ -16,7 +16,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(IronLog
-    VERSION 0.7.2
+    VERSION 0.7.3
     DESCRIPTION "Phone-first training coach: plans, guided sessions, progress, an optional game"
     LANGUAGES CXX
 )
