@@ -26,7 +26,11 @@
 ## Usability
 
 - Logging a repeat set: **≤ 3 clicks** (weight/reps pre-fill from last time).
-- Keyboard: Ctrl+Enter adds a set; Delete removes the selected set.
+- Keyboard: Ctrl+Enter adds a set; Delete removes the selected set. *(Old
+  desktop UI. The QML app's keys: UI spec [DW-6](ui-spec/11-desktop-and-wide-windows.md#dw-6-mouse-and-keyboard).)*
+- **Any window size:** the same UI lays itself out by window width, from a
+  360 dp phone to a maximised monitor; nothing stretches past its maximum
+  width and no feature exists on one size only (ADR-036, UI spec page 11).
 - Colours must read on **light and dark** themes (use palette colours or
   translucent fills).
 - **Never colour alone:** every colour cue also has text (muscle names on

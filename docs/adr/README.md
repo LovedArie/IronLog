@@ -62,3 +62,4 @@ table; the **reasoning lives here**.
 | [033](ADR-033-own-small-http-server.md) | A small own HTTP server on QTcpServer, not QHttpServer | Accepted | 2026-12-03 |
 | [034](ADR-034-login-key-and-plain-log.md) | Login key from PBKDF2; the log is not encrypted on the server | Accepted | 2026-12-03 |
 | [035](ADR-035-phones-without-stores.md) | Phones without app stores — signed APK and a web app | Accepted | 2026-12-03 |
+| [036](ADR-036-adaptive-layout-by-window-size.md) | One UI that adapts by window size; desktop is a first-class target | Proposed | 2026-12-04 |

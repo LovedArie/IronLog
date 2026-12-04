@@ -45,6 +45,8 @@
 **Rules**: repeat set = 1 tap (G1); no keyboard (G2); screen stays on (G9);
 nothing pops up mid-set (G11); fully offline (G15).
 
+**Wide windows**: from 840 dp, picture and muscle diagram on the left, set table and LOG SET on the right; Enter logs the set, numbers can be typed ([DW-4](11-desktop-and-wide-windows.md#dw-4-pages-and-task-flows)).
+
 ---
 
 ## SS-2 Session: rest timer

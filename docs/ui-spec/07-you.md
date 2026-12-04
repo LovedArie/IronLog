@@ -47,6 +47,8 @@
 **Rules**: body map = one hue light → dark (colour-blind rule) + stripes
 (texture) + text levels; map outlines come from `assets/game/` (F12).
 
+**Wide windows**: from 840 dp, body map on the left; quest, all skills, programs and unlocks on the right ([DW-3](11-desktop-and-wide-windows.md#dw-3-the-four-tabs-expanded-and-large)).
+
 ---
 
 ## YU-2 Skill detail sheet

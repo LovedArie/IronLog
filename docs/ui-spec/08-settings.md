@@ -33,6 +33,8 @@ grouped in cards:
 **Rules**: sounds and vibration are separate (G17); theme default System;
 turning the game off keeps everything (ADR-021).
 
+**Wide windows**: Settings opens beside the rail in one centred column; *Keep screen on* and *Vibration* show only where the device can do them ([DW-4, DW-8](11-desktop-and-wide-windows.md#dw-4-pages-and-task-flows)).
+
 ---
 
 ## SE-2 Equipment per place

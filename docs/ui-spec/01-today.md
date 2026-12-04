@@ -62,6 +62,8 @@
 - Primary actions in the bottom 40 % (G3); one primary button (G6).
 - Same as last time → first set in ≤ 3 taps (G16).
 
+**Wide windows**: from 840 dp, notice + Today card + buttons on the left, weekly quest and heat map on the right ([DW-3](11-desktop-and-wide-windows.md#dw-3-the-four-tabs-expanded-and-large)).
+
 ---
 
 ## TD-2 Today (game off)

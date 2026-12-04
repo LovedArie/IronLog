@@ -239,6 +239,16 @@ and folder dialogs and the kg paths were not exercised by a screenshot.
     settings). Previews are encrypted too.
   - Never in exports or the repo.
 
+## Features — desktop and wide windows
+
+- **F29** **Wide windows** (ADR-036, [UI spec 11](ui-spec/11-desktop-and-wide-windows.md)). The app looks wrong on a PC: a phone-shaped window, one column pinned to the left. *(L, in five steps that each ship)*
+  1. Window opens at 1200 × 800 and remembers its place · size classes · rail from 600 dp · centred column · button and snackbar widths · "device" instead of "phone". *(S)*
+  2. Sheets as centred dialogs · pages (Settings…) keep the rail. *(S)*
+  3. Mouse and keyboard: hover, scrollbars, focus ring, Enter / Esc, Ctrl+1–4, typed numbers. *(M)*
+  4. Two panes on Today, Log, Progress, You. *(M)*
+  5. Two panes in Plan, Session and the players. *(M)*
+  - Check each step with screenshots at 390 × 844, 700 × 800, 1000 × 700 and 1440 × 900.
+
 ## Housekeeping
 
 - **H1** Retire the Qt Widgets UI once the QML UI covers everything it does. *(S)*

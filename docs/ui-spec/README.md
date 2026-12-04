@@ -17,6 +17,9 @@
 
 Screenshots: the prototype at 390 × 844 (phone), light theme, sample data.
 
+Pages 01–10 describe the **phone** layout. What changes in a wider window,
+and with a mouse and keyboard, is page [11](11-desktop-and-wide-windows.md).
+
 ---
 
 ## Pages
@@ -33,6 +36,7 @@ Screenshots: the prototype at 390 × 844 (phone), light theme, sample data.
 | [08 Settings](08-settings.md) | Settings, equipment per place | ✅ |
 | [09 Onboarding and account](09-onboarding-and-account.md) | First run, sign in / join, account and sync, recovery, backups | ✅ |
 | [10 Coach+](10-coach-plus.md) | "Ready for…" offers, goal tests, cardio program and session, prehab block, sport profile | ✅ |
+| [11 Desktop and wide windows](11-desktop-and-wide-windows.md) | Window size classes, rail, two panes, dialogs, mouse and keyboard, the desktop window | Specified, not built |
 
 ---
 
@@ -54,13 +58,13 @@ Each screen has an **ID** (e.g. `TD-1`), a screenshot, then four parts:
 
 | Part | Rule |
 |---|---|
-| **Tabs** | Today · Log · Progress · You (ADR-023). Bottom bar on phones; **left rail** at ≥ 840 dp wide |
+| **Tabs** | Today · Log · Progress · You (ADR-023). Bottom bar below 600 dp wide; **left rail** from 600 dp ([DW-2](11-desktop-and-wide-windows.md#dw-2-shell); built today: rail from 840) |
 | **Overlays** | Full-screen flows: Train now wizard, plan, session, stretch player, review, pain check, flare-up, body limitations, settings, photos. **‹ Back** (or **✕** to stop) top-left; title next to it |
 | **Bottom sheets** | Short tasks over the current screen: Why?, Swap, how-to, finish, edit, add, check-in, pause, reward, skill detail. Grab handle on top; swipe down **or** a Close button (G7) |
 | **Primary button** | One per screen, full width, 56 dp, at the bottom (G3, G4, G6) |
 | **Mini session bar** | Above the tabs while a session runs in the background: current exercise and set; tap → back to the session |
 | **Snackbar** | Above the bottom controls, 4 s, with **Undo** when something was removed (G12) |
-| **Wide screens** | ≥ 840 dp: rail + two panes (list left, detail right). Sheets become side panels. *Not in the prototype yet* |
+| **Wide windows** | Four size classes by window width; one centred column from 600 dp, two panes from 840 dp, content capped at 1200 dp; sheets become centred dialogs; hover, scrollbars and keyboard (ADR-036). All rules: [page 11](11-desktop-and-wide-windows.md). *Specified, not built* |
 
 ### Navigation map
 
@@ -114,12 +118,13 @@ it back on loses nothing.
 | State | Shows |
 |---|---|
 | **Offline** | Sync dot grey + "Offline" in Today's header; everything works (G15); sync resumes by itself |
-| **Syncing / synced** | Icon + word: ● Synced · ◌ Syncing… · ▲ Can't sync · ○ This phone only ([AC-3](09-onboarding-and-account.md#ac-3-account-and-sync)) |
+| **Syncing / synced** | Icon + word: ● Synced · ◌ Syncing… · ▲ Can't sync · ○ This device only (today's build says "This phone only"; [DW-8](11-desktop-and-wide-windows.md#dw-8-words-and-settings)) ([AC-3](09-onboarding-and-account.md#ac-3-account-and-sync)) |
 | **Session running** | Mini session bar above the tabs; Train now becomes **Back to session** |
 | **Paused (exams, sick…)** | Pause notice on Today; nothing fades; Train now still works |
 | **Reduce motion** | Fades instead of slides; clips don't autoplay (play button); no count-ups |
 | **Large text (200 %)** | Rows wrap, nothing clips; steppers stack the value above the buttons |
 | **Dark theme** | Same layout; tokens from the design system's dark column |
+| **Wide window** | Rail, centred column or two panes, dialogs ([DW-1](11-desktop-and-wide-windows.md#dw-1-window-size-classes)) |
 
 ---
 
@@ -190,6 +195,7 @@ The research [component list](../research/ui-research.md#component-list) stays t
 | ON-1…10 | First run | 09 | F5, F25, F28 | ✅ |
 | AC-1…5 | Sign in, join, account & sync, forgot password, backups | 09 | F4, F15–F17 | ✅ |
 | CP-1…6 | Offer, goal test, cardio program + talk test, cardio session, prehab block, sport profile | 10 | F26–F28 | ✅ |
+| DW-0…10 | Wide windows: size classes, shell, tabs, pages and task flows, dialogs, mouse and keyboard, window, words | 11 | F29 | — |
 
 ---
 
@@ -201,3 +207,5 @@ The research [component list](../research/ui-research.md#component-list) stays t
   just facts.
 - Pain is never praised or rewarded.
 - Buttons are verbs: **Start**, **Save**, **Add it**, **Not now**.
+- Say **device**, not "phone", in copy that also shows on a PC or in a
+  browser ([DW-8](11-desktop-and-wide-windows.md#dw-8-words-and-settings)).

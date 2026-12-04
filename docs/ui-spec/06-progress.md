@@ -6,6 +6,8 @@
 
 The tab has a segmented control on top: **Strength · Body · Photos**.
 
+**Wide windows**: from 840 dp, cards in two columns, charts at most 720 × 280 dp ([DW-3](11-desktop-and-wide-windows.md#dw-3-the-four-tabs-expanded-and-large)).
+
 ---
 
 ## PR-1 Strength

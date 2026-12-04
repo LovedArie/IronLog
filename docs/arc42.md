@@ -785,6 +785,10 @@ Older, longer reasoning for ADR-001 to 009 is also in
 | [030](adr/ADR-030-sport-profile-and-prehab.md) | Sport profiles and prehab blocks as data | Accepted | 2026-12-02 |
 | [031](adr/ADR-031-exercise-choice-filter-then-score.md) | Exercise choice — safety filters first, then a score | Accepted | 2026-12-02 |
 | [032](adr/ADR-032-pictures-man-or-woman.md) | Exercise and stretch pictures in a man and a woman version | Proposed | 2026-12-02 |
+| [033](adr/ADR-033-own-small-http-server.md) | A small own HTTP server on QTcpServer, not QHttpServer | Accepted | 2026-12-03 |
+| [034](adr/ADR-034-login-key-and-plain-log.md) | Login key from PBKDF2; the log is not encrypted on the server | Accepted | 2026-12-03 |
+| [035](adr/ADR-035-phones-without-stores.md) | Phones without app stores — signed APK and a web app | Accepted | 2026-12-03 |
+| [036](adr/ADR-036-adaptive-layout-by-window-size.md) | One UI that adapts by window size; desktop is a first-class target | Proposed | 2026-12-04 |
 
 **Proposed** decisions are waiting for evidence: ADR-012 (QML) on the I4
 spike, ADR-016 (QHttpServer) on F15.

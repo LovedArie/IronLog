@@ -29,6 +29,8 @@ sets", "60 min · hard") + ›; **+ ADD TO SUN** (primary).
 | Empty day | "Nothing logged on Mon 23." + the Add button |
 | Rest day with a pause | "Paused · Exams" line |
 
+**Wide windows**: from 840 dp, the entry opens in a pane on the right instead of the sheet ([DW-3](11-desktop-and-wide-windows.md#dw-3-the-four-tabs-expanded-and-large)).
+
 ---
 
 ## LG-2 Entry sheet

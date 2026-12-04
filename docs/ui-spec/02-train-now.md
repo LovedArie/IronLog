@@ -133,6 +133,8 @@ All over; **BUILD MY PLAN ›**. The recovery plan avoids the picked areas.
 - Weights shown in the user's unit; suggested weights exist on the user's
   real equipment (SE-2).
 
+**Wide windows**: from 840 dp, the picked exercise's how-to shows in a pane on the right; wizard steps are one centred 560 dp column ([DW-4](11-desktop-and-wide-windows.md#dw-4-pages-and-task-flows)).
+
 ---
 
 ## TN-7 Swap sheet
