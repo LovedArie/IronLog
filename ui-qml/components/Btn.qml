@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 
 // A button. kind: outlined | text | tonal | danger | primary | secondary
 Rectangle {
@@ -6,11 +7,18 @@ Rectangle {
     property string text: ""
     property string kind: "outlined"
     property bool fill: false                 // take the parent's width
-    property int minHeight: kind === "primary" ? Theme.tapPrimary : Theme.tap
+    property int minHeight: kind === "primary" && !_inDialog ? Theme.tapPrimary : Theme.tap
     property int fontSize: kind === "primary" ? 17 : 14
+    property string tip: ""                   // tooltip; an icon-only button uses its accessible name
     signal clicked()
     readonly property bool _primary: kind === "primary"
-    width: fill && parent ? parent.width : implicitWidth
+    readonly property string _tip: tip !== "" ? tip : text.length <= 2 && Accessible.name !== text ? Accessible.name : ""
+    ToolTip.visible: _tip !== "" && area.containsMouse && Nav.hasMouse
+    ToolTip.delay: 500
+    ToolTip.text: _tip
+    // In a dialog's button row (Sheet, UI spec DW-5): as wide as the label, at least 96.
+    readonly property bool _inDialog: parent !== null && parent.dialogButtons === true
+    width: _inDialog ? Math.max(96, implicitWidth) : fill && parent ? parent.width : implicitWidth
     implicitWidth: Math.max(Theme.tap, label.implicitWidth + 2 * (kind === "text" ? Theme.s : Theme.l))
     implicitHeight: minHeight
     height: implicitHeight
@@ -27,12 +35,9 @@ Rectangle {
     Accessible.name: text
     Accessible.onPressAction: root.clicked()
     Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
     Keys.onSpacePressed: root.clicked()
-    Rectangle {   // focus ring
-        anchors.fill: parent; anchors.margins: -3; radius: height / 2
-        color: "transparent"; border.width: 3; border.color: Theme.primary
-        visible: root.activeFocus && root.focusReason === Qt.TabFocusReason
-    }
+    FocusRing {}
     Text {
         id: label
         anchors.centerIn: parent
@@ -45,5 +50,5 @@ Rectangle {
         font.pixelSize: root.fontSize
         font.weight: root._primary ? Font.Bold : Font.DemiBold
     }
-    MouseArea { id: area; anchors.fill: parent; onClicked: root.clicked() }
+    Hit { id: area; onClicked: root.clicked() }
 }

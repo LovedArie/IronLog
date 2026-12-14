@@ -161,12 +161,20 @@ int App::daysBetween(const QString& fromIso, const QString& toIso) const {
 QVariantMap App::exercise(const QString& id) const {
     const Exercise* e = m_c->catalog().exercise(id.toStdString());
     if (!e) return {{"id", id}, {"name", id}, {"kind", "reps"}, {"cues", QStringList()},
+                    {"form", QVariantList()}, {"feel", QStringList()}, {"notFeel", QVariantList()},
                     {"main", QStringList()}, {"helpers", QStringList()}};
     QStringList main, helpers;
     for (const std::string& m : e->mainMuscles) main << toQt(muscleName(m));
     for (const std::string& m : e->helperMuscles) helpers << toQt(muscleName(m));
+    QVariantList form;
+    for (const FormPoint& p : e->form)
+        form << QVariantMap{{"part", toQt(p.part)}, {"text", toQt(p.text)}, {"avoid", toQt(p.avoid)},
+                            {"x", p.x}, {"y", p.y}, {"xWoman", p.xWoman}, {"yWoman", p.yWoman}};
+    QVariantList notFeel;
+    for (const FeelWarning& w : e->notFeel) notFeel << QVariantMap{{"what", toQt(w.what)}, {"fix", toQt(w.fix)}};
     return {
         {"id", id}, {"name", toQt(e->name)}, {"kind", toQt(e->kind)}, {"pattern", toQt(e->pattern)},
+        {"form", form}, {"feel", toQt(e->feel)}, {"notFeel", notFeel},
         {"skill", toString(e->skill)}, {"compound", e->compound}, {"sets", e->sets},
         {"repsLow", e->repsLow}, {"repsHigh", e->repsHigh}, {"seconds", e->seconds},
         {"main", main}, {"helpers", helpers}, {"cues", toQt(e->cues)}, {"why", toQt(e->why)},
@@ -211,6 +219,13 @@ QUrl App::howUrl(const QString& id) const {
         if (!w.isEmpty()) return urlOf(w);
     }
     return urlOf(picture("ironlog-" + id + "-how.jpg"));
+}
+QUrl App::extraUrl(const QString& id, const QString& view) const {
+    if (Prefs::instance()->picChar() == "woman") {
+        const QString w = picture("ironlog-" + id + "-" + view + "-woman.jpg");
+        if (!w.isEmpty()) return urlOf(w);
+    }
+    return urlOf(picture("ironlog-" + id + "-" + view + ".jpg"));
 }
 QUrl App::muscleUrl(const QString& id) const { return urlOf(picture("ironlog-" + id + "-muscles.jpg")); }
 QUrl App::clipUrl(const QString& id) const {

@@ -4,6 +4,7 @@ import QtQuick
 // Opens from You → Programs → Cardio.   Nav.open("CardioProgram")
 AppScreen {
     id: root
+    page: true                                // keeps the rail on wide windows (UI spec DW-4)
     readonly property var prog: App.rev >= 0 ? CardioVM.program() : ({})
     readonly property var cols: [0.19, 0.14, 0.25, 0.20, 0.22]   // Weeks · Main · Speed · Incline · Change
     title: "Cardio program"

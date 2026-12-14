@@ -133,7 +133,7 @@ imported photos in `photos/`.
 
 ```bash
 IronLog --data test.json --demo                    # separate file, filled with sample data
-IronLog --data test.json --demo --date 2026-11-23 --size 390x844 --screenshot today.png
+IronLog --data test.json --demo --date 2026-11-23 --size 390x844 --screenshot today.png   # a phone; 1440x900 = a PC
 IronLog --data test.json --demo --init driver.qml --screenshot plan.png --delay 1200
 ```
 
@@ -238,7 +238,7 @@ Details and reasoning: **[docs/adr/](docs/adr/README.md)** — one record per de
 | [arc42](docs/arc42.md) | Architecture: context, building blocks, deployment, concepts, decisions |
 | [adr/](docs/adr/README.md) | One record per architecture decision (ADR-001 …) |
 | [BACKLOG](docs/BACKLOG.md) | What's next, ranked, with milestones v0.2–v0.6 |
-| [research/](docs/research/) | Feature research rounds 1–2 ([1](docs/research/feature-research.md), [2](docs/research/feature-research-2.md)) and [UI research](docs/research/ui-research.md) |
+| [research/](docs/research/) | Feature research rounds 1–2 ([1](docs/research/feature-research.md), [2](docs/research/feature-research-2.md)) and [UI research](docs/research/ui-research.md); [proper exercise form](docs/research/exercise-form.md) and [what each exercise should feel like](docs/research/exercise-sensations.md) |
 | [DEVELOPING](docs/DEVELOPING.md) | Our git workflow; running on Windows, Android, iPhone |
 | [ANDROID](docs/ANDROID.md) | Building the Android APK: tools, commands, signing, traps |
 | [WEB](docs/WEB.md) | Building the web app (iPhone): how it remembers, traps |

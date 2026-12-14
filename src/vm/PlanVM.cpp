@@ -30,6 +30,7 @@ QString situationLabel(const QString& s) {
     if (s == "cramming") return QStringLiteral("Cramming");
     if (s == "sore") return QStringLiteral("Sore / tired");
     if (s == "sport") return QStringLiteral("Before my sport");
+    if (s == "one") return QStringLiteral("One exercise");
     return QStringLiteral("Normal");
 }
 
@@ -236,6 +237,7 @@ QVariant PlanVM::sameAsLast() {
 QString PlanVM::lastSummary() const {
     const Answers a = last();
     if (!a.known) return {};
+    if (a.situation == "one") return situationLabel(a.situation);   // its length is fixed, not an answer
     QStringList parts{QStringLiteral("%1 min").arg(a.minutes), situationLabel(a.situation)};
     if (a.situation == "normal" || a.situation == "sore") parts << upperFirst(a.place);
     return parts.join(" · ");

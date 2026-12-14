@@ -354,6 +354,18 @@ QVariantMap StretchVM::stretch() const {
             {"sides", toQt(x->sides)}, {"cue", cue}};
 }
 
+QVariantList StretchVM::list() const {
+    QVariantList out;
+    if (!m_active) return out;
+    for (const std::string& id : m_ids) {
+        const Stretch* x = m_c->catalog().stretch(id);
+        if (!x) continue;
+        out << QVariantMap{{"name", toQt(x->name)}, {"area", toQt(x->area)},
+                           {"done", std::find(m_done.begin(), m_done.end(), id) != m_done.end()}};
+    }
+    return out;
+}
+
 QString StretchVM::nextName() const {
     if (!m_active || m_index + 1 >= count()) return {};
     const Stretch* x = m_c->catalog().stretch(m_ids[static_cast<std::size_t>(m_index + 1)]);

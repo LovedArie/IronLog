@@ -9,28 +9,31 @@ AppScreen {
     property bool resume: false          // came back from the plan: keep the answers
     readonly property string situation: PlanVM.situation
     readonly property bool needsBuild: step === 3 && situation !== "normal"
+    // "Just one exercise" skips the situation step: time screen → what's nearby.
+    readonly property bool oneFlow: step === 3 && situation === "one"
     readonly property string trail: {    // "30 min · Cramming"
         if (step === 1) return ""
+        if (oneFlow) return "One exercise · under 10 min"
         const names = { normal: "Normal", cramming: "Cramming", sore: "Sore / tired", sport: "Before my sport" }
         return PlanVM.minutes + " min" + (step === 3 ? " · " + names[situation] : "")
     }
 
     title: "Train now"
     backAction: () => root.stepBack()
-    actions: Txt { kind: "label"; muted: true; text: "Step " + root.step + "/3" }
+    actions: Txt { kind: "label"; muted: true; text: root.oneFlow ? "Step 2/2" : "Step " + root.step + "/3" }
 
     Component.onCompleted: {
         if (resume) step = situation === "sport" ? 2 : 3
         else PlanVM.begin()
     }
 
-    function stepBack() { if (step > 1) step -= 1; else Nav.back() }
+    function stepBack() { if (oneFlow) step = 1; else if (step > 1) step -= 1; else Nav.back() }
     function buildPlan() {
         PlanVM.build()
         Nav.replace("Plan", {fromWizard: true})
     }
 
-    StepDots { count: 3; index: root.step - 1 }
+    StepDots { count: root.oneFlow ? 2 : 3; index: root.oneFlow ? 1 : root.step - 1 }
     Txt { kind: "label"; muted: true; text: root.trail; visible: text !== "" }
 
     // ---- TN-1 time ----
@@ -47,13 +50,21 @@ AppScreen {
                     required property int modelData
                     width: (times.width - 2 * times.spacing) / 3
                     title: modelData + " min"
-                    suggested: modelData === PlanVM.lastMinutes
-                    selected: root.resume && modelData === PlanVM.minutes
+                    suggested: modelData === PlanVM.lastMinutes && PlanVM.lastSituation !== "one"
+                    selected: root.resume && modelData === PlanVM.minutes && PlanVM.situation !== "one"
                     onClicked: { PlanVM.minutes = modelData; root.step = 2 }
                 }
             }
         }
         Txt { width: parent.width; kind: "label"; muted: true; text: "Outlined: last time. Tap a time to go on." }
+        Txt { kind: "over"; text: "OR"; topPadding: Theme.s }
+        ChoiceCard {
+            title: "Just one exercise"
+            subtitle: "Under 10 minutes. For a study break, or a day you don't feel like training."
+            suggested: PlanVM.lastSituation === "one"
+            selected: root.resume && PlanVM.situation === "one"
+            onClicked: { PlanVM.situation = "one"; root.step = 3 }
+        }
     }
 
     // ---- TN-2 situation ----
@@ -124,9 +135,9 @@ AppScreen {
         }
     }
 
-    // ---- TN-4 what's nearby (cramming) ----
+    // ---- TN-4 what's nearby (cramming, just one exercise) ----
     Column {
-        visible: root.step === 3 && root.situation === "cramming"
+        visible: root.step === 3 && (root.situation === "cramming" || root.situation === "one")
         width: parent.width; spacing: Theme.m
         Txt { width: parent.width; kind: "headline"; text: "What's nearby?" }
         Txt { width: parent.width; kind: "label"; muted: true; text: "Ticked = last time. Pick any." }
@@ -165,10 +176,10 @@ AppScreen {
     }
 
     footer: [
-        PrimaryButton { visible: root.needsBuild; text: "BUILD MY PLAN  ›"; onClicked: root.buildPlan() },
+        PrimaryButton { visible: root.needsBuild; text: root.oneFlow ? "PICK MY EXERCISE  ›" : "BUILD MY PLAN  ›"; onClicked: root.buildPlan() },
         Btn {
             kind: "text"
-            text: "‹ " + (root.step === 1 ? "Cancel" : root.step === 2 ? "Time" : "How is today")
+            text: "‹ " + (root.step === 1 ? "Cancel" : root.step === 2 || root.oneFlow ? "Time" : "How is today")
             onClicked: root.stepBack()
         }
     ]

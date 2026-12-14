@@ -26,5 +26,12 @@ Rectangle {
         text: root.letter !== "" ? root.letter : "?"
         color: Theme.inkMuted; font.pixelSize: 22; font.bold: true
     }
-    MouseArea { anchors.fill: parent; onClicked: Nav.sheet("HowToSheet", {exerciseId: root.exerciseId}) }
+    property var pickAction: null            // function; default = open the how-to sheet
+    function open() { if (pickAction) pickAction(); else Nav.sheet("HowToSheet", {exerciseId: root.exerciseId}) }
+    activeFocusOnTab: true
+    Keys.onReturnPressed: open()
+    Keys.onEnterPressed: open()
+    Keys.onSpacePressed: open()
+    FocusRing {}
+    Hit { onClicked: root.open() }
 }

@@ -90,6 +90,7 @@ public:
     int doneCount() const { return static_cast<int>(m_done.size()); }
     QVariantMap stretch() const;
     QString nextName() const;
+    Q_INVOKABLE QVariantList list() const;              // every stretch of the open routine: {name, area, done}
     int side() const;
     int sideCount() const;
     QString sideLabel() const;

@@ -27,9 +27,9 @@ class PlanVM : public QObject {
     QML_SINGLETON
     // The wizard's answers.
     Q_PROPERTY(int minutes READ minutes WRITE setMinutes NOTIFY answersChanged)
-    Q_PROPERTY(QString situation READ situation WRITE setSituation NOTIFY answersChanged)   // normal | cramming | sore | sport
+    Q_PROPERTY(QString situation READ situation WRITE setSituation NOTIFY answersChanged)   // normal | cramming | sore | sport | one
     Q_PROPERTY(QString place READ place WRITE setPlace NOTIFY answersChanged)               // home | gym | limited
-    Q_PROPERTY(QStringList nearby READ nearby WRITE setNearby NOTIFY answersChanged)        // cramming
+    Q_PROPERTY(QStringList nearby READ nearby WRITE setNearby NOTIFY answersChanged)        // cramming, one
     Q_PROPERTY(QStringList sore READ sore WRITE setSore NOTIFY answersChanged)              // sore
     // Last time's answers (the outlined cards).
     Q_PROPERTY(int lastMinutes READ lastMinutes NOTIFY answersChanged)

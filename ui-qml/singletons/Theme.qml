@@ -42,7 +42,20 @@ QtObject {
     readonly property int tap: 48
     readonly property int tapPrimary: 56
     readonly property int radius: 12
-    readonly property int wideAt: 840        // rail instead of bottom tabs
+    // ---- window size classes (UI spec 11, DW-1) ----
+    readonly property int railAt: 600        // rail instead of bottom tabs; one centred column
+    readonly property int wideAt: 840        // two panes
+    readonly property int shortBelow: 480    // a very short window keeps the phone layout
+    readonly property int colMax: 640        // a single column of cards or a form
+    readonly property int btnMax: 400        // the primary button, from railAt up
+    readonly property int railW: 96
+    readonly property int paneGap: 24        // between two panes
+    readonly property int paneSideMin: 320   // the side pane: 320–440
+    readonly property int paneSideMax: 440
+    readonly property int paneMainMin: 480   // the main pane takes the rest: 480–720
+    readonly property int paneMainMax: 720
+    readonly property int panesMin: paneMainMin + paneGap + paneSideMin   // less room than this: one column
+    readonly property int contentMax: 1200   // both panes + gap
 
     // ---- motion (ms); all 0 when Reduce motion is on ----
     readonly property bool reduceMotion: Prefs.reduceMotion

@@ -57,9 +57,9 @@ struct Session : Meta {
     Date date;
     int minute = 0;            // minute of the day it started (0..1439)
     std::string title;         // "Strength B · home"
-    std::string kind;          // strength | cardio | stretch | prehab | warmup | recovery | sport
+    std::string kind;          // strength | cardio | stretch | prehab | warmup | recovery | sport | single
     int minutes = 0;           // how long it took
-    std::string situation;     // normal | cramming | sore | sport
+    std::string situation;     // normal | cramming | sore | sport | one
     std::string place;         // home | gym | limited
 };
 

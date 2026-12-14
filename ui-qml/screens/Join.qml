@@ -103,7 +103,7 @@ AppScreen {
         }
         Txt {
             width: parent.width; kind: "label"; muted: true
-            text: "What you logged on this phone so far uploads on the first sync."
+            text: "What you logged on this device so far uploads on the first sync."
         }
     }
 

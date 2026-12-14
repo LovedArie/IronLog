@@ -5,6 +5,7 @@ import QtQuick
 //   Nav.open("Sport")
 AppScreen {
     id: root
+    page: true                                // keeps the rail on wide windows (UI spec DW-4)
     property string sportId: { App.watch(App.rev); return CoachVM.sportId() }
     property var profile: { App.watch(App.rev); return CoachVM.sportProfile() }
     property var sports: { App.watch(App.rev); return CoachVM.sports() }

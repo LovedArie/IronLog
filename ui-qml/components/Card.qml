@@ -22,7 +22,12 @@ Rectangle {
         color: root.accent === "alert" ? Theme.danger : root.accent === "info" ? Theme.primary
              : root.accent === "xp" ? Theme.xp : Theme.fading
     }
-    MouseArea { anchors.fill: parent; enabled: root.tappable; onClicked: root.clicked() }
+    activeFocusOnTab: tappable
+    Keys.onReturnPressed: if (tappable) root.clicked()
+    Keys.onEnterPressed: if (tappable) root.clicked()
+    Keys.onSpacePressed: if (tappable) root.clicked()
+    FocusRing {}
+    Hit { enabled: root.tappable; onClicked: root.clicked() }
     Column {
         id: col
         x: root.padding; y: root.padding

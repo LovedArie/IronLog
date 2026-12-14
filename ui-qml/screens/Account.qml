@@ -5,6 +5,7 @@ import QtQuick
 // phone only.
 AppScreen {
     id: root
+    page: true                                // keeps the rail on wide windows (UI spec DW-4)
     title: "Account & sync"
     readonly property string st: SyncVM.state
 
@@ -36,7 +37,7 @@ AppScreen {
                 Txt {
                     width: parent.width; kind: "label"; muted: true
                     text: SyncVM.signedIn ? "Signed in as " + SyncVM.username + " · " + SyncVM.server
-                                          : "No account. Nothing leaves this phone."
+                                          : "No account. Nothing leaves this device."
                 }
             }
         }
@@ -46,7 +47,7 @@ AppScreen {
     Card {
         visible: !SyncVM.signedIn
         Repeater {
-            model: ["Your log and settings are saved on this phone, after every change.",
+            model: ["Your log and settings are saved on this device, after every change.",
                     "The app works fully without an account or a connection.",
                     "With an account, your phone and your PC share one log. What you logged so far uploads on the first sync."]
             Row {
@@ -100,7 +101,7 @@ AppScreen {
         padding: Theme.m; spacing: 0
         ListRow {
             divider: false; title: "Backups & CSV export"
-            subtitle: "Daily copies on this phone; export a file to keep elsewhere"
+            subtitle: "Daily copies on this device; export a file to keep elsewhere"
             chevron: true
             onClicked: Nav.open("Backups")
         }
@@ -109,7 +110,7 @@ AppScreen {
     Btn {
         visible: SyncVM.signedIn
         fill: true; kind: "text"
-        text: "Sign out of this phone"
+        text: "Sign out of this device"
         onClicked: Nav.sheet("SignOutSheet", {})
     }
 

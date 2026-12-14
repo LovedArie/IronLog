@@ -186,7 +186,7 @@ TEST_CASE("Planner: never plans an exercise the safety filter rejects (Q4, Q17)"
     std::mt19937 rng(20261123);
     auto pick = [&](int n) { return static_cast<int>(rng() % static_cast<unsigned>(n)); };
     const int minutes[] = {15, 20, 30, 45, 60, 90};
-    const char* situations[] = {"normal", "cramming", "sore", "sport"};
+    const char* situations[] = {"normal", "cramming", "sore", "sport", "one"};
     const char* places[] = {"home", "gym", "limited"};
     const char* near[] = {"Dumbbells", "Mat", "Bands", "Chair", "Treadmill", "None"};
     const char* flags[] = {"Swelling", "Locking"};
@@ -214,7 +214,8 @@ TEST_CASE("Planner: never plans an exercise the safety filter rejects (Q4, Q17)"
             addSets(log, "boxsquat", kToday.addDays(-2), 20, {12, 12, 12});
             addSets(log, "dbrow", kToday.addDays(-2), 25, {12, 12, 12});
         }
-        Context ctx = ctxOf(minutes[pick(6)], situations[pick(4)], places[pick(3)]);
+        if (pick(3) == 0) addSets(log, painful[pick(6)], kToday, 0, {8, 8});   // done today already
+        Context ctx = ctxOf(minutes[pick(6)], situations[pick(5)], places[pick(3)]);
         const int n = pick(4);
         for (int i = 0; i < n; ++i) ctx.nearby.push_back(near[pick(6)]);
         if (pick(2)) ctx.sore = {"Legs"};
@@ -361,6 +362,120 @@ TEST_CASE("Planner: cramming is short, compound-only and never asks for more tha
     CHECK(squat.weight == 20.0);
     CHECK(squat.reps == 12);
     CHECK(p.notes.back().find("no PR attempts") != std::string::npos);
+}
+
+TEST_CASE("Planner: an exercise already done today is not planned again", "[planner]") {
+    Log log = freshLog();
+    Context ctx = ctxOf(15, "cramming");
+    ctx.nearby = {"Dumbbells", "Chair"};
+    REQUIRE(has(build(log, ctx), "boxsquat"));
+
+    // The owner's case: box squat this morning, a second quick session later.
+    addSets(log, "boxsquat", kToday, 20, {10, 10});
+    const SessionPlan second = build(log, ctx);
+    CHECK_FALSE(has(second, "boxsquat"));
+    CHECK(has(second, "goblet"));   // the next best squat with what's nearby
+    REQUIRE(second.notes.size() >= 2);
+    CHECK(second.notes[second.notes.size() - 2] == "Already done today, so not planned again: Box squat.");
+
+    // Yesterday's sets don't count, and tomorrow it is back.
+    CHECK(has(build(log, ctx, kToday.addDays(1)), "boxsquat"));
+
+    // A normal day: neither the main picks nor the accessories repeat it.
+    addSets(log, "curl", kToday, 15, {10});
+    const SessionPlan normal = build(log, ctxOf(90));
+    CHECK_FALSE(has(normal, "boxsquat"));
+    CHECK_FALSE(has(normal, "curl"));
+
+    // A deleted set is not "done".
+    Log undone = freshLog();
+    addSets(undone, "boxsquat", kToday, 20, {10});
+    undone.sets.back().deleted = true;
+    CHECK(has(build(undone, ctx), "boxsquat"));
+
+    // Nothing else fits → a repeat, said out loud, instead of an empty plan.
+    Log bare = freshLog();
+    Context none = ctxOf(15, "cramming");
+    none.nearby = {"None"};
+    REQUIRE_FALSE(build(bare, none).items.empty());
+    for (const char* id : {"jumpsquat", "pushup"}) addSets(bare, id, kToday, 0, {8});   // every compound move without kit
+    const SessionPlan again = build(bare, none);
+    REQUIRE_FALSE(again.items.empty());
+    CHECK(again.notes.front().find("repeats") != std::string::npos);
+}
+
+TEST_CASE("Planner: just one exercise — one move, two sets, a different one each time", "[planner]") {
+    static const Catalog cat = testCatalog();
+    Log log = freshLog();
+    Context ctx = ctxOf(30, "one");
+    ctx.nearby = {"Dumbbells", "Chair"};
+
+    const SessionPlan p = build(log, ctx);
+    CHECK(p.title == "One exercise");
+    CHECK(p.kind == "single");
+    REQUIRE(p.items.size() == 1);
+    CHECK(p.items[0].exerciseId == "boxsquat");
+    CHECK(p.items[0].sets == 2);
+    CHECK(p.stretchMinutes == 0);
+    CHECK(p.warmupMinutes == 2);
+    CHECK(p.minutes == p.warmupMinutes + p.mainMinutes);
+    CHECK(p.minutes <= 10);
+
+    // Doing it again and again the same day walks through the movements.
+    std::vector<std::string> seen, patterns;
+    for (int i = 0; i < 5; ++i) {
+        const SessionPlan next = build(log, ctx);
+        REQUIRE(next.items.size() == 1);
+        const planner::PlanItem& it = next.items[0];
+        INFO(it.exerciseId);
+        CHECK(std::find(seen.begin(), seen.end(), it.exerciseId) == seen.end());
+        CHECK(std::find(patterns.begin(), patterns.end(), it.pattern) == patterns.end());
+        seen.push_back(it.exerciseId);
+        patterns.push_back(it.pattern);
+        addSets(log, it.exerciseId.c_str(), kToday, 0, {8, 8});
+    }
+
+    // The movement trained longest ago comes first; no increase on a one-exercise day.
+    Log old = freshLog();
+    for (const char* id : {"boxsquat", "rdl", "revlunge", "plank"}) addSets(old, id, kToday.addDays(-1), 20, {12, 12, 12});
+    addSets(old, "dbrow", kToday.addDays(-2), 25, {12, 12, 12});
+    addSets(old, "ohp", kToday.addDays(-6), 15, {12, 12, 12});
+    const SessionPlan push = build(old, ctx);
+    REQUIRE(push.items.size() == 1);
+    CHECK(push.items[0].pattern == "push");
+    CHECK(push.items[0].exerciseId == "ohp");
+    CHECK(push.items[0].weight == 15.0);
+    CHECK(push.items[0].reps == 12);
+
+    // Swap offers the other movements too, all through the safety filter.
+    const body::State state = body::currentState(old, kToday);
+    const auto options = planner::swapOptions(push, 0, old.profile, ctx, cat, state);
+    CHECK(std::find(options.begin(), options.end(), "pushup") != options.end());
+    CHECK(std::find(options.begin(), options.end(), "boxsquat") != options.end());
+    CHECK(std::find(options.begin(), options.end(), "legpress") == options.end());   // no machine nearby
+    SessionPlan swapped = push;
+    REQUIRE(planner::swap(swapped, 0, "boxsquat", old.profile, ctx, old, cat, state, kToday));
+    CHECK(swapped.items[0].sets == 2);
+    CHECK(swapped.items[0].weight == 20.0);
+
+    // It is not a planned strength session: tomorrow is not cut to 2 sets for it.
+    Log after = freshLog();
+    addSession(after, kToday.addDays(-1), "One exercise", "single");
+    for (const auto& i : build(after, ctxOf(45)).items)
+        if (i.exerciseId == "boxsquat") CHECK(i.sets == 3);
+
+    // Sport within a day: legs go last.
+    Log sporty = freshLog();
+    sporty.profile.sport = "badminton";
+    sporty.profile.sportDays = {1};
+    REQUIRE(build(sporty, ctx).items.size() == 1);
+    CHECK(build(sporty, ctx).items[0].pattern == "push");
+
+    // Nothing nearby still gives a bodyweight move.
+    Context none = ctxOf(30, "one");
+    none.nearby = {"None"};
+    REQUIRE(build(log, none).items.size() == 1);
+    CHECK(cat.exercise(build(log, none).items[0].exerciseId)->equipment.empty());
 }
 
 TEST_CASE("Planner: before my sport is the RAMP warm-up only — no static holds", "[planner]") {

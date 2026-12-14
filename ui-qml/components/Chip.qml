@@ -27,5 +27,17 @@ Rectangle {
         color: root.checked ? Theme.inkOnPrimary : Theme.ink
         font.pixelSize: 14; font.weight: Font.Medium
     }
-    MouseArea { anchors.fill: parent; onClicked: root.clicked() }
+    activeFocusOnTab: true
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    Keys.onSpacePressed: root.clicked()
+    // ← → move along the chips of one group.
+    function _step(forward) {
+        const n = nextItemInFocusChain(forward)
+        if (n && n !== root && n.parent === root.parent) n.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason)
+    }
+    Keys.onLeftPressed: _step(false)
+    Keys.onRightPressed: _step(true)
+    FocusRing {}
+    Hit { onClicked: root.clicked() }
 }

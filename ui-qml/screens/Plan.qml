@@ -9,6 +9,7 @@ AppScreen {
     readonly property var plan: PlanVM.planRev + App.rev >= 0 ? PlanVM.current() : ({})
     readonly property var items: plan.items || []
     readonly property bool sport: plan.situation === "sport"
+    readonly property bool one: plan.situation === "one"     // just one exercise
     readonly property var warmup: plan.warmup || ({ text: "", minutes: 0 })
     // XP preview comes from the game slice; hidden when the game is off.
     readonly property int xp: {
@@ -16,12 +17,19 @@ AppScreen {
         return App.gameOn && typeof GameVM !== "undefined" && items.length > 0 ? GameVM.previewXp(plan.items) : 0
     }
     readonly property string contextLine: {
-        const where = plan.situation === "cramming"
+        const where = plan.situation === "cramming" || one
             ? "Nearby: " + ((plan.nearby || []).filter(n => n !== "None").join(", ") || "nothing")
             : plan.place === "gym" ? "Gym" : plan.place === "limited" ? "Limited kit" : "Home"
-        const how = { normal: "Normal", cramming: "Cramming", sore: "Sore / tired", sport: "Before my sport" }[plan.situation] || ""
+        const how = { normal: "Normal", cramming: "Cramming", sore: "Sore / tired", sport: "Before my sport", one: "One exercise" }[plan.situation] || ""
         return (sport ? how : where + " · " + how) + (xp > 0 ? " · about +" + xp + " XP" : "")
     }
+
+    // Wide window (DW-4): the plan on the right, the how-to of the picked
+    // exercise on the left. The first one is picked by itself.
+    panes: items.length > 0
+    property int pickedIndex: 0
+    readonly property var pickedItem: items.length > 0 ? items[Math.min(pickedIndex, items.length - 1)] : null
+    readonly property string pickedId: pickedItem ? (pickedItem.exerciseId || "") : ""
 
     title: sport ? (plan.title || "Warm-up") : "Today's plan"
     subtitle: sport ? "" : (plan.title || "")
@@ -34,6 +42,20 @@ AppScreen {
         Nav.replace("Session")
     }
 
+    SidePane {
+        screen: root
+        shown: root.twoPane
+        Card {
+            Txt { width: parent.width; kind: "title"; text: root.pickedItem ? root.pickedItem.name || "" : "" }
+            HowToDetail { visible: root.pickedId !== ""; exerciseId: root.pickedId }
+            Txt {
+                visible: root.pickedId === ""
+                width: parent.width; muted: true
+                text: (root.pickedItem && root.pickedItem.cue) || "No how-to for this step."
+            }
+        }
+    }
+
     Row {
         width: parent.width; spacing: Theme.s
         Txt { width: parent.width - whyTime.width - Theme.s; anchors.verticalCenter: parent.verticalCenter; kind: "label"; muted: true; text: root.contextLine }
@@ -44,6 +66,11 @@ AppScreen {
                 ? ["Raise, Activate, Mobilise, Potentiate — about 3 minutes each.",
                    "It ends near game speed, so the first rally isn't the warm-up.",
                    "Nothing else is planned before play: you want fresh legs."]
+                : root.one
+                ? ["One exercise, 2 sets and a short warm-up: small enough to start on a day you would otherwise skip.",
+                   "It is the movement you trained longest ago, and never an exercise you already did today.",
+                   "No increases today. Tap Swap to pick a different exercise.",
+                   "It is not counted as one of the week's strength sessions; the sets still count."]
                 : ["You said you have " + PlanVM.minutes + " minutes. The plan never goes over.",
                    "A strength set takes about 3 minutes with its rest; a hold takes its time plus a short rest.",
                    "On a short day isolation moves go first, then a set from each exercise.",
@@ -90,7 +117,8 @@ AppScreen {
                 title: "Why warm up?"
                 lines: ["Warm muscles and joints handle load better, so the first set isn't the warm-up.",
                         "Moving drills only (RAMP): raise your pulse, wake up the muscles, move the joints, then a few fast reps.",
-                        "It is 4–8 minutes and is never dropped, even on a short day."]
+                        root.one ? "For one exercise it is a single easy round of the same move."
+                                 : "It is 4–8 minutes and is never dropped, even on a short day."]
                 source: "your fitness plan"
             }
         }
@@ -112,6 +140,9 @@ AppScreen {
                 item: modelData
                 position: index
                 divider: index > 0
+                pickable: root.twoPane
+                selected: root.twoPane && index === Math.min(root.pickedIndex, root.items.length - 1)
+                onPicked: root.pickedIndex = index
                 onSwapClicked: Nav.sheet("SwapSheet", {index: index, name: modelData.name})
             }
         }

@@ -76,7 +76,7 @@ AppScreen {
 
     Txt {
         width: parent.width; kind: "label"; muted: true
-        text: "Your password never leaves this phone. Only a key made from it does."
+        text: "Your password never leaves this device. Only a key made from it does."
     }
     Txt {
         width: parent.width; kind: "label"; muted: true

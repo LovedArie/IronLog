@@ -135,9 +135,13 @@ QVariantMap SessionVM::view() const {
     if (!m_active) return {{"active", false}};
     const std::vector<Id> prs = stats::personalRecords(m_c->log());
     int logged = 0, total = 0;
+    QVariantList all;                       // every exercise, for the session list
     for (const Item& it : m_items) {
-        logged += std::min(it.sets, static_cast<int>(doneSets(m_sessionId, it.exerciseId).size()));
+        const int n = static_cast<int>(doneSets(m_sessionId, it.exerciseId).size());
+        logged += std::min(it.sets, n);
         total += it.sets;
+        all << QVariantMap{{"name", toQt(it.name)}, {"kind", toQt(it.kind)}, {"sets", it.sets}, {"done", n},
+                           {"reps", it.reps}, {"seconds", it.seconds}, {"weight", it.weight}, {"unit", toString(it.unit)}};
     }
     const Item& it = *current();
     QVariantList done;
@@ -158,7 +162,7 @@ QVariantMap SessionVM::view() const {
         {"count", static_cast<int>(m_items.size())}, {"setsLogged", logged}, {"setsTotal", total},
         {"startMs", m_startMs}, {"isLast", isLast}, {"restEndsMs", m_restEnds}, {"restTotalMs", m_restTotal},
         {"hold", QVariantMap{{"phase", m_holdPhase}, {"endsAt", m_holdEnds}, {"startedAt", m_holdStarted}}},
-        {"item", item},
+        {"item", item}, {"items", all},
         {"nextName", isLast ? QString() : toQt(m_items[static_cast<std::size_t>(m_index) + 1].name)},
     };
 }
@@ -311,6 +315,13 @@ void SessionVM::restSkip() {
 void SessionVM::next() {
     if (!m_active || m_index >= static_cast<int>(m_items.size()) - 1) return;
     ++m_index;
+    m_holdPhase = "idle";
+    bump();
+}
+
+void SessionVM::goTo(int index) {
+    if (!m_active || index < 0 || index >= static_cast<int>(m_items.size()) || index == m_index) return;
+    m_index = index;
     m_holdPhase = "idle";
     bump();
 }

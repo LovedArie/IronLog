@@ -3,6 +3,8 @@
 
 #include "catch.hpp"
 
+#include <algorithm>
+
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
@@ -45,6 +47,19 @@ TEST_CASE("Catalog: the data files load and are consistent", "[catalog]") {
         INFO(e.id);
         CHECK((e.kind == "reps" || e.kind == "hold"));
         CHECK(e.cues.size() == 3);
+        // Every real exercise says how to hold the body (warm-up blocks are lists of drills).
+        if (e.pattern != "warmup") {
+            CHECK(e.form.size() >= 4);
+            // …and what a good rep feels like, and what it must not feel like.
+            CHECK(e.feel.size() >= 1);
+            CHECK(e.notFeel.size() >= 1);
+            for (const FeelWarning& w : e.notFeel) CHECK(!w.fix.empty());
+            CHECK(std::any_of(e.form.begin(), e.form.end(), [](const FormPoint& p) { return p.part.rfind("Back", 0) == 0; }));
+        }
+        for (const FormPoint& p : e.form) {
+            if (!e.hasPicture) CHECK(p.x < 0.0);           // a marker needs a picture to sit on
+            else if (p.x >= 0.0) CHECK((p.x <= 1.0 && p.y >= 0.0 && p.y <= 1.0));
+        }
         for (const std::string& alt : e.alts) CHECK(c.exercise(alt) != nullptr);
         if (e.kind == "hold") CHECK(e.seconds > 0);
         else CHECK(e.repsLow <= e.repsHigh);

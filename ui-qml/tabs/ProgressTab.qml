@@ -16,7 +16,10 @@ TabPage {
     property var series: { App.watch(App.rev); return ProgressVM.series(root.shownId) }
     property bool moreExercises: false
     property bool allMuscles: false
-    property var muscles: { App.watch(App.rev); return ProgressVM.muscleRows(root.allMuscles) }
+    property var muscles: { App.watch(App.rev); return ProgressVM.muscleRows(root.allMuscles || root.twoPane) }
+    // Wide window (DW-3): the charts on the left, the lists on the right.
+    // Photos, and Strength before the first set, stay one column.
+    panes: section === 0 ? trained.length > 0 : section === 1
     property var stall: { App.watch(App.rev); return ProgressVM.stall() }
     // ---- body ----
     property var checkIn: { App.watch(App.rev); return ProgressVM.checkInStatus() }
@@ -26,7 +29,10 @@ TabPage {
     property var tests: { App.watch(App.rev); return ProgressVM.goalTests() }
     property string photoSummary: { App.watch(App.rev); return PhotoVM.summary() }
 
-    Segmented { labels: ["Strength", "Body", "Photos"]; index: root.section; onPicked: i => root.section = i }
+    Segmented {
+        width: root.twoPane ? Math.min(Theme.btnMax, parent.width) : parent.width
+        labels: ["Strength", "Body", "Photos"]; index: root.section; onPicked: i => root.section = i
+    }
 
     // ================= Strength =================
     Column {
@@ -40,25 +46,30 @@ TabPage {
             onAction: Nav.tab(0)
         }
 
-        Card {
-            visible: root.trained.length > 0
-            spacing: 0
-            Txt { width: parent.width; kind: "over"; text: "Recent PRs" }
-            Txt {
-                width: parent.width; muted: true; visible: root.prs.length === 0
-                text: "None yet. A PR is a set that beats every earlier day of that exercise."
-            }
-            Repeater {
-                model: root.prs
-                ListRow {
-                    required property var modelData
-                    required property int index
-                    divider: index > 0
-                    title: modelData.name
-                    subtitle: modelData.text
-                    value: modelData.date
-                    chevron: true
-                    onClicked: { root.exId = modelData.exerciseId; root.moreExercises = true }
+        SidePane {
+            screen: root
+            order: 0
+            shown: root.section === 0 && root.trained.length > 0
+            Card {
+                visible: root.trained.length > 0
+                spacing: 0
+                Txt { width: parent.width; kind: "over"; text: "Recent PRs" }
+                Txt {
+                    width: parent.width; muted: true; visible: root.prs.length === 0
+                    text: "None yet. A PR is a set that beats every earlier day of that exercise."
+                }
+                Repeater {
+                    model: root.prs
+                    ListRow {
+                        required property var modelData
+                        required property int index
+                        divider: index > 0
+                        title: modelData.name
+                        subtitle: modelData.text
+                        value: modelData.date
+                        chevron: true
+                        onClicked: { root.exId = modelData.exerciseId; root.moreExercises = true }
+                    }
                 }
             }
         }
@@ -110,55 +121,61 @@ TabPage {
             }
         }
 
-        Card {
-            visible: root.trained.length > 0
-            Item {
-                width: parent.width; height: Theme.tap
-                Column {
-                    anchors { left: parent.left; right: why2.left; rightMargin: Theme.s; verticalCenter: parent.verticalCenter }
-                    Txt { width: parent.width; kind: "title"; text: "Sets this week" }
-                    Txt { width: parent.width; kind: "caption"; muted: true; text: "Targets from your program: " + ProgressVM.programName(); elide: Text.ElideRight; wrapMode: Text.NoWrap }
-                }
-                WhyButton {
-                    id: why2
-                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    title: "Why count sets?"
-                    lines: ["Muscles grow from enough hard sets per week: too few does little, too many is hard to recover from.",
-                            "A set counts 1 for the main muscle and ½ for a helper muscle.",
-                            "The week runs Monday to Sunday. Warm-up sets don't count.",
-                            "The target range comes from your goal program."]
-                    source: "Schoenfeld et al. (2017); arc42 §8.13"
-                }
-            }
-            Txt { width: parent.width; muted: true; visible: root.muscles.length === 0; text: "No sets logged this week yet." }
-            Repeater {
-                model: root.muscles
+        SidePane {
+            screen: root
+            order: 1
+            shown: root.section === 0 && root.trained.length > 0
+            Card {
+                visible: root.trained.length > 0
                 Item {
-                    id: mrow
-                    required property var modelData
-                    width: parent.width; height: 44
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: modelData.name + ": " + modelData.text + " sets, target " + modelData.target + ", " + badge.text
+                    width: parent.width; height: Theme.tap
                     Column {
-                        id: mname
-                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                        width: 104
-                        Txt { width: parent.width; kind: "label"; text: mrow.modelData.name; elide: Text.ElideRight; wrapMode: Text.NoWrap }
-                        Txt { width: parent.width; kind: "caption"; muted: true; text: mrow.modelData.text + " of " + mrow.modelData.target }
+                        anchors { left: parent.left; right: why2.left; rightMargin: Theme.s; verticalCenter: parent.verticalCenter }
+                        Txt { width: parent.width; kind: "title"; text: "Sets this week" }
+                        Txt { width: parent.width; kind: "caption"; muted: true; text: "Targets from your program: " + ProgressVM.programName(); elide: Text.ElideRight; wrapMode: Text.NoWrap }
                     }
-                    Bar {
-                        anchors { left: mname.right; leftMargin: Theme.s; right: badge.left; rightMargin: Theme.s; verticalCenter: parent.verticalCenter }
-                        width: undefined
-                        value: mrow.modelData.fill
-                        kind: mrow.modelData.status === "ok" ? "ok" : mrow.modelData.status
+                    WhyButton {
+                        id: why2
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        title: "Why count sets?"
+                        lines: ["Muscles grow from enough hard sets per week: too few does little, too many is hard to recover from.",
+                                "A set counts 1 for the main muscle and ½ for a helper muscle.",
+                                "The week runs Monday to Sunday. Warm-up sets don't count.",
+                                "The target range comes from your goal program."]
+                        source: "Schoenfeld et al. (2017); arc42 §8.13"
                     }
-                    StatusBadge { id: badge; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: 82; status: mrow.modelData.status }
                 }
-            }
-            Btn {
-                kind: "text"
-                text: root.allMuscles ? "Show only this week's muscles" : "Show all muscles"
-                onClicked: root.allMuscles = !root.allMuscles
+                Txt { width: parent.width; muted: true; visible: root.muscles.length === 0; text: "No sets logged this week yet." }
+                Repeater {
+                    model: root.muscles
+                    Item {
+                        id: mrow
+                        required property var modelData
+                        width: parent.width; height: 44
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: modelData.name + ": " + modelData.text + " sets, target " + modelData.target + ", " + badge.text
+                        Column {
+                            id: mname
+                            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                            width: 104
+                            Txt { width: parent.width; kind: "label"; text: mrow.modelData.name; elide: Text.ElideRight; wrapMode: Text.NoWrap }
+                            Txt { width: parent.width; kind: "caption"; muted: true; text: mrow.modelData.text + " of " + mrow.modelData.target }
+                        }
+                        Bar {
+                            anchors { left: mname.right; leftMargin: Theme.s; right: badge.left; rightMargin: Theme.s; verticalCenter: parent.verticalCenter }
+                            width: undefined
+                            value: mrow.modelData.fill
+                            kind: mrow.modelData.status === "ok" ? "ok" : mrow.modelData.status
+                        }
+                        StatusBadge { id: badge; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: 82; status: mrow.modelData.status }
+                    }
+                }
+                Btn {
+                    visible: !root.twoPane               // the side pane shows them all
+                    kind: "text"
+                    text: root.allMuscles ? "Show only this week's muscles" : "Show all muscles"
+                    onClicked: root.allMuscles = !root.allMuscles
+                }
             }
         }
 
@@ -186,13 +203,18 @@ TabPage {
         width: parent.width; spacing: Theme.m
         visible: root.section === 1
 
-        Card {
-            Txt { width: parent.width; kind: "title"; text: "Weekly check-in" }
-            Txt { width: parent.width; muted: true; text: root.checkIn.text + (root.checkIn.last ? " · last: " + root.checkIn.last : "") }
-            Btn {
-                kind: root.checkIn.due ? "tonal" : "outlined"
-                text: root.checkIn.due ? "Log weight + waist" : "Change this week's check-in"
-                onClicked: Nav.sheet("CheckInSheet", {})
+        SidePane {
+            screen: root
+            order: 0
+            shown: root.section === 1
+            Card {
+                Txt { width: parent.width; kind: "title"; text: "Weekly check-in" }
+                Txt { width: parent.width; muted: true; text: root.checkIn.text + (root.checkIn.last ? " · last: " + root.checkIn.last : "") }
+                Btn {
+                    kind: root.checkIn.due ? "tonal" : "outlined"
+                    text: root.checkIn.due ? "Log weight + waist" : "Change this week's check-in"
+                    onClicked: Nav.sheet("CheckInSheet", {})
+                }
             }
         }
 
@@ -247,30 +269,36 @@ TabPage {
             }
         }
 
-        Card {
-            spacing: 0
-            Txt { width: parent.width; kind: "title"; text: "Goal tests · every 4 weeks" }
-            Txt { width: parent.width; muted: true; text: root.tests.dueText.charAt(0).toUpperCase() + root.tests.dueText.slice(1) }
-            Repeater {
-                model: root.tests.rows
+        SidePane {
+            screen: root
+            order: 1
+            shown: root.section === 1
+            Card {
+                spacing: 0
+                Txt { width: parent.width; kind: "title"; text: "Goal tests · every 4 weeks" }
+                Txt { width: parent.width; muted: true; text: root.tests.dueText.charAt(0).toUpperCase() + root.tests.dueText.slice(1) }
+                Repeater {
+                    model: root.tests.rows
+                    ListRow {
+                        required property var modelData
+                        title: modelData.title
+                        subtitle: modelData.date
+                        value: modelData.text
+                    }
+                }
+                Btn { kind: "text"; text: "Goal tests ›"; onClicked: Nav.open("GoalTests") }
+            }
+
+            Card {
+                padding: Theme.m
                 ListRow {
-                    required property var modelData
-                    title: modelData.title
-                    subtitle: modelData.date
-                    value: modelData.text
+                    divider: false
+                    title: "Progress photos"; value: root.photoSummary; chevron: true
+                    onClicked: Nav.open("Photos", {})
                 }
             }
-            Btn { kind: "text"; text: "Goal tests ›"; onClicked: Nav.open("GoalTests") }
         }
 
-        Card {
-            padding: Theme.m
-            ListRow {
-                divider: false
-                title: "Progress photos"; value: root.photoSummary; chevron: true
-                onClicked: Nav.open("Photos", {})
-            }
-        }
     }
 
     // ================= Photos =================

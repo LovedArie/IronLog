@@ -11,6 +11,22 @@
 
 namespace ironlog {
 
+// One point of an exercise's form check: a body part, how it should be, and
+// the mistake to avoid. x,y: where it is on the how-to picture (0..1), or -1.
+struct FormPoint {
+    std::string part;                // "Back", "Stance", "Feet", "Tighten"…
+    std::string text;
+    std::string avoid;               // "" when there is no usual mistake
+    double x = -1.0, y = -1.0;
+    double xWoman = -1.0, yWoman = -1.0;   // on the woman's picture, while its pose differs; else = x, y
+};
+
+// A sensation that means something is off, and what to change.
+struct FeelWarning {
+    std::string what;                // "Tension in the neck"
+    std::string fix;                 // what it means and what to do
+};
+
 struct Exercise {
     std::string id;                  // stable slug: "boxsquat"
     std::string name;                // "Box squat"
@@ -31,6 +47,9 @@ struct Exercise {
     int seconds = 0;                 // holds: target seconds
     double startWeightLb = 0.0;      // first-ever suggestion; 0 = bodyweight
     std::vector<std::string> cues;   // 3 form tips
+    std::vector<FormPoint> form;     // form check: back, stance, feet, what to tighten…
+    std::vector<std::string> feel;   // what a good rep feels like, and where
+    std::vector<FeelWarning> notFeel;   // sensations that mean something is off
     std::vector<std::string> alts;   // closest variants, best first (swaps)
     std::string why;                 // one line: why it's in a plan
     // Score inputs 0..3 (ADR-031): how well it builds, how well it carries to sport.

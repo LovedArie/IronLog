@@ -19,5 +19,10 @@ Rectangle {
         color: root.checked ? Theme.inkOnPrimary : Theme.outline
         Behavior on x { NumberAnimation { duration: Theme.durValue } }
     }
-    MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: root.toggled(!root.checked) }
+    activeFocusOnTab: true
+    Keys.onReturnPressed: root.toggled(!root.checked)
+    Keys.onEnterPressed: root.toggled(!root.checked)
+    Keys.onSpacePressed: root.toggled(!root.checked)
+    FocusRing {}
+    Hit { anchors.margins: -8; radius: 24; onClicked: root.toggled(!root.checked) }
 }

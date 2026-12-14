@@ -145,6 +145,12 @@ and folder dialogs and the kg paths were not exercised by a screenshot.
   - "Joints: pain" starts the pain check (P7). Answers feed the next plan.
   - Progression gates (P6) are shown as **unlocks**.
 - **F23** Exercise pictures in the app (ADR-025). Needs F2. *(M)*
+- **F30** **Form check** (ADR-037): per exercise how the back, stance, feet and knees should be, what to tighten, what to avoid. *(M)*
+  1. *Built 2026-12-13, not released.* The points for all 29 exercises, numbered dots on the 21 how-to pictures (man and woman), the list in the how-to sheet and on the wide session board.
+  2. **Owner, with ChatGPT:** the missing pictures in [assets/exercises/FORM-PICTURES.md](../assets/exercises/FORM-PICTURES.md): first the three that show bad form redone (DB row: rounded upper back · goblet squat: rounded lower back at the bottom · slow step-down: knee falls inward), then the 8 exercises without any picture, then front-view and mistake pictures. The app shows each file as soon as it exists. *2026-12-13: in for the man — DB row and goblet squat redone, the 8 new how-to pictures with dots and clips. The slow step-down followed the same day, as a side view instead of the front view. Still open: all woman versions, the rest of the form and mistake pictures.*
+  3. *Written 2026-12-13.* The form reference with sources, one row per exercise: [research/exercise-form.md](research/exercise-form.md). All 29 exercises audited (its §7, §8): the five overstated wordings are changed in `exercises.json`. **To do:** check every new picture against its row in §6.
+  4. *Built 2026-12-13, not released.* **What you should feel**: per exercise what a good rep feels like and which feelings mean something is off, each with its fix (`feel`, `notFeel` in `exercises.json`; how-to sheet and wide session board). Every line has a source in [research/exercise-sensations.md](research/exercise-sensations.md). A test requires both lists for every exercise.
+  5. **Picture findings to fix** (exercise-form.md §7): six pictures with a small fault at their next redo (wall sit: hands on knees · leg press: legs locked straight · push-up, plank: head lifted · dead bug: head off the mat · hip flexor stretch: no tailbone tuck). **Dots on the woman pictures** miss her body on box squat, DB row, band row, walk and the whole step-down: give each point a second position, or redo those pictures to the man's outline.
   - **Done:** 21 how-to pictures (17 exercises + 4 prehab moves), 15 muscle
     diagrams and 21 clips; 23 of 24 stretches have a picture; **every
     how-to picture also in a woman version** with the same pose (ADR-032).
@@ -242,11 +248,12 @@ and folder dialogs and the kg paths were not exercised by a screenshot.
 ## Features — desktop and wide windows
 
 - **F29** **Wide windows** (ADR-036, [UI spec 11](ui-spec/11-desktop-and-wide-windows.md)). The app looks wrong on a PC: a phone-shaped window, one column pinned to the left. *(L, in five steps that each ship)*
-  1. Window opens at 1200 × 800 and remembers its place · size classes · rail from 600 dp · centred column · button and snackbar widths · "device" instead of "phone". *(S)*
-  2. Sheets as centred dialogs · pages (Settings…) keep the rail. *(S)*
-  3. Mouse and keyboard: hover, scrollbars, focus ring, Enter / Esc, Ctrl+1–4, typed numbers. *(M)*
-  4. Two panes on Today, Log, Progress, You. *(M)*
-  5. Two panes in Plan, Session and the players. *(M)*
+  1. *Built 2026-12-04, not released; delete this line after trying it on the PC.* Window opens at 1200 × 800 and remembers its place · size classes · rail from 600 dp · centred column · button and snackbar widths · "device" instead of "phone". *(S)*
+  2. *Built 2026-12-04, not released; delete this line after trying it on the PC.* Sheets as centred dialogs · pages (Settings…) keep the rail. Enter = the primary button and focus inside a dialog come with step 3. *(S)*
+  3. *Built 2026-12-04, not released; delete this line after trying it on the PC.* Mouse and keyboard: hover, scrollbars, focus ring, Enter / Esc, Ctrl+1–4, typed numbers. Hover, tooltips and scrollbars still need a look with a real mouse. *(M)*
+  4. *Built 2026-12-04, not released; delete this line after trying it on the PC.* Two panes on Today, Log, Progress, You. *(M)*
+  5. *Built 2026-12-04, not released; delete this line after trying it on the PC.* Two panes in Plan, Session and the players. *(M)* The session, the stretch player and the cardio session were then rebuilt as three-column boards (list · what to do · timer and button).
+  - Left out, listed in UI spec 11 DW-10: more days in the Log strip, wider Photos grid, chart hover read-out, keyboard on the body map, skill rows and photo slots.
   - Check each step with screenshots at 390 × 844, 700 × 800, 1000 × 700 and 1440 × 900.
 
 ## Housekeeping

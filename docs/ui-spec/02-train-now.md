@@ -22,9 +22,15 @@ labelled **‹ Back** link at the bottom-left. The last answer is **outlined**
 
 **Layout**: question "How much time do you have?"; a 3 × 2 grid of
 `ChoiceCard`s: 15 · 20 · 30 · 45 · 60 · 90 min; hint "Outlined: last time.
-Tap a time to go on."
+Tap a time to go on."; then *OR* and one more card: **Just one exercise** —
+"Under 10 minutes. For a study break, or a day you don't feel like training."
 
-**Actions**: tap a time → step 2. *‹ Cancel* closes the wizard.
+**Actions**: tap a time → step 2. *Just one exercise* → [TN-4](#tn-4-whats-nearby-cramming-just-one-exercise)
+(the situation step is skipped; the counter reads "Step 2/2"). *‹ Cancel*
+closes the wizard.
+
+**Rules**: *Just one exercise* is outlined instead of a time when it was
+last time's answer (ADR-038).
 
 ---
 
@@ -59,12 +65,13 @@ chips: *Quiet — no jumps*, *Small space*.
 
 ---
 
-## TN-4 What's nearby (cramming)
+## TN-4 What's nearby (cramming, just one exercise)
 
 <img src="img/wizard-nearby.png" width="220" alt="Cramming: nearby equipment chips">
 
 **Layout**: "What's nearby?"; hint "Ticked = last time. Pick any."; chips:
-Dumbbells, Mat, Bands, Chair, Treadmill, None; **BUILD MY PLAN ›**.
+Dumbbells, Mat, Bands, Chair, Treadmill, None; **BUILD MY PLAN ›**
+(*Just one exercise*: **PICK MY EXERCISE ›**, and ‹ goes back to the time step).
 
 **Rules**: *None* clears the others (and the reverse).
 
@@ -113,6 +120,7 @@ All over; **BUILD MY PLAN ›**. The recovery plan avoids the picked areas.
 | Variant | Screenshot | Differences |
 |---|---|---|
 | Swaps for a limitation | <img src="img/plan-swapped.png" width="120" alt="Plan with a swap note"> | Swap note card at the top; the swapped exercise in place |
+| Just one exercise | — | Title "One exercise"; context line "Nearby: … · One exercise"; a 2-minute warm-up (one easy round of the same move); one row, 2 sets; no stretch card; note "One exercise, 2 sets, no PR attempts. Tap Swap to pick a different one." |
 | Before my sport | <img src="img/plan-sport.png" width="120" alt="Sport warm-up plan"> | Title "Badminton warm-up"; RAMP 4 steps with letter tiles R/A/M/P (no pictures); no warm-up or stretch card; "After play" card with static stretches |
 
 **Actions**
@@ -130,6 +138,11 @@ All over; **BUILD MY PLAN ›**. The recovery plan avoids the picked areas.
 - The safety filter runs first; every removed or swapped exercise is
   **named with its reason** (ADR-026, ADR-031).
 - ≤ 20 min plans keep at most 3 main exercises.
+- An exercise already logged today is not planned again; a note names it:
+  "Already done today, so not planned again: Box squat." If nothing else
+  fits, the plan repeats and says so (ADR-038).
+- *Just one exercise* picks the movement trained longest ago. Its session
+  is not one of the week's strength sessions; its sets count as usual.
 - Weights shown in the user's unit; suggested weights exist on the user's
   real equipment (SE-2).
 
@@ -145,7 +158,9 @@ All over; **BUILD MY PLAN ›**. The recovery plan avoids the picked areas.
 `ChoiceCard` per allowed alternative (name + one-line reason).
 
 **Rules**: only alternatives that pass the safety filter are listed; tap →
-the row changes, snackbar with Undo.
+the row changes, snackbar with Undo. In a one-exercise plan the other
+movements are listed too, after the same-movement ones; the subtitle reads
+"Same movement first, then the others. Same limits."
 
 ---
 
@@ -163,8 +178,17 @@ source; **GOT IT**. Used everywhere the app makes a choice.
 <img src="img/sheet-howto.png" width="220" alt="How-to sheet: clip, start-to-end picture, muscle diagram, cues">
 
 **Layout**: exercise name; **clip** (`ClipView`, max 300 dp wide); *Start →
-end* picture; *Muscles* diagram + legend (Main / Helps as text); *How to*: 3
-form cues. Plank and dead bug: "No muscle diagram yet. Names below."
+end* picture with the numbered dots of the form check; *Form check* (ADR-037):
+the front-view and mistake pictures when they exist, then the numbered list:
+body part, how it should be, "✕ Avoid: …" for the usual mistake (no picture →
+plain dots); *What you should feel* (`FeelChecks`): "✓" rows for what a good
+rep feels like and where, "✕ **Not:** …" rows for a feeling that means
+something is off, each with its fix, then one line on when to stop (sharp or
+joint pain, tingling, dizziness, chest pain). The marks ✓ and ✕ carry the
+meaning, not the colour. Sources:
+[research/exercise-sensations.md](../research/exercise-sensations.md);
+*Muscles* diagram + legend (Main / Helps as text); *How to*: 3
+cues. Plank and dead bug: "No muscle diagram yet. Names below."
 
 **Rules**: clip muted, loops; Reduce motion → paused with a play button
 (ADR-025).

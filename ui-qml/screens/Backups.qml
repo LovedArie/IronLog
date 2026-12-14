@@ -4,6 +4,7 @@ import QtQuick.Dialogs
 // AC-5 Backups and CSV export: undo a disaster; take the data elsewhere.
 AppScreen {
     id: root
+    page: true                                // keeps the rail on wide windows (UI spec DW-4)
     title: "Backups & CSV export"
     property int tick: 0
     property var backups: { App.watch(App.rev); App.watch(root.tick); return BackupVM.backups() }

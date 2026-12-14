@@ -50,5 +50,10 @@ Rectangle {
         color: Theme.inkOnPrimary
         font.pixelSize: 14; font.weight: Font.Bold
     }
-    MouseArea { anchors.fill: parent; onClicked: root.openIt() }
+    activeFocusOnTab: active
+    Keys.onReturnPressed: root.openIt()
+    Keys.onEnterPressed: root.openIt()
+    Keys.onSpacePressed: root.openIt()
+    FocusRing { anchors.margins: 2 }
+    Hit { onClicked: root.openIt() }
 }

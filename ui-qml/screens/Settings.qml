@@ -5,8 +5,11 @@ import QtQuick
 // a Save button.
 AppScreen {
     id: root
+    page: true                                // keeps the rail on wide windows (UI spec DW-4)
     title: "Settings"
     readonly property var p: { App.watch(App.rev); return ProfileVM.profile() }
+    // Rows that only mean something on a device you hold (UI spec DW-8).
+    readonly property bool handheld: ["windows", "linux", "osx"].indexOf(Qt.platform.os) < 0
 
     component Group: Txt { kind: "over"; topPadding: Theme.s }
     component Rows: Card { padding: Theme.m; spacing: 0 }
@@ -57,9 +60,9 @@ AppScreen {
                 Btn { kind: "tonal"; text: "+"; width: Theme.tap; enabled: root.p.restSeconds < 600; Accessible.name: "More rest"; onClicked: ProfileVM.setRestSeconds(root.p.restSeconds + 15) }
             ]
         }
-        ListRow { title: "Keep screen on in a session"; trailing: Toggle { checked: Prefs.keepAwake; onToggled: v => Prefs.keepAwake = v } }
+        ListRow { visible: root.handheld; title: "Keep screen on in a session"; trailing: Toggle { checked: Prefs.keepAwake; onToggled: v => Prefs.keepAwake = v } }
         ListRow { title: "Sounds"; subtitle: "Rest timer and stretch cues"; trailing: Toggle { checked: Prefs.sounds; onToggled: v => Prefs.sounds = v } }
-        ListRow { title: "Vibration"; trailing: Toggle { checked: Prefs.vibration; onToggled: v => Prefs.vibration = v } }
+        ListRow { visible: root.handheld; title: "Vibration"; trailing: Toggle { checked: Prefs.vibration; onToggled: v => Prefs.vibration = v } }
     }
 
     // ---- game ----

@@ -465,7 +465,7 @@ AppScreen {
                                 }
                             }
                         }
-                        MouseArea { anchors.fill: parent; onClicked: ProfileVM.setDraft("game", gameCard.modelData.id) }
+                        Hit { onClicked: ProfileVM.setDraft("game", gameCard.modelData.id) }
                     }
                 }
             }

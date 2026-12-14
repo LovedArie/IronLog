@@ -8,6 +8,9 @@ import QtQuick
 QtObject {
     property var shell: null                 // set by Main.qml
     readonly property int depth: shell ? shell.depth : 0
+    readonly property bool compact: shell ? shell.compact : true   // the phone layout (UI spec DW-1)
+    property bool hasMouse: false            // a mouse or trackpad has moved over the window (DW-6)
+    property bool keyboardNav: false         // the focus was last moved by Tab, not by a click: show the ring
 
     function open(name, props) { return shell.openScreen(name, props || {}, false) }
     function replace(name, props) { return shell.openScreen(name, props || {}, true) }

@@ -11,11 +11,15 @@ TabPage {
     property var programs: { App.watch(App.rev); return GameVM.programsCard() }
     property var unlocks: { App.watch(App.rev); return GameVM.unlocks() }
     property bool showAll: false
+    // Wide window (DW-3). Game on: the body map on the left; quest, skills,
+    // programs and unlocks on the right. Game off: programs and the week on
+    // the left, the calendar on the right.
+    panes: true
 
     // Skills for the list: fading first, then the highest level.
     readonly property var ranked: {
         const all = (sheet.skills || []).slice()
-        if (showAll) return all
+        if (showAll || twoPane) return all      // the side pane has room for all of them
         const soon = s => (s.fading || s.fadesInDays > 0) ? 1 : 0
         all.sort((a, b) => soon(b) - soon(a) || b.level - a.level || b.progress - a.progress)
         return all.slice(0, 3)
@@ -52,7 +56,12 @@ TabPage {
     }
     Card {
         visible: root.game
-        BodyMap { onPicked: skill => root.openSkill(skill) }
+        BodyMap {
+            // The map never grows past 480 dp tall (UI spec DW-3).
+            width: Math.min(parent.width, Math.round(480 * vbW / vbH))
+            anchors.horizontalCenter: parent.horizontalCenter
+            onPicked: skill => root.openSkill(skill)
+        }
         Repeater {
             model: ["Stamina", "Mobility"]
             Item {
@@ -69,7 +78,7 @@ TabPage {
                     anchors { left: eLevel.right; right: parent.right; verticalCenter: parent.verticalCenter }
                     value: extra.s.progress; kind: extra.soon ? "fade" : "xp"
                 }
-                MouseArea { anchors.fill: parent; onClicked: root.openSkill(extra.modelData) }
+                Hit { radius: Theme.s; onClicked: root.openSkill(extra.modelData) }
             }
         }
         Txt {
@@ -81,8 +90,13 @@ TabPage {
     // ---- programs (game off: first) ----
     Loader { width: parent.width; active: !root.game; visible: active; sourceComponent: programsCard }
 
-    QuestCard {}
+    // Game off: "This week" stays in the column, under the programs.
+    QuestCard { visible: active && !root.game; height: visible ? implicitHeight : 0 }
+    SidePane { screen: root; shown: root.game && quest.active; QuestCard { id: quest } }
 
+    SidePane {
+    screen: root
+    order: 1
     Card {
         visible: root.game
         Item {
@@ -112,10 +126,11 @@ TabPage {
                     text: (row.soon ? "fading" : row.modelData.toNext + (row.modelData.unit === "minutes" ? " min" : " sets"))
                         + (row.modelData.comeback ? " ×2" : "")
                 }
-                MouseArea { anchors.fill: parent; onClicked: root.openSkill(row.modelData.name) }
+                Hit { radius: Theme.s; onClicked: root.openSkill(row.modelData.name) }
             }
         }
         Btn {
+            visible: !root.twoPane
             x: -Theme.s
             kind: "text"; text: root.showAll ? "Show top 3" : "Show all 8 skills"
             onClicked: root.showAll = !root.showAll
@@ -156,6 +171,7 @@ TabPage {
             onClicked: Nav.sheet("PauseSheet")
         }
     }
+    }   // SidePane
 
     Component {
         id: programsCard

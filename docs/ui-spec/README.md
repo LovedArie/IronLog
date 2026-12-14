@@ -36,7 +36,7 @@ and with a mouse and keyboard, is page [11](11-desktop-and-wide-windows.md).
 | [08 Settings](08-settings.md) | Settings, equipment per place | ✅ |
 | [09 Onboarding and account](09-onboarding-and-account.md) | First run, sign in / join, account and sync, recovery, backups | ✅ |
 | [10 Coach+](10-coach-plus.md) | "Ready for…" offers, goal tests, cardio program and session, prehab block, sport profile | ✅ |
-| [11 Desktop and wide windows](11-desktop-and-wide-windows.md) | Window size classes, rail, two panes, dialogs, mouse and keyboard, the desktop window | Specified, not built |
+| [11 Desktop and wide windows](11-desktop-and-wide-windows.md) | Window size classes, rail, two panes, dialogs, mouse and keyboard, the desktop window | All 5 steps built, not released |
 
 ---
 
@@ -58,13 +58,13 @@ Each screen has an **ID** (e.g. `TD-1`), a screenshot, then four parts:
 
 | Part | Rule |
 |---|---|
-| **Tabs** | Today · Log · Progress · You (ADR-023). Bottom bar below 600 dp wide; **left rail** from 600 dp ([DW-2](11-desktop-and-wide-windows.md#dw-2-shell); built today: rail from 840) |
+| **Tabs** | Today · Log · Progress · You (ADR-023). Bottom bar below 600 dp wide; **left rail** from 600 dp ([DW-2](11-desktop-and-wide-windows.md#dw-2-shell)) |
 | **Overlays** | Full-screen flows: Train now wizard, plan, session, stretch player, review, pain check, flare-up, body limitations, settings, photos. **‹ Back** (or **✕** to stop) top-left; title next to it |
 | **Bottom sheets** | Short tasks over the current screen: Why?, Swap, how-to, finish, edit, add, check-in, pause, reward, skill detail. Grab handle on top; swipe down **or** a Close button (G7) |
 | **Primary button** | One per screen, full width, 56 dp, at the bottom (G3, G4, G6) |
 | **Mini session bar** | Above the tabs while a session runs in the background: current exercise and set; tap → back to the session |
 | **Snackbar** | Above the bottom controls, 4 s, with **Undo** when something was removed (G12) |
-| **Wide windows** | Four size classes by window width; one centred column from 600 dp, two panes from 840 dp, content capped at 1200 dp; sheets become centred dialogs; hover, scrollbars and keyboard (ADR-036). All rules: [page 11](11-desktop-and-wide-windows.md). *Specified, not built* |
+| **Wide windows** | Four size classes by window width; one centred column from 600 dp, two panes from 840 dp, content capped at 1200 dp; sheets become centred dialogs; hover, scrollbars and keyboard (ADR-036). All rules: [page 11](11-desktop-and-wide-windows.md). *All 5 steps built, not released; two panes need about 985 dp of window (page 11, DW-10)* |
 
 ### Navigation map
 
@@ -118,7 +118,7 @@ it back on loses nothing.
 | State | Shows |
 |---|---|
 | **Offline** | Sync dot grey + "Offline" in Today's header; everything works (G15); sync resumes by itself |
-| **Syncing / synced** | Icon + word: ● Synced · ◌ Syncing… · ▲ Can't sync · ○ This device only (today's build says "This phone only"; [DW-8](11-desktop-and-wide-windows.md#dw-8-words-and-settings)) ([AC-3](09-onboarding-and-account.md#ac-3-account-and-sync)) |
+| **Syncing / synced** | Icon + word: ● Synced · ◌ Syncing… · ▲ Can't sync · ○ This device only ([AC-3](09-onboarding-and-account.md#ac-3-account-and-sync)) |
 | **Session running** | Mini session bar above the tabs; Train now becomes **Back to session** |
 | **Paused (exams, sick…)** | Pause notice on Today; nothing fades; Train now still works |
 | **Reduce motion** | Fades instead of slides; clips don't autoplay (play button); no count-ups |

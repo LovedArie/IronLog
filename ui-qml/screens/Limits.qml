@@ -4,6 +4,7 @@ import QtQuick
 // Every plan stays inside the stage; nothing overrides that.
 AppScreen {
     id: root
+    page: true                                // keeps the rail on wide windows (UI spec DW-4)
     title: "Body limitations"
     property var lims: App.rev >= 0 ? BodyVM.limitations() : []
     property var flagged: App.rev >= 0 ? BodyVM.redFlags() : []

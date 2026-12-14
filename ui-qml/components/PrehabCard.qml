@@ -23,6 +23,7 @@ Card {
         divider: false
         title: "Prehab · " + (root.block.title || "")
         subtitle: root.block.meta || ""
+        tappable: true
         onClicked: Nav.open("Prehab")
         trailing: Btn {
             text: "Start"

@@ -144,6 +144,8 @@ Short meanings for words the other docs use without explaining.
 | Dynamic warm-up | Moving stretches, getting faster |
 | Compound / isolation | Multi-joint / one-joint exercise |
 | RAMP | Warm-up: raise, activate, mobilise, potentiate |
+| Neutral spine | The back's natural standing curves, held still: not rounded, not arched hard ([exercise-form.md §1](research/exercise-form.md#1-the-back-neutral)) |
+| Brace | Tighten the whole belly wall and keep breathing ([exercise-form.md §4](research/exercise-form.md#4-bracing-and-breathing)) |
 | Hypertrophy | Muscle growth |
 | Must | Top priority (MoSCoW) |
 | Bottom sheet | Panel that slides up from the bottom |

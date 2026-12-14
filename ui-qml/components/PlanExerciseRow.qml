@@ -7,6 +7,10 @@ Item {
     property var item: ({})              // a Plan item (see PlanVM.build)
     property int position: 0            // 0-based place in the plan
     property bool divider: true
+    // Wide window: a click on the row shows its how-to in the side pane.
+    property bool pickable: false
+    property bool selected: false
+    signal picked()
     signal swapClicked()
 
     readonly property string dose: {
@@ -19,11 +23,19 @@ Item {
 
     width: parent ? parent.width : 0
     implicitHeight: Math.max(texts.implicitHeight, buttons.implicitHeight, thumb.height) + 2 * Theme.m
-    Rectangle { visible: root.divider; width: parent.width; height: 1; color: Theme.surfaceVariant }
+    Rectangle { visible: root.divider && !root.selected; width: parent.width; height: 1; color: Theme.surfaceVariant }
+    Rectangle {
+        visible: root.selected
+        anchors { fill: parent; leftMargin: -Theme.s; rightMargin: -Theme.s }
+        radius: Theme.s; color: Theme.tint(Theme.primary, 0.14)
+    }
+    Hit { visible: root.pickable; radius: Theme.s; onClicked: root.picked() }
 
     ExerciseThumb {
         id: thumb
         y: Theme.m
+        pickAction: root.pickable ? () => root.picked() : null
+        onActiveFocusChanged: if (activeFocus && root.pickable && Nav.keyboardNav) root.picked()
         exerciseId: root.item.exerciseId || ""
         letter: root.item.letter || (root.item.name || "?").charAt(0)
         Accessible.name: "How to do " + (root.item.name || "")

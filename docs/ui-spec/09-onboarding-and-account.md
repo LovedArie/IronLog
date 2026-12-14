@@ -174,7 +174,7 @@ never offers to save a made-up password; magic words show the errors
 
 **Layout**: Username · Password + **Show** · **Server** row
 (`ironlog.example.com`, tap to edit; most people never touch it) · "Your
-password never leaves this phone. Only a key made from it does." ·
+password never leaves this device. Only a key made from it does." ·
 primary **SIGN IN** · *Forgot password?* (→ AC-4).
 
 | Error | When | Shows |
@@ -226,7 +226,7 @@ uploads on the first sync.
 
 | Synced | Offline | Can't sync | Signed out | Sign out? |
 |---|---|---|---|---|
-| <img src="img/acct-synced.png" width="150" alt="Green dot Synced 2 min ago, devices Pixel 8 and Windows PC, two devices one log card, Sign out of this phone, Sync now"> | <img src="img/acct-offline.png" width="150" alt="Grey dot Offline, saved on this phone; Sync now disabled"> | <img src="img/acct-error.png" width="150" alt="Red triangle Can't sync, server unreachable, data safe; Try again"> | <img src="img/acct-signedout.png" width="150" alt="This phone only card, Join with an invite, Sign in"> | <img src="img/acct-signout-sheet.png" width="150" alt="Sheet: Sign out of this phone? Your log stays on this phone"> |
+| <img src="img/acct-synced.png" width="150" alt="Green dot Synced 2 min ago, devices Pixel 8 and Windows PC, two devices one log card, Sign out of this device, Sync now"> | <img src="img/acct-offline.png" width="150" alt="Grey dot Offline, saved on this phone; Sync now disabled"> | <img src="img/acct-error.png" width="150" alt="Red triangle Can't sync, server unreachable, data safe; Try again"> | <img src="img/acct-signedout.png" width="150" alt="This phone only card, Join with an invite, Sign in"> | <img src="img/acct-signout-sheet.png" width="150" alt="Sheet: Sign out of this phone? Your log stays on this phone"> |
 
 | | |
 |---|---|
@@ -236,17 +236,17 @@ uploads on the first sync.
 | **Prototype** | ✅ (Settings → *Prototype only* → **Network** switches online / offline / down) |
 
 **Layout**: status card (icon + words, "Signed in as … · server") ·
-**Devices** (this phone + "now"; others with "Last synced 3 days ago" and
-*Sign out ›*) · "Two devices, one log" card · *Sign out of this phone*
+**Devices** (this device + "now"; others with "Last synced 3 days ago" and
+*Sign out ›*) · "Two devices, one log" card · *Sign out of this device*
 (danger text) · primary at the bottom.
 
 | Status | Icon | Words | Primary |
 |---|---|---|---|
 | Synced | ● green | "Synced · 2 min ago" | SYNC NOW |
 | Syncing | ◌ blue | "Syncing…" | SYNCING… (disabled) |
-| Offline | ● grey | "Offline — saved on this phone, syncs when you're back" | SYNC NOW (disabled) |
-| Can't sync | ▲ red | "Can't sync: server unreachable. Your data is safe on this phone." | TRY AGAIN |
-| Signed out | ○ grey | "This phone only" + "what you logged so far uploads on the first sync" | JOIN WITH AN INVITE · *Sign in* |
+| Offline | ● grey | "Offline — saved on this device, syncs when you're back" | SYNC NOW (disabled) |
+| Can't sync | ▲ red | "Can't sync: server unreachable. Your data is safe on this device." | TRY AGAIN |
+| Signed out | ○ grey | "This device only" + "what you logged so far uploads on the first sync" | JOIN WITH AN INVITE · *Sign in* |
 
 The same short status appears on **Today**'s date line ("Mon 23 Nov ·
 ● Synced") and in the Settings row.
@@ -258,7 +258,7 @@ The same short status appears on **Today**'s date line ("Mon 23 Nov ·
 | Sync now / Try again | Syncs; snackbar "Synced · 3 sets from your other device" or "Synced · nothing new" |
 | Back online | Syncs by itself |
 | Other device → Sign out | Confirm sheet "Sign out Windows PC? It stops syncing until someone signs in there again. Its own copy of the log stays on it." Revokes that device's token |
-| Sign out of this phone | Confirm sheet "Sign out of this phone? Your log stays on this phone. It stops syncing until you sign in again." |
+| Sign out of this device | Confirm sheet "Sign out of this device? Your log stays on this device. It stops syncing until you sign in again." |
 
 **Rules**
 
@@ -329,7 +329,7 @@ that's still signed in.
 | **Backlog · UC** | F4 · UC-10 |
 | **Prototype** | ✅ |
 
-**Layout**: **Automatic backups** "One a day, the last 7, on this phone.
+**Layout**: **Automatic backups** "One a day, the last 7, on this device.
 They work without an account." · 7 rows (day · size · *Restore*) ·
 **CSV export**: what's inside, "Photos are never exported." · primary
 **EXPORT CSV**.

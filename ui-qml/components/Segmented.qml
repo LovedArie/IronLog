@@ -31,7 +31,16 @@ Rectangle {
                 }
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData
-                MouseArea { anchors.fill: parent; onClicked: { root.index = parent.index; root.picked(parent.index) } }
+                id: seg
+                function pick() { root.index = seg.index; root.picked(seg.index) }
+                activeFocusOnTab: true
+                Keys.onReturnPressed: pick()
+                Keys.onEnterPressed: pick()
+                Keys.onSpacePressed: pick()
+                Keys.onLeftPressed: { const n = nextItemInFocusChain(false); if (n && n.parent === seg.parent) n.forceActiveFocus(Qt.BacktabFocusReason) }
+                Keys.onRightPressed: { const n = nextItemInFocusChain(true); if (n && n.parent === seg.parent) n.forceActiveFocus(Qt.TabFocusReason) }
+                FocusRing { anchors.margins: -1 }
+                Hit { onClicked: seg.pick() }
             }
         }
     }

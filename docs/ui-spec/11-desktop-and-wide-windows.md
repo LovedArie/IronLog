@@ -5,7 +5,8 @@
 > change anything that is laid out by window size, or a sheet, or the app
 > shell. Back to the [UI spec index](README.md).
 >
-> **Status: specified, not built.** Decision: [ADR-036](../adr/ADR-036-adaptive-layout-by-window-size.md).
+> **Status: all 5 steps built, not released** ([DW-10](#dw-10-build-order)
+> lists what was left out). Decision: [ADR-036](../adr/ADR-036-adaptive-layout-by-window-size.md).
 > Evidence: [desktop and adaptive UI research](../research/desktop-adaptive-ui.md).
 > Backlog: **F29**.
 
@@ -17,7 +18,8 @@ phone layout is used, centred, at its maximum width.
 
 ## DW-0 What is wrong today
 
-Measured on the 0.7.3 Windows build, sample data, dark theme.
+Measured on the 0.7.3 Windows build, sample data, dark theme. Steps 1 to 3
+have since fixed every row.
 
 | | |
 |---|---|
@@ -320,20 +322,65 @@ Each step ships by itself and is checked with screenshots at **390 × 844,
 
 | Step | What | Fixes (DW-0) | Size |
 |---|---|---|---|
-| 1 | Window (DW-7) · size classes · rail from 600 · centred column · header as wide as the content · button and snackbar widths · words (DW-8) | 1, 2, 4, 5, 8, 9, 10 | S |
-| 2 | Sheets as dialogs (DW-5) · pages keep the rail (DW-4) | 3, 6 | S |
-| 3 | Mouse and keyboard (DW-6) | 7 | M |
-| 4 | Two panes on the four tabs (DW-3) | uses the spare width | M |
-| 5 | Two panes in Plan, Session, players (DW-4) | | M |
+| 1 ✅ built | Window (DW-7) · size classes · rail from 600 · centred column · header as wide as the content · button and snackbar widths · words (DW-8) · the close button closes the window | 1, 2, 4, 5, 8, 9, 10 | S |
+| 2 ✅ built | Sheets as dialogs (DW-5) · pages keep the rail (DW-4). The *Keyboard* row of DW-5 (focus in the dialog, Enter = the primary button) comes with step 3; Esc works | 3, 6 | S |
+| 3 ✅ built | Mouse and keyboard (DW-6): hover and pressed states, pointing hand, scrollbars, tooltips on icon buttons, focus ring, Tab / Shift+Tab, Enter, Esc, Ctrl+1–4, ← → for the day in Log, typed numbers on a stepper | 7 | M |
+| 4 ✅ built | Two panes on the four tabs (DW-3) (`TabPage.panes` + `SidePane`) | uses the spare width | M |
+| 5 ✅ built | Two panes in Plan, Session, players (DW-4) (`AppScreen.panes` + `SidePane`) | | M |
 
 After step 2 the app no longer looks wrong on a PC. Steps 4 and 5 are what
 make it look made for one.
 
-**Open question for step 5** (owner decides before it is built): the
-research found that the workout apps with a big-screen version (Hevy,
-TrainingPeaks, Garmin) keep live logging on the phone and use the big
-screen for planning and review. If nobody trains next to the PC, the
-session can stay one centred column and step 5 shrinks to the Plan pane.
+**Step 5, decided 2026-12-04** (owner): people do train next to the PC, so
+the session, the stretch player and the cardio session show two panes, so
+that the picture and the timer are both in view without scrolling. The
+research note (Hevy, TrainingPeaks and Garmin keep live logging on the
+phone) stays true for those apps; it is not this app's choice.
+
+As built: the side pane is on the left and runs down to the window's edge;
+the footer (rest bar, primary button, Prev / Next) belongs to the main
+pane. In the cardio session the left pane holds the part list and the
+clock, the right one speed and incline. In Today's plan the left pane holds
+the how-to of the picked exercise (the first one by itself); a click on a
+row or its picture picks it.
+
+**The session is a board, not two panes** (2026-12-04, owner: the two-pane
+session "looks horrible" on a big screen — a phone column stretched, and an
+empty half when an exercise has no picture). From 900 dp wide, up to 1560 dp
+of content:
+
+| Column | Holds |
+|---|---|
+| **Left, 280 dp** (from 1240 dp) | Every exercise of the session: number or ✓, name, dose, sets done. The current one is highlighted; a click jumps to it (`SessionVM.goTo`) |
+| **Middle** | *2 of 5*, the name (display size), **Why?** · the picture and the muscle diagram side by side (only the ones that exist) · **How to**: the cues in 18 dp text, muscles in words, why it is in the plan · **Last time** |
+| **Right, 380–440 dp** | The timer as a ring (rest for a rep exercise, the hold ring for a hold) · the set table with its steppers · the primary button right under it, as wide as the column · Prev / Next |
+
+In a window under 760 dp tall the rest ring is small, with its buttons
+beside it. The items are the phone's own, moved (`Portal`), so a resize
+keeps every value.
+
+The stretch player and the cardio session are the same board. Stretch: the
+routine's stretches (read-only) · area, name, picture, how-to · the ring,
+*Next*, the button. Cardio: the parts of the walk · the clock (128 dp
+digits) and the coach line · speed, incline, PAUSE, Finish. Their done
+screens stay one column.
+
+**As built, different from the text above** (2026-12-04):
+
+- **Two panes need room for both**, not just 840 dp of window: main ≥ 480 +
+  gap 24 + side ≥ 320 = 824 dp of content. With the rail and the margins
+  that is a window of about **985 dp** on the tabs and pages, **890 dp** on a
+  task flow. Between 840 dp and that, the screen is one centred column.
+  (`Theme.panesMin`.)
+- Today: *Same as last time* is under TRAIN NOW, not beside it.
+- Log: the day strip is the phone's (it scrolls); it does not show more days.
+- Progress: charts keep their phone height; no hover read-out on a chart
+  point; the Photos grid is the phone's grid in one column.
+- Keyboard: the body map parts, the skill rows on You and the photo slots are
+  mouse-only. Log day cells are reached with ← →, not Tab.
+
+**Not yet checked by eye** (they need a real mouse): hover states, tooltips,
+scrollbars. Light theme was checked on Today and Today's plan only.
 
 ## Rules
 

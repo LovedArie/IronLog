@@ -9,6 +9,7 @@ Item {
     property string text: ""
     property string caption: ""
     property color ringColor: Theme.primary
+    property string textKind: "timer"       // "display" for a small ring
     implicitWidth: 220; implicitHeight: 220
     width: implicitWidth; height: implicitHeight
     Shape {
@@ -28,7 +29,7 @@ Item {
     }
     Column {
         anchors.centerIn: parent
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; kind: "timer"; text: root.text }
+        Txt { anchors.horizontalCenter: parent.horizontalCenter; kind: root.textKind; text: root.text }
         Txt { anchors.horizontalCenter: parent.horizontalCenter; kind: "label"; muted: true; text: root.caption; visible: text !== "" }
     }
 }

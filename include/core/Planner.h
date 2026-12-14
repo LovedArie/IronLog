@@ -5,7 +5,8 @@
 // a parameter. The order inside is fixed and is the point of the design:
 //   1. SAFETY FILTERS (equipment, every body limitation, red flags, pain
 //      drops, quiet) — nothing later can put a filtered exercise back.
-//   2. score what is left and pick the best per movement pattern
+//   2. score what is left and pick the best per movement pattern; an
+//      exercise already logged today is not planned a second time
 //   3. fit the time budget (isolation goes first, the warm-up never)
 //   4. set loads: double progression, one change at a time
 // Every item carries its reasons, so the UI can answer "Why?".
@@ -23,9 +24,9 @@ namespace ironlog::planner {
 // The three answers of the Train now wizard.
 struct Context {
     int minutes = 30;
-    std::string situation = "normal";      // normal | cramming | sore | sport
+    std::string situation = "normal";      // normal | cramming | sore | sport | one (just one exercise)
     std::string place = "home";            // home | gym | limited (normal, sore)
-    std::vector<std::string> nearby;       // cramming: "Dumbbells", "Chair"… (empty = nothing)
+    std::vector<std::string> nearby;       // cramming, one: "Dumbbells", "Chair"… (empty = nothing)
     std::vector<std::string> sore;         // sore: "Legs", "Back"… or "All over"
     // "Before my sport": the sport's RAMP warm-up, read from data/sports/ by
     // the view model. Empty = ramp1 … ramp4.
@@ -56,7 +57,7 @@ struct PlanItem {
 
 struct SessionPlan {
     std::string title;                 // "Strength B · home"
-    std::string kind;                  // strength | recovery | warmup
+    std::string kind;                  // strength | recovery | warmup | single (one exercise)
     std::string slot;                  // "A" / "B" for strength, else ""
     int minutes = 0;                   // the whole session
     int warmupMinutes = 0;
@@ -77,7 +78,8 @@ SessionPlan buildSession(const Profile& profile, const Context& ctx, const Log& 
 
 // ---- pieces, also used by the view model and the tests ----
 
-// Equipment names on hand: the place's kit, or the "nearby" chips when cramming.
+// Equipment names on hand: the place's kit, or the "nearby" chips when
+// cramming or doing just one exercise.
 std::vector<std::string> availableEquipment(const Profile& profile, const Context& ctx);
 // Dumbbell weights (lb) on hand, ascending.
 std::vector<double> availableDumbbells(const Profile& profile, const Context& ctx);
@@ -89,7 +91,8 @@ bool allowed(const Exercise& e, const Profile& profile, const Context& ctx,
              const body::State& state, std::string* reason = nullptr);
 
 // Allowed replacements for item `index`: same movement, same limits, not
-// already in the plan. Best first.
+// already in the plan. Best first. A one-exercise plan also offers the other
+// movements, after the same-movement ones.
 std::vector<std::string> swapOptions(const SessionPlan& plan, std::size_t index, const Profile& profile,
                                      const Context& ctx, const Catalog& catalog, const body::State& state);
 // Replace item `index` (keeps the set count). False if the swap isn't allowed.

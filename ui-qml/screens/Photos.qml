@@ -6,6 +6,7 @@ import QtQuick
 // screen until you ask for them.
 AppScreen {
     id: root
+    page: true                                // keeps the rail on wide windows (UI spec DW-4)
     title: "Progress photos"
     property bool covered: true
     property var days: { App.watch(App.rev); return PhotoVM.days() }
@@ -83,8 +84,7 @@ AppScreen {
                                     visible: !slot.photo.id || slot.photo.missing
                                     text: slot.photo.id ? "File missing" : "+ Add"
                                 }
-                                MouseArea {
-                                    anchors.fill: parent
+                                Hit {
                                     onClicked: {
                                         if (slot.photo.id) Nav.sheet("PhotoSheet", {photo: slot.photo, heading: dayCard.modelData.label})
                                         else Nav.open("PhotoCapture", {iso: dayCard.modelData.iso, pose: slot.modelData})

@@ -68,6 +68,7 @@ public:
     // ---- moving around ----
     Q_INVOKABLE void next();
     Q_INVOKABLE void prev();
+    Q_INVOKABLE void goTo(int index);         // the session list of a wide window
     // ---- done sets ----
     Q_INVOKABLE void editSet(const QString& id, double weight, int reps, int seconds, int rir);
     Q_INVOKABLE void deleteSet(const QString& id);          // undoable (App.undo)

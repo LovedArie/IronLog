@@ -11,6 +11,31 @@ TabPage {
     property string pause: { App.watch(App.rev); return LogVM.pauseOn(root.day) }
     readonly property string dayName: App.dayLabel(root.day)
 
+    // Wide window: the list on the left, the picked entry on the right (DW-3).
+    // The first entry of the day is picked by itself.
+    panes: true
+    property string pickedKey: ""
+    function keyOf(e) { return e.type + ":" + e.id }
+    readonly property var picked: {
+        for (let i = 0; i < entries.length; ++i) if (keyOf(entries[i]) === pickedKey) return entries[i]
+        return entries.length > 0 ? entries[0] : null
+    }
+
+    // ← → : the day before, the day after (UI spec 11, DW-6).
+    function stepDay(by) {
+        let at = -1
+        for (let i = 0; i < days.length; ++i) if (days[i].iso === root.day) at = i
+        const to = at + by
+        if (at < 0 || to < 0 || to >= days.length) return
+        root.day = days[to].iso
+        const x = to * (48 + Theme.xs)          // keep the picked day on the strip
+        if (x < strip.contentX) strip.contentX = x
+        else if (x + 48 > strip.contentX + strip.width) strip.contentX = x + 48 - strip.width
+    }
+    readonly property bool _front: visible && Nav.depth === 0 && Nav.shell !== null && Nav.shell.sheets.length === 0
+    Shortcut { sequence: "Left"; enabled: root._front; onActivated: root.stepDay(-1) }
+    Shortcut { sequence: "Right"; enabled: root._front; onActivated: root.stepDay(1) }
+
     actions: [
         Btn { kind: "text"; text: "Undo"; enabled: App.canUndo; onClicked: App.undo(); Accessible.name: "Undo " + App.undoText },
         Btn { kind: "text"; text: "Redo"; enabled: App.canRedo; onClicked: App.redo() }
@@ -53,7 +78,7 @@ TabPage {
                             color: cell.modelData.entries > 0 ? (cell.picked ? Theme.inkOnPrimary : Theme.primary) : "transparent"
                         }
                     }
-                    MouseArea { anchors.fill: parent; onClicked: root.day = cell.modelData.iso }
+                    Hit { onClicked: root.day = cell.modelData.iso }
                 }
             }
         }
@@ -80,8 +105,33 @@ TabPage {
                 title: modelData.title
                 subtitle: modelData.meta
                 chevron: true
-                onClicked: Nav.sheet("EntrySheet", {entryType: modelData.type, entryId: modelData.id, iso: root.day})
+                selected: root.twoPane && root.picked !== null && root.keyOf(root.picked) === root.keyOf(modelData)
+                onClicked: {
+                    if (root.twoPane) root.pickedKey = root.keyOf(modelData)
+                    else Nav.sheet("EntrySheet", {entryType: modelData.type, entryId: modelData.id, iso: root.day})
+                }
+                // ↑ ↓ move the selection with the focus.
+                onActiveFocusChanged: if (activeFocus && root.twoPane && Nav.keyboardNav) root.pickedKey = root.keyOf(modelData)
             }
+        }
+    }
+
+    SidePane {
+        screen: root
+        shown: root.twoPane
+        Card {
+            visible: root.picked !== null
+            Txt { width: parent.width; kind: "title"; text: root.picked ? root.picked.title : "" }
+            EntryDetail {
+                entryType: root.picked ? root.picked.type : "session"
+                entryId: root.picked ? root.picked.id : ""
+                iso: root.day
+            }
+        }
+        Txt {
+            visible: root.picked === null
+            width: parent.width; topPadding: Theme.l; muted: true
+            text: "Pick an entry to see its sets."
         }
     }
 

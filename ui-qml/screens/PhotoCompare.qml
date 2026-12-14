@@ -4,6 +4,7 @@ import QtQuick
 // side by side, and the weight and waist of both days.
 AppScreen {
     id: root
+    page: true                                // keeps the rail on wide windows (UI spec DW-4)
     title: "Compare"
     property var days: { App.watch(App.rev); return PhotoVM.days() }          // newest first
     readonly property var oldestFirst: days.slice().reverse()

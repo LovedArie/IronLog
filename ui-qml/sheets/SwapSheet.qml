@@ -10,7 +10,9 @@ Sheet {
     readonly property var options: PlanVM.planRev >= 0 ? PlanVM.swapOptions(index) : []
     title: "Swap " + name
 
-    Txt { width: parent.width; kind: "label"; muted: true; text: "Same movement, same limits." }
+    // A one-exercise plan offers the other movements too.
+    readonly property bool one: PlanVM.planRev >= 0 && PlanVM.current().situation === "one"
+    Txt { width: parent.width; kind: "label"; muted: true; text: root.one ? "Same movement first, then the others. Same limits." : "Same movement, same limits." }
     Repeater {
         model: root.options
         ChoiceCard {

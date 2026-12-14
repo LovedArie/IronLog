@@ -49,5 +49,10 @@ Rectangle {
         Txt { width: parent.width; kind: "title"; text: root.title + (root.selected ? "  ✓" : "") }
         Txt { width: parent.width; kind: "label"; muted: true; text: root.subtitle; visible: text !== "" }
     }
-    MouseArea { anchors.fill: parent; onClicked: root.clicked() }
+    activeFocusOnTab: true
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    Keys.onSpacePressed: root.clicked()
+    FocusRing {}
+    Hit { onClicked: root.clicked() }
 }

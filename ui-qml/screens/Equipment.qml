@@ -4,6 +4,7 @@ import QtQuick
 // The planner only suggests weights that exist here (P4, P11).
 AppScreen {
     id: root
+    page: true                                // keeps the rail on wide windows (UI spec DW-4)
     property string place: "home"             // home | gym | limited
     readonly property var kit: { App.watch(App.rev); return ProfileVM.kit(place) }
     readonly property var p: { App.watch(App.rev); return ProfileVM.profile() }

@@ -4,11 +4,14 @@
 //   --data <file>        use this log file (its settings go to <file>.prefs.ini)
 //   --demo               fill an empty log with 8 weeks of sample data
 //   --date YYYY-MM-DD    pretend today is this day
-//   --size WxH           window size (default 390x844, a phone)
+//   --size WxH           window size (a phone is 390x844). Wins over the
+//                        remembered size and is not remembered itself
 //   --init <file.qml>    after start, also create this QML component (a driver
 //                        script: it can `import IronLog` and call Nav / view models)
 //   --screenshot <png>   save the window to a PNG and quit
 //   --delay <ms>         wait this long before the screenshot (default 700)
+
+#include <memory>
 
 #include <QCommandLineParser>
 #include <QDir>
@@ -18,6 +21,8 @@
 #include <QQmlComponent>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QScreen>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
 
@@ -32,6 +37,38 @@
 #endif
 
 using namespace ironlog;
+
+namespace {
+
+// The desktop window (UI spec 11, DW-7): 1200 x 800 on the first start, then
+// wherever it was left. Phones and the browser size the window themselves.
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS) || defined(Q_OS_WASM)
+constexpr bool kDesktopWindow = false;
+#else
+constexpr bool kDesktopWindow = true;
+#endif
+constexpr int kMinWidth = 360, kMinHeight = 560;
+
+QRect firstStartGeometry() {
+    const QScreen* screen = QGuiApplication::primaryScreen();
+    const QRect area = screen ? screen->availableGeometry() : QRect(0, 0, 1280, 800);
+    const QSize size(qMin(1200, area.width() * 9 / 10), qMin(800, area.height() * 9 / 10));
+    return QRect(area.center() - QPoint(size.width() / 2, size.height() / 2), size);
+}
+
+// The remembered place, unless most of it is off every screen now (a monitor
+// was unplugged) or it was never saved.
+QRect rememberedGeometry(const QSettings& s) {
+    const QRect r = s.value("window/geometry").toRect();
+    if (r.width() < kMinWidth || r.height() < kMinHeight) return {};
+    for (const QScreen* screen : QGuiApplication::screens()) {
+        const QRect seen = screen->availableGeometry().intersected(r);
+        if (seen.width() >= r.width() / 2 && seen.height() >= r.height() / 2) return r;
+    }
+    return {};
+}
+
+}   // namespace
 
 int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
@@ -84,16 +121,50 @@ int main(int argc, char* argv[]) {
         controller.changeQuietly([&](Log& log) { log = makeSampleLog(controller.today()); });
     }
 
+    // Same file as Prefs, so a --data run keeps its own window place.
+    const QString prefsFile = cli.isSet("data") ? dataPath + ".prefs.ini" : persist::settingsFile();
+    const auto windowSettings = prefsFile.isEmpty() ? std::make_unique<QSettings>()
+                                                    : std::make_unique<QSettings>(prefsFile, QSettings::IniFormat);
+    const bool rememberWindow = kDesktopWindow && !cli.isSet("size") && !cli.isSet("screenshot");
+    bool startMaximized = false;
+
     QQmlApplicationEngine engine;
+    if (cli.isSet("size")) {
+        const QStringList wh = cli.value("size").split('x');
+        if (wh.size() == 2) engine.setInitialProperties({{"width", wh[0].toInt()}, {"height", wh[1].toInt()}});
+    } else if (kDesktopWindow) {
+        QRect g = rememberedGeometry(*windowSettings);
+        startMaximized = g.isValid() && windowSettings->value("window/maximized").toBool();
+        if (!g.isValid()) g = firstStartGeometry();
+        engine.setInitialProperties({{"x", g.x()}, {"y", g.y()}, {"width", g.width()}, {"height", g.height()}});
+    }
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("IronLog", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
     auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
 
-    if (cli.isSet("size") && window) {
-        const QStringList wh = cli.value("size").split('x');
-        if (wh.size() == 2) window->resize(wh[0].toInt(), wh[1].toInt());
+    if (kDesktopWindow && window) {
+        window->setMinimumSize(QSize(kMinWidth, kMinHeight));
+        if (rememberWindow) {
+            // Remember the un-maximised place, so "restore" after a maximised
+            // start goes back to it.
+            auto* normal = new QRect(window->geometry());
+            auto note = [window, normal] {
+                if (window->visibility() == QWindow::Windowed) *normal = window->geometry();
+            };
+            QObject::connect(window, &QWindow::widthChanged, window, note);
+            QObject::connect(window, &QWindow::heightChanged, window, note);
+            QObject::connect(window, &QWindow::xChanged, window, note);
+            QObject::connect(window, &QWindow::yChanged, window, note);
+            QSettings* store = windowSettings.get();
+            QObject::connect(window, &QQuickWindow::closing, window, [window, normal, store] {
+                store->setValue("window/geometry", *normal);
+                store->setValue("window/maximized", window->visibility() == QWindow::Maximized);
+                store->sync();
+            });
+            if (startMaximized) window->showMaximized();
+        }
     }
 
     if (cli.isSet("init")) {

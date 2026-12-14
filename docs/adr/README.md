@@ -63,3 +63,5 @@ table; the **reasoning lives here**.
 | [034](ADR-034-login-key-and-plain-log.md) | Login key from PBKDF2; the log is not encrypted on the server | Accepted | 2026-12-03 |
 | [035](ADR-035-phones-without-stores.md) | Phones without app stores — signed APK and a web app | Accepted | 2026-12-03 |
 | [036](ADR-036-adaptive-layout-by-window-size.md) | One UI that adapts by window size; desktop is a first-class target | Proposed | 2026-12-04 |
+| [037](ADR-037-form-check-on-pictures.md) | A form check per exercise — numbered points on the picture, plus form pictures | Proposed | 2026-12-13 |
+| [038](ADR-038-one-exercise-and-no-repeats-in-a-day.md) | "Just one exercise", and no exercise planned twice in a day | Accepted | 2026-12-13 |

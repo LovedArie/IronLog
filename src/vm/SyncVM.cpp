@@ -82,7 +82,7 @@ QString SyncVM::icon() const {
 
 QString SyncVM::shortStatus() const {
     switch (m_client->state()) {
-    case SyncClient::State::SignedOut: return QStringLiteral("○ This phone only");
+    case SyncClient::State::SignedOut: return QStringLiteral("○ This device only");
     case SyncClient::State::Synced:    return QStringLiteral("● Synced");
     case SyncClient::State::Syncing:   return QStringLiteral("◌ Syncing…");
     case SyncClient::State::Offline:   return QStringLiteral("● Offline");
@@ -93,13 +93,13 @@ QString SyncVM::shortStatus() const {
 
 QString SyncVM::statusText() const {
     switch (m_client->state()) {
-    case SyncClient::State::SignedOut: return QStringLiteral("This phone only");
+    case SyncClient::State::SignedOut: return QStringLiteral("This device only");
     case SyncClient::State::Synced:
         return QStringLiteral("Synced · %1").arg(ago(m_client->lastSyncMs(), Controller::instance()->nowMs()));
     case SyncClient::State::Syncing:   return QStringLiteral("Syncing…");
-    case SyncClient::State::Offline:   return QStringLiteral("Offline — saved on this phone, syncs when you're back");
+    case SyncClient::State::Offline:   return QStringLiteral("Offline — saved on this device, syncs when you're back");
     case SyncClient::State::Error:
-        return QStringLiteral("Can't sync: %1 Your data is safe on this phone.")
+        return QStringLiteral("Can't sync: %1 Your data is safe on this device.")
             .arg(m_client->error().isEmpty() ? QStringLiteral("server unreachable.") : m_client->error());
     }
     return {};

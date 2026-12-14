@@ -481,6 +481,23 @@ bool loadCatalog(Catalog& out, const QString& dataDir, const QString& pictureInd
         e.seconds = o.value("seconds").toInt();
         e.startWeightLb = o.value("startWeightLb").toDouble();
         e.cues = strings(o.value("cues")); e.alts = strings(o.value("alts")); e.why = sstr(o, "why");
+        for (const QJsonValue& fv : o.value("form").toArray()) {
+            const QJsonObject fo = fv.toObject();
+            FormPoint p;
+            p.part = sstr(fo, "part"); p.text = sstr(fo, "do"); p.avoid = sstr(fo, "avoid");
+            const QJsonArray at = fo.value("at").toArray();
+            if (at.size() == 2) { p.x = at[0].toDouble() / 100.0; p.y = at[1].toDouble() / 100.0; }
+            const QJsonArray atW = fo.value("atWoman").toArray();
+            p.xWoman = atW.size() == 2 ? atW[0].toDouble() / 100.0 : p.x;
+            p.yWoman = atW.size() == 2 ? atW[1].toDouble() / 100.0 : p.y;
+            if (!p.part.empty() && !p.text.empty()) e.form.push_back(std::move(p));
+        }
+        e.feel = strings(o.value("feel"));
+        for (const QJsonValue& nv : o.value("notFeel").toArray()) {
+            const QJsonObject no = nv.toObject();
+            FeelWarning w{sstr(no, "what"), sstr(no, "fix")};
+            if (!w.what.empty()) e.notFeel.push_back(std::move(w));
+        }
         e.effectiveness = o.value("effectiveness").toInt(2); e.sportTransfer = o.value("sportTransfer").toInt(1);
         e.hasPicture = withPicture.contains(toQt(e.id)); e.hasDiagram = withDiagram.contains(toQt(e.id));
         out.exercises.push_back(std::move(e));

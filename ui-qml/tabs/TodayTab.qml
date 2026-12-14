@@ -12,8 +12,20 @@ TabPage {
     property string lastText: { App.watch(App.rev); App.watch(PlanVM.planRev); return PlanVM.lastSummary() }
     readonly property bool sessionRunning: SessionVM.active || CardioVM.active
 
-    // Card 1: the weekly quest (game on) or "This week" (game off).
-    QuestCard { id: quest }
+    // Card 1: the weekly quest (game on) or "This week" (game off). On a wide
+    // window it is the side pane, with the last 12 weeks under it (DW-3).
+    panes: true
+    SidePane {
+        screen: root
+        shown: quest.active || root.twoPane
+        QuestCard { id: quest }
+        Card {
+            visible: root.twoPane
+            Txt { kind: "over"; text: "12 weeks" }
+            TrainingHeatMap { weeks: 12 }
+            Txt { width: parent.width; kind: "caption"; muted: true; text: "Darker = more kinds of training that day." }
+        }
+    }
 
     // Card 2: one notice, by priority (TD-3):
     // morning pain check > pause running > pause offer > "ready for…" offer > fading.

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <set>
 
 #include "core/Stats.h"
@@ -39,6 +40,23 @@ std::string lowerFirst(std::string s) {
 }
 
 int maxStress(const Exercise& e) { return *std::max_element(e.stress.begin(), e.stress.end()); }
+
+// Cramming and "just one exercise" go by the "What's nearby?" chips, not a place.
+bool usesNearby(const std::string& situation) { return situation == "cramming" || situation == "one"; }
+
+// Exercises with a set logged today: a second plan on the same day doesn't repeat them.
+std::set<std::string> doneOn(const Log& log, Date day) {
+    std::set<std::string> out;
+    for (const StrengthSet& s : log.sets)
+        if (!s.deleted && s.date == day) out.insert(s.exerciseId);
+    return out;
+}
+
+std::string joined(const std::vector<std::string>& names) {
+    std::string out;
+    for (std::size_t i = 0; i < names.size(); ++i) out += (i ? ", " : "") + names[i];
+    return out;
+}
 
 bool trainedBefore(const Log& log, const std::string& id) {
     return std::any_of(log.sets.begin(), log.sets.end(),
@@ -255,17 +273,24 @@ struct Picker {
     const body::State& state;
     std::set<std::string> used;
     std::vector<std::string> swaps;
+    std::set<std::string> done;            // logged today already: not planned again
+    std::vector<std::string> notRepeated;  // names the score liked but `done` turned down
 
-    bool free(const Exercise* e) const { return e && !used.count(e->id); }
+    bool free(const Exercise* e) const { return e && !used.count(e->id) && !done.count(e->id); }
 
     // The best exercise for a pattern. The safety filter decides first; when
     // it turns down the one the score liked best, the swap is named.
     const Exercise* pick(const std::string& pattern, bool compoundOnly) {
         const std::vector<const Exercise*> all = ranked(pattern, compoundOnly, profile, ctx, log, catalog);
         const Exercise* ideal = nullptr;
-        for (const Exercise* e : all)
+        std::vector<std::string> passed;   // done today, and ranked above the pick
+        for (const Exercise* e : all) {
             if (free(e)) { ideal = e; break; }
+            if (!used.count(e->id) && done.count(e->id)) passed.push_back(e->name);
+        }
         if (!ideal) return nullptr;
+        for (const std::string& name : passed)
+            if (!contains(notRepeated, name)) notRepeated.push_back(name);
         const body::Fit fit = body::fits(*ideal, state);
         if (fit.ok) { used.insert(ideal->id); return ideal; }
 
@@ -373,7 +398,7 @@ void addAll(SessionPlan& plan, const std::vector<std::string>& ids, const Profil
 
 std::vector<std::string> availableEquipment(const Profile& profile, const Context& ctx) {
     std::vector<std::string> out;
-    if (ctx.situation == "cramming") {
+    if (usesNearby(ctx.situation)) {
         for (const std::string& n : ctx.nearby) {
             if (n == "None") continue;
             out.push_back(n);
@@ -389,7 +414,7 @@ std::vector<std::string> availableEquipment(const Profile& profile, const Contex
 }
 
 std::vector<double> availableDumbbells(const Profile& profile, const Context& ctx) {
-    if (ctx.situation == "cramming" && !contains(ctx.nearby, "Dumbbells")) return {};
+    if (usesNearby(ctx.situation) && !contains(ctx.nearby, "Dumbbells")) return {};
     const auto it = profile.equipment.find(placeWord(ctx.place));
     if (it == profile.equipment.end()) return {};
     std::vector<double> out = it->second.dumbbells;
@@ -456,6 +481,11 @@ std::vector<std::string> swapOptions(const SessionPlan& plan, std::size_t index,
     for (const std::string& alt : current->alts) consider(catalog.exercise(alt));
     for (const Exercise& e : catalog.exercises)
         if (e.pattern == current->pattern) consider(&e);
+    // "Just one exercise": the one move is the user's to choose, so any other
+    // movement that passes the filter is offered too.
+    if (plan.situation == "one")
+        for (const Exercise& e : catalog.exercises)
+            if (isStrengthPattern(e.pattern)) consider(&e);
     return out;
 }
 
@@ -466,6 +496,7 @@ bool swap(SessionPlan& plan, std::size_t index, const std::string& exerciseId, c
     if (!e || !contains(options, exerciseId)) return false;
     LoadRules rules;
     if (plan.situation == "cramming") { rules.mayIncrease = false; rules.noIncreaseReason = "cramming: no PR attempts"; }
+    if (plan.situation == "one") { rules.mayIncrease = false; rules.noIncreaseReason = "a one-exercise day: no PR attempts"; }
     PlanItem fresh = makeItem(*e, profile, ctx, log, state, today, rules);
     fresh.sets = std::min(fresh.sets, std::max(1, plan.items[index].sets));
     plan.items[index] = fresh;
@@ -499,6 +530,62 @@ SessionPlan buildSession(const Profile& profile, const Context& ctx, const Log& 
         }
         plan.mainMinutes = static_cast<int>(std::lround(total(plan.items)));
         plan.minutes = plan.mainMinutes;
+        return plan;
+    }
+
+    // ---- P5 "Just one exercise": a study break or a day with no drive ----
+    // One move, 2 sets, a short warm-up. The movement trained longest ago
+    // goes first, and never an exercise already done today.
+    if (ctx.situation == "one") {
+        plan.title = "One exercise";
+        plan.kind = "single";   // not a planned strength session: no A/B slot, no quest tick
+        plan.warmupMinutes = 2;
+        plan.warmupText = "One easy round of the same move first: a few slow reps with no weight";
+
+        std::vector<std::string> patterns = {"squat", "push", "pull", "hinge", "lunge", "core"};
+        std::map<std::string, long long> lastDay;   // pattern → day number it was last trained
+        for (const StrengthSet& s : log.sets) {
+            if (s.deleted || s.date > today) continue;
+            const Exercise* e = catalog.exercise(s.exerciseId);
+            if (!e) continue;
+            long long& day = lastDay[e->pattern];
+            day = std::max<long long>(day, s.date.toDayNumber());
+        }
+        const bool sportSoon = sportWithin24h(profile, today);
+        std::stable_sort(patterns.begin(), patterns.end(), [&](const std::string& a, const std::string& b) {
+            const bool legA = sportSoon && isLegPattern(a), legB = sportSoon && isLegPattern(b);
+            if (legA != legB) return legB;               // sport within a day: legs last
+            return lastDay[a] < lastDay[b];              // never trained = 0 = first
+        });
+
+        LoadRules rules;
+        rules.mayIncrease = false;
+        rules.noIncreaseReason = "a one-exercise day: no PR attempts";
+        Picker picker{profile, ctx, log, catalog, state, {}, {}, doneOn(log, today), {}};
+        const Exercise* chosen = nullptr;
+        for (int round = 0; round < 2 && !chosen; ++round) {
+            for (const std::string& pattern : patterns)
+                if ((chosen = picker.pick(pattern, false))) break;
+            if (chosen || picker.done.empty()) break;
+            // Everything that fits was done today: a repeat beats an empty plan.
+            picker.done.clear();
+            picker.notRepeated.clear();
+            picker.swaps.clear();
+            plan.notes.push_back("Everything that fits here was already done today, so this one is a repeat.");
+        }
+        if (chosen) {
+            PlanItem item = makeItem(*chosen, profile, ctx, log, state, today, rules);
+            item.sets = std::max(1, std::min(item.sets, 2));
+            const auto it = lastDay.find(chosen->pattern);
+            item.whyLines.push_back(it == lastDay.end() || it->second == 0
+                ? "Picked because you haven't logged this movement yet."
+                : "Picked because this is the movement you trained longest ago.");
+            plan.items.push_back(item);
+        }
+        if (chosen) plan.notes.push_back("One exercise, 2 sets, no PR attempts. Tap Swap to pick a different one.");
+        if (!picker.swaps.empty()) plan.notes.insert(plan.notes.begin(), "Swapped for safety: " + picker.swaps.front());
+        plan.mainMinutes = static_cast<int>(std::lround(total(plan.items)));
+        plan.minutes = plan.warmupMinutes + plan.mainMinutes;
         return plan;
     }
 
@@ -571,23 +658,34 @@ SessionPlan buildSession(const Profile& profile, const Context& ctx, const Log& 
         else if (week > 0) { rules.mayIncrease = false; rules.noIncreaseReason = "you're easing back in"; }
 
         // P3: filters, then score — one exercise per pattern.
-        Picker picker{profile, ctx, log, catalog, state, {}, {}};
-        for (const std::string& pattern : patterns) {
-            const Exercise* e = picker.pick(pattern, cramming);
-            if (!e) continue;
-            LoadRules mine = rules;
-            if (mine.mayIncrease && sportSoon && isLegPattern(e->pattern)) {
-                mine.mayIncrease = false;
-                mine.noIncreaseReason = "your sport is within a day";
+        // An exercise already done today is not planned again: the next best
+        // of the same movement takes its place, or the movement is left out.
+        Picker picker{profile, ctx, log, catalog, state, {}, {}, doneOn(log, today), {}};
+        bool repeats = false;
+        for (int round = 0; round < 2; ++round) {
+            for (const std::string& pattern : patterns) {
+                const Exercise* e = picker.pick(pattern, cramming);
+                if (!e) continue;
+                LoadRules mine = rules;
+                if (mine.mayIncrease && sportSoon && isLegPattern(e->pattern)) {
+                    mine.mayIncrease = false;
+                    mine.noIncreaseReason = "your sport is within a day";
+                }
+                plan.items.push_back(makeItem(*e, profile, ctx, log, state, today, mine));
             }
-            plan.items.push_back(makeItem(*e, profile, ctx, log, state, today, mine));
+            if (!plan.items.empty() || picker.done.empty()) break;
+            // Everything that fits was done today: a repeat beats an empty plan.
+            picker.done.clear();
+            picker.notRepeated.clear();
+            picker.swaps.clear();
+            repeats = true;
         }
         // Time left? Add accessories: isolation and extra patterns, best score first.
         const int budget = std::max(6, ctx.minutes - plan.warmupMinutes - plan.stretchMinutes);
         if (!cramming && ctx.minutes >= 45) {
             std::vector<const Exercise*> extras;
             for (const Exercise& e : catalog.exercises)
-                if (isStrengthPattern(e.pattern) && !picker.used.count(e.id) && allowed(e, profile, ctx, state)
+                if (isStrengthPattern(e.pattern) && picker.free(&e) && allowed(e, profile, ctx, state)
                     && !(sportSoon && isLegPattern(e.pattern)))
                     extras.push_back(&e);
             std::stable_sort(extras.begin(), extras.end(), [&](const Exercise* a, const Exercise* b) {
@@ -626,6 +724,10 @@ SessionPlan buildSession(const Profile& profile, const Context& ctx, const Log& 
                                  + std::to_string(static_cast<int>(std::lround(f * 100)))
                                  + " % of your normal sets, then +10 % a week until full.");
         }
+        if (repeats)
+            plan.notes.push_back("Everything that fits here was already done today, so this plan repeats it.");
+        else if (!picker.notRepeated.empty())
+            plan.notes.push_back("Already done today, so not planned again: " + joined(picker.notRepeated) + ".");
         if (cramming) plan.notes.push_back("Cramming: compound only, no PR attempts. Counts toward the exam-week minimum.");
         fitBudget(plan.items, budget, ctx.minutes <= 20 ? 3 : 7);
         plan.cooldown = cooldownPicks(log, catalog, today);

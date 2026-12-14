@@ -79,7 +79,8 @@ public:
 
     // ---- catalog ----
     // {id, name, kind, pattern, skill, compound, sets, repsLow, repsHigh, seconds,
-    //  main:[names], helpers:[names], cues:[..], why, kneeling, hasPicture, hasDiagram}
+    //  main:[names], helpers:[names], cues:[..], form:[{part, text, avoid, x, y, xWoman, yWoman}], feel:[..], notFeel:[{what, fix}], why, kneeling,
+    //  hasPicture, hasDiagram}
     Q_INVOKABLE QVariantMap exercise(const QString& id) const;
     Q_INVOKABLE QString exerciseName(const QString& id) const;
     Q_INVOKABLE QVariantList exercises() const;                     // [{id, name, skill, kind}] sorted by name
@@ -88,6 +89,9 @@ public:
 
     // ---- pictures (ADR-025, ADR-032): "" when the file doesn't exist ----
     Q_INVOKABLE QUrl howUrl(const QString& exerciseId) const;       // follows Prefs.picChar
+    // A further picture of the exercise: view "form" (front view: stance, feet,
+    // back) or "avoid" (the usual mistake next to the right way).
+    Q_INVOKABLE QUrl extraUrl(const QString& exerciseId, const QString& view) const;
     Q_INVOKABLE QUrl muscleUrl(const QString& exerciseId) const;
     Q_INVOKABLE QUrl clipUrl(const QString& exerciseId) const;
     Q_INVOKABLE QUrl stretchUrl(const QString& pictureKey) const;
