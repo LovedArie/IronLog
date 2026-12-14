@@ -130,12 +130,21 @@ and folder dialogs and the kg paths were not exercised by a screenshot.
   - P9 return ramp, P10 one change at a time, P11 past the heaviest weight.
   - Exercise choice: safety filters first, then a score on the Decision
     Report's criteria (arc42 §8.5, ADR-031).
+  - *Built 2026-12-13, not released; delete this line after trying it.*
+    **No repeats in a day** ([ADR-038](adr/ADR-038-one-exercise-and-no-repeats-in-a-day.md)): an exercise with a set logged today
+    is not planned again; the plan names what was left out.
 - **F8** *Train now* flow (QML). *(M)*
   - Steps: time → situation (Normal / Cramming / Sore / Before my sport) →
     gym/home or nearby equipment → plan with XP preview.
   - *Sore* asks which body parts. "Same as last time" skips the steps.
   - A **Why?** sheet on every number.
   - After 3 cramming days in a week, Today offers "Start a pause?".
+  - *Built 2026-12-13, not released; delete this line after trying it.*
+    **Just one exercise** ([ADR-038](adr/ADR-038-one-exercise-and-no-repeats-in-a-day.md), [UI spec TN-1](ui-spec/02-train-now.md#tn-1-time)):
+    a card on the time step → what's nearby → one exercise, 2 sets. Saved as
+    kind `single`: not one of the week's strength sessions. Still to check by
+    hand: the nearby step, the Swap sheet with the other movements, and a
+    screenshot for the UI spec.
 - **F9** Guided session: step through the plan, log each set inline (one tap
   "repeat last set", +/− steppers), hold timer for timed sets, rest timer. *(M)*
 - **F10** **Session review** ("How was it?") at the end of a session. *(M)*

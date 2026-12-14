@@ -147,7 +147,8 @@ place, constraints.
 - fits the time,
 - uses only the equipment you have,
 - stays inside your limits (e.g. knee stage),
-- gives a one-line reason for each exercise.
+- gives a one-line reason for each exercise,
+- does not plan an exercise the Lifter already did today.
 
 Nothing is logged yet.
 
@@ -164,6 +165,17 @@ Nothing is logged yet.
 9. Lifter taps *Start*; System opens the guided session (UC-12).
 
 **Extensions**:
+- 3a. *Just one exercise* (studying, no drive, or only one move wanted;
+  [ADR-038](adr/ADR-038-one-exercise-and-no-repeats-in-a-day.md)): Lifter taps *Just one exercise* instead of a time.
+    1. System skips step 4 and asks what's nearby.
+    2. Lifter confirms or edits the checklist.
+    3. System builds a plan with one exercise: 2 sets, a short warm-up, no
+       stretch block and no increases. It picks the movement trained longest
+       ago. Continue at step 8.
+    4. Lifter may tap *Swap*; here System also offers the other movements,
+       so the Lifter can choose the one exercise.
+    5. The session is saved with kind *single*: it does not count as one of
+       the week's strength sessions; its sets count as usual.
 - 5a. *Cramming*:
     1. System asks what's nearby, pre-ticking the last "limited" equipment set.
     2. Lifter confirms or edits the checklist.
@@ -175,13 +187,20 @@ Nothing is logged yet.
   offers a bodyweight + mobility session and says why.
 - 8b. Lifter dislikes an exercise: Lifter taps *Swap*; System offers the
   next-best candidate with the same movement pattern and constraints.
+- 8c. An exercise that would be planned already has a set logged today
+  ([ADR-038](adr/ADR-038-one-exercise-and-no-repeats-in-a-day.md)): System plans the next-best exercise of the same movement
+  instead, or leaves the movement out, and names what was left out
+  ("Already done today, so not planned again: Box squat"). If nothing else
+  fits, System repeats rather than show an empty plan, and says so.
 - 9a. Lifter leaves without starting: nothing is logged; the plan is kept
   for the rest of the day.
 
 **Special requirements**: works offline; plan appears < 1 s after step 7;
 the "not medical advice; stop on sharp pain" note is always visible.
 
-**Frequency**: once per training day (3–6 times a week).
+**Frequency**: once per training day (3–6 times a week); *Just one
+exercise* may be used several times in a day, each time with a different
+movement.
 
 ---
 

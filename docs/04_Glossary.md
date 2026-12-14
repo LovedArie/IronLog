@@ -37,7 +37,10 @@
 | **Goal program** | A data file describing weekly sessions, skill weights and per-muscle targets for a goal (e.g. Badminton singles). | JSON | — | program |
 | **Profile** | A lifter's goal program, units, equipment per place, constraints and availability. | record | — | — |
 | **Equipment set** | The equipment available at a place (home, gym, limited). | list | — | kit |
-| **Situation** | How today is: Normal, Cramming, or Sore / tired. Changes the plan. | enum | — | — |
+| **Situation** | How today is: Normal, Cramming, Sore / tired, Before my sport, or Just one exercise. Changes the plan. | enum (`normal`, `cramming`, `sore`, `sport`, `one`) | — | — |
+| **Just one exercise** | The smallest Train now plan: one exercise, 2 sets, a short warm-up, no increases. It picks the movement trained longest ago ([ADR-038](adr/ADR-038-one-exercise-and-no-repeats-in-a-day.md)). | situation `one` | one item | one-exercise day |
+| **Single session** | The session saved from a *Just one exercise* plan. It does **not** count as one of the week's strength sessions: no A/B slot, no weekly quest tick, no "strength yesterday" rule. Its sets count as usual (volume, XP, records) ([ADR-038](adr/ADR-038-one-exercise-and-no-repeats-in-a-day.md)). | session kind `single` | — | — |
+| **Done today** | An exercise with a set logged today (not deleted). The planner does not plan it again that day; a manual Swap still may ([ADR-038](adr/ADR-038-one-exercise-and-no-repeats-in-a-day.md)). | derived from the log | — | no repeats in a day |
 | **Train now** | The flow that asks time + situation + place/equipment, then builds a session plan. | UC-11 | — | — |
 | **Session plan** | The planner's output: warm-up, main block, stretch, each with a reason. | `SessionPlan` | — | plan |
 | **Guided session** | Following a session plan step by step while logging. | UC-12 | — | — |
