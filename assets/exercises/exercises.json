@@ -357,6 +357,119 @@
       "clip": "clips/ironlog-birddog-clip.mp4",
       "how_woman": "ironlog-birddog-how-woman.jpg",
       "clip_woman": "clips/ironlog-birddog-clip-woman.mp4"
+    },
+    {
+      "id": "rdl",
+      "name": "Romanian deadlift",
+      "how": "ironlog-rdl-how.jpg",
+      "muscles": null,
+      "main": [
+        "hamstrings",
+        "glutes"
+      ],
+      "helpers": [
+        "lower back",
+        "forearms"
+      ],
+      "clip": "clips/ironlog-rdl-clip.mp4"
+    },
+    {
+      "id": "splitsquat",
+      "name": "Bulgarian split squat",
+      "how": "ironlog-splitsquat-how.jpg",
+      "muscles": null,
+      "main": [
+        "quads",
+        "glutes"
+      ],
+      "helpers": [
+        "hamstrings",
+        "calves"
+      ],
+      "clip": "clips/ironlog-splitsquat-clip.mp4"
+    },
+    {
+      "id": "ohp",
+      "name": "DB overhead press",
+      "how": "ironlog-ohp-how.jpg",
+      "muscles": null,
+      "main": [
+        "front shoulders"
+      ],
+      "helpers": [
+        "triceps",
+        "upper back",
+        "abs"
+      ],
+      "clip": "clips/ironlog-ohp-clip.mp4"
+    },
+    {
+      "id": "jumpsquat",
+      "name": "Squat jump",
+      "how": "ironlog-jumpsquat-how.jpg",
+      "muscles": null,
+      "main": [
+        "quads",
+        "glutes"
+      ],
+      "helpers": [
+        "calves",
+        "hamstrings"
+      ],
+      "clip": "clips/ironlog-jumpsquat-clip.mp4"
+    },
+    {
+      "id": "bridge",
+      "name": "Glute bridge",
+      "how": "ironlog-bridge-how.jpg",
+      "muscles": null,
+      "main": [
+        "glutes"
+      ],
+      "helpers": [
+        "hamstrings",
+        "abs"
+      ],
+      "clip": "clips/ironlog-bridge-clip.mp4"
+    },
+    {
+      "id": "latraise",
+      "name": "Lateral raise",
+      "how": "ironlog-latraise-how.jpg",
+      "muscles": null,
+      "main": [
+        "front shoulders"
+      ],
+      "helpers": [
+        "upper back"
+      ],
+      "clip": "clips/ironlog-latraise-clip.mp4"
+    },
+    {
+      "id": "curl",
+      "name": "DB curl",
+      "how": "ironlog-curl-how.jpg",
+      "muscles": null,
+      "main": [
+        "biceps"
+      ],
+      "helpers": [
+        "forearms"
+      ],
+      "clip": "clips/ironlog-curl-clip.mp4"
+    },
+    {
+      "id": "triext",
+      "name": "Overhead triceps extension",
+      "how": "ironlog-triext-how.jpg",
+      "muscles": null,
+      "main": [
+        "triceps"
+      ],
+      "helpers": [
+        "front shoulders"
+      ],
+      "clip": "clips/ironlog-triext-clip.mp4"
     }
   ],
   "stretches": [

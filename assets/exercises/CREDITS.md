@@ -28,6 +28,8 @@ most people, Fry et al. 2003), flat back
 (rows), straight body line (push-up, plank, ring row), lower back on the mat
 (dead bug), knees not locked (leg press).
 
+**Form reference (2026-12-13):** the form each picture must show is now written down, one row per exercise, in [docs/research/exercise-form.md](../../docs/research/exercise-form.md). Check new pictures against it.
+
 ## Muscle diagrams — base prompt
 
 > A muscle diagram for a fitness app, in the clean flat style fitness apps
@@ -106,3 +108,16 @@ minus the same share in the man's picture (some mats are purple). Over
 **Files:** `ironlog-<id>-how-woman.jpg`, `ironlog-stretch-<id>-how.jpg`,
 `ironlog-stretch-<id>-how-woman.jpg`; clips `clips/ironlog-<id>-clip-woman.mp4`
 from `tools/make_clips.py --woman`.
+
+## Batch 3 (2026-12-13): form redos and the 8 exercises without a picture
+
+Same tool, made by the owner (free plan), prompts in
+[FORM-PICTURES.md](FORM-PICTURES.md). Man only so far: the DB row and goblet
+squat redone for form, and new how-to pictures for the Romanian deadlift,
+Bulgarian split squat, DB overhead press, squat jump, glute bridge, lateral
+raise, DB curl and overhead triceps extension. Downloaded as 1536 × 1024 PNG,
+resized to 1200 × 800 JPEG (quality 88). This batch differs a little from the
+earlier ones: brighter blue hair and shorts, white socks, a single grey arrow
+(`tools/make_clips.py` tells the arrows apart). The slow step-down was redone
+too, as a side view instead of the earlier front view; its front-view redo
+tries were rejected for form and not saved here.

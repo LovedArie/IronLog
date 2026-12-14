@@ -5,15 +5,17 @@ The how-to picture is split in half; the purple arrow between the poses is
 painted out. ffmpeg fades between the still frames.
 Usage: python3 tools/make_clips.py assets/exercises assets/exercises/clips [--woman] [id ...]
   --woman  use each exercise's "how_woman" picture; writes ironlog-<id>-clip-woman.mp4
-Needs: Python 3 + Pillow, ffmpeg, the Inter font (paths in FONT / FONT_REG).
+Needs: Python 3 + Pillow, numpy, scipy, ffmpeg, the Inter font (paths in FONT / FONT_REG,
+or the folder with Inter-Bold.otf and Inter-Regular.otf in the environment variable IRONLOG_FONT_DIR).
 """
-import json, subprocess, sys
+import json, os, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 720, 960
-FONT = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
-FONT_REG = "/usr/share/fonts/opentype/inter/Inter-Regular.otf"
+FONT_DIR = os.environ.get("IRONLOG_FONT_DIR", "/usr/share/fonts/opentype/inter")
+FONT = FONT_DIR + "/Inter-Bold.otf"
+FONT_REG = FONT_DIR + "/Inter-Regular.otf"
 INK, MUTED, RED, ORANGE = (27, 29, 33), (74, 78, 87), (47, 91, 208), (143, 170, 240)   # main / helper: design-system blue (dark / light)
 
 # id: (start label, end label, caption under the end frame)
@@ -40,6 +42,15 @@ STEPS = {
     "stepdown":  ("Stand on the step", "Lower slowly, heel taps", "Down 3 s · Up 1 s"),
     "sideplank": ("On your forearm", "Lift: one straight line", "Hold 20 s each side"),
     "birddog":   ("Hands and knees", "Reach arm + opposite leg", "Reach 2 s · Back 1 s"),
+    # batch 3 (2026-12-13)
+    "rdl":        ("Stand tall", "Hips back, back flat", "Down 2 s · Up 1 s"),
+    "splitsquat": ("Back foot on the bench", "Drop straight down", "Down 2 s · Up 1 s"),
+    "ohp":        ("Dumbbells at your shoulders", "Press straight up", "Press 1 s · Lower 2 s"),
+    "jumpsquat":  ("Quarter squat", "Jump, land softly", "Reset between jumps"),
+    "bridge":     ("Feet flat, knees bent", "Lift your hips", "Up 1 s · Squeeze · Down 2 s"),
+    "latraise":   ("Arms at your sides", "Lift to shoulder height", "Up 1 s · Lower 2 s"),
+    "curl":       ("Arms straight", "Curl, elbows at your sides", "Up 1 s · Lower 2 s"),
+    "triext":     ("Dumbbell overhead", "Lower behind your head", "Down 2 s · Up 1 s"),
 }
 
 
@@ -66,10 +77,10 @@ def remove_arrow(im):
     return im
 
 
-def remove_loose_arrow(im):
-    """Batch 2 pictures have black arrows, which the blue mask above misses. Paint out any
-    drawing that lies wholly inside the gap between the poses: a piece of a pose always
-    reaches the edge of that band (it continues into the figure), an arrow does not."""
+def loose_arrow(im):
+    """The drawing that lies wholly inside the gap between the poses: a piece of a pose
+    always reaches the edge of that band (it continues into the figure), an arrow does not.
+    Returns (pixels, mask of the arrow, background colour)."""
     import numpy as np
     from scipy import ndimage
     a = np.asarray(im).astype(int)
@@ -88,10 +99,27 @@ def remove_loose_arrow(im):
         if not (w * 0.03 <= bw <= w * 0.22 and bh <= h * 0.18):
             continue                                  # not arrow-sized
         kill[ys, xs] |= lab[ys, xs] == i
+    return a, kill, bg
+
+
+def remove_loose_arrow(im):
+    """Batch 2 pictures have black arrows, which the blue mask above misses."""
+    from scipy import ndimage
+    a, kill, bg = loose_arrow(im)
     if kill.any():
         kill = ndimage.binary_dilation(kill, iterations=3)   # soft edges too
         a[kill] = bg
     return Image.fromarray(a.astype("uint8"), "RGB")
+
+
+def has_purple_arrow(im):
+    """Batch 1 and the woman pictures have a purple arrow; batch 3 has a grey one, and its
+    character wears a brighter blue that the purple mask of remove_arrow would paint out."""
+    a, kill, _ = loose_arrow(im)
+    if not kill.any():
+        return True                                   # no loose arrow found: keep the old way
+    r, g, b = a[kill][:, :3].mean(axis=0)
+    return b - r > 20 and b - g > 15
 
 
 def split_column(im):
@@ -150,7 +178,9 @@ def build(ex, src, out, tmp, woman=False):
     eid, name = ex["id"], ex["name"]
     start_lbl, end_lbl, tempo = STEPS[eid]
     suffix = "-woman" if woman else ""
-    how = remove_arrow(Image.open(src / ex["how_woman" if woman else "how"]).convert("RGB"))
+    how = Image.open(src / ex["how_woman" if woman else "how"]).convert("RGB")
+    if has_purple_arrow(how):
+        how = remove_arrow(how)
     how = remove_loose_arrow(how)
     half = split_column(how)
     left, right = how.crop((0, 0, half, how.height)), how.crop((half, 0, how.width, how.height))
@@ -181,15 +211,15 @@ def build(ex, src, out, tmp, woman=False):
              "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmpout)]
     subprocess.run(args, check=True)
     final = out / f"ironlog-{eid}-clip{suffix}.mp4"
-    tmpout.rename(final)
+    tmpout.replace(final)                             # replace: also when the clip exists (Windows)
     return final
 
 
 if __name__ == "__main__":
     src, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    tmp = Path("/tmp/clips/frames"); tmp.mkdir(parents=True, exist_ok=True)
-    data = json.loads((src / "exercises.json").read_text())["exercises"]
+    tmp = Path(tempfile.gettempdir()) / "ironlog-clips" / "frames"; tmp.mkdir(parents=True, exist_ok=True)
+    data = json.loads((src / "exercises.json").read_text(encoding="utf-8"))["exercises"]
     args = sys.argv[3:]
     woman = "--woman" in args
     only = set(a for a in args if not a.startswith("--"))
