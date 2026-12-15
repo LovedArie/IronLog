@@ -1,5 +1,5 @@
 #pragma once
-// Game.h — levels and rewards (arc42 §8.6, ADR-014, ADR-022).
+// Game.h — levels and rewards (arc42 §8.6, ADR-014, ADR-022, ADR-039).
 //
 // Nothing here is stored. XP, levels, decay, the quest, tokens and the
 // streak are worked out from the log every time, so two devices always
@@ -20,7 +20,7 @@ namespace ironlog::game {
 // The balance table. Change a number → bump `version`; the app then says
 // "Game rules updated — levels recalculated" once.
 struct Balance {
-    int version = 2;
+    int version = 3;            // 3: logarithmic level curve (ADR-039)
     int xpSet = 10;             // a strength or timed set → its main skill
     int xpHelper = 5;           // … and each other skill it helps (half-set rule)
     int xpPr = 25;              // a personal record → main skill
@@ -28,7 +28,8 @@ struct Balance {
     int xpHardPerMin = 3;       // intervals, hard cardio, badminton
     int xpMobilityPerMin = 2;   // stretching
     int xpGoalTest = 10;
-    int levelCost = 50;         // level L → L+1 costs levelCost × L
+    int levelCost = 50;         // level 1 → 2 costs this much …
+    double levelGrowth = 1.2;   // … and each level 20 % more than the last (ADR-039)
     int graceDays = 14;         // days without XP before a skill starts to fade
     double decayPerDay = 0.005; // −0.5 % of the skill's XP per day
     int warnDays = 3;           // "starts fading in 3 days"
@@ -47,8 +48,12 @@ const PausePeriod* pauseOn(const Log& log, Date day);
 // Is decay stopped on this day? (a pause, or the game switched off — ADR-021)
 bool frozenOn(const Log& log, Date day);
 
+// The level curve is logarithmic: XP per set is flat, each level costs more.
+// XP for level L → L+1: levelCost × levelGrowth^(L−1), rounded to a whole XP
+// (50, 60, 72, 86, 104 …).
+double costOfLevel(int level);
 int levelForXp(double xp);
-double xpForLevel(int level);      // XP needed to REACH this level (level 1 = 0)
+double xpForLevel(int level);      // XP needed to REACH this level (level 1 = 0): the costs below it, summed
 
 struct SkillState {
     Skill skill = Skill::Arms;

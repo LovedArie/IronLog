@@ -24,7 +24,7 @@ grouped in cards:
 | **Profile** | Goal program · Training days · **Body limitations** (→ YU-7) · **Sport** (name · days → [CP-6](10-coach-plus.md#cp-6-sport-profile)) |
 | **Places & equipment** | Home · Gym · Limited (cramming checklist) → SE-2 |
 | **Training** | Units kg / lb · Default rest (90 s) · Keep screen on in session · Sounds · Vibration |
-| **Game** | Play it like a game (switch) · Game rules v2 — how it works |
+| **Game** | Play it like a game (switch) · Game rules v3 — how it works |
 | **Look** | Theme System / Light / Dark · Reduce motion · **Exercise pictures** Man / Woman (every how-to picture and clip; ADR-032; see [ST-1](04-stretch.md#st-1-stretch-player)) |
 | **Privacy & data** | Account & sync (short status → [AC-3](09-onboarding-and-account.md#ac-3-account-and-sync)) · Photo lock & key backup · Backups & CSV export ("7 on this phone" → [AC-5](09-onboarding-and-account.md#ac-5-backups-and-csv-export)) |
 | **About** | Not medical advice · credits |

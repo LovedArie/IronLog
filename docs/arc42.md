@@ -371,7 +371,7 @@ Each plan item carries a **reason string** ("Box squat: knee-friendly depth,
 compound first"). Goal programs (Badminton singles, Lean & toned upper,
 Lean & toned lower, General) are **data files**, not code.
 
-### 8.6 Game rules v2 (balance table — tunable, one file)
+### 8.6 Game rules v3 (balance table — tunable, one file)
 
 | Rule | Value |
 |---|---|
@@ -382,7 +382,7 @@ Lean & toned lower, General) are **data files**, not code.
 | XP: mobility | +2 / min (daily stretch, add-ons, cool-down) |
 | XP: prehab block | its sets count like strength sets; a goal test gives +10 to the skill it tests |
 | No XP | for pain reports, red flags or skipped exercises — pain is never rewarded |
-| Level curve | level L → L+1 costs 50 × L XP (fast early, slower later) |
+| Level curve | **logarithmic** (ADR-039): each level costs 20 % more than the last — level L → L+1 costs 50 × 1.2^(L−1) XP, rounded to a whole XP (50, 60, 72, 86, 104 …). XP per set stays flat |
 | Total level | sum of skill levels |
 | Progress display | "N sets to next level" on every skill (competence feedback) |
 | Decay | after **14 days** with no XP in a skill: **−0.5 %** of that skill's XP per day |
@@ -395,6 +395,22 @@ Lean & toned lower, General) are **data files**, not code.
 | Your reward | optional text the user writes ("movie night"); shown when the quest completes. The app never suggests food and never says "cheat" |
 | Streak | consecutive **weeks** with the quest done; rest days count; paused weeks and rest-token weeks keep it; a set logged later for a past day can restore that week; no shaming messages |
 | Rules version | the balance table has a version number; when it changes, the app says "Game rules updated — levels recalculated" |
+
+**Why v3 changed the level curve** (ADR-039). XP counts work done, so it
+stays linear: a set is 10 XP for a beginner and a veteran. Levels follow
+the body instead: strength rises about 30–50 % in the first year and only
+about 50–60 % after six (Steele et al. 2022), a straight line on a
+logarithmic time scale. The v2 cost of 50 × L was a square-root curve and
+gave more than half of the levels *after* year one.
+
+| About 10 sets a week in one skill | v2 (50 × L) | v3 (+20 % a level) |
+|---|---|---|
+| Level after 3 months | 7 | 11 |
+| Level after 1 year | 14 | 17 |
+| Level after 6 years | 35 | 27 |
+
+Levels are derived (ADR-014), so the change recalculates every level once:
+up for a skill with less than about two years of work, down beyond that.
 
 **Why v2 changed the game** (research round 2, [`feature-research-2.md`](research/feature-research-2.md)):
 
@@ -790,6 +806,7 @@ Older, longer reasoning for ADR-001 to 009 is also in
 | [035](adr/ADR-035-phones-without-stores.md) | Phones without app stores — signed APK and a web app | Accepted | 2026-12-03 |
 | [036](adr/ADR-036-adaptive-layout-by-window-size.md) | One UI that adapts by window size; desktop is a first-class target | Proposed | 2026-12-04 |
 | [038](adr/ADR-038-one-exercise-and-no-repeats-in-a-day.md) | "Just one exercise", and no exercise planned twice in a day | Accepted | 2026-12-13 |
+| [039](adr/ADR-039-logarithmic-level-curve.md) | A logarithmic level curve — each level costs 20 % more | Accepted | 2026-12-14 |
 
 **Proposed** decisions are waiting for evidence: ADR-012 (QML) on the I4
 spike, ADR-016 (QHttpServer) on F15.

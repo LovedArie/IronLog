@@ -163,14 +163,20 @@ bool frozenOn(const Log& log, Date day) {
     return pauseOn(log, day) != nullptr || !gameOnAt(modeChanges(log), day);
 }
 
+double costOfLevel(int level) {
+    return std::round(kBalance.levelCost * std::pow(kBalance.levelGrowth, std::max(1, level) - 1));
+}
+
 double xpForLevel(int level) {
-    if (level <= 1) return 0.0;
-    return kBalance.levelCost * (level - 1) * level / 2.0;
+    double sum = 0.0;
+    for (int l = 1; l < level; ++l) sum += costOfLevel(l);
+    return sum;
 }
 
 int levelForXp(double xp) {
     int level = 1;
-    while (xp + 1e-9 >= xpForLevel(level + 1)) ++level;
+    double need = costOfLevel(1);        // XP to reach level + 1
+    while (xp + 1e-9 >= need) { ++level; need += costOfLevel(level); }
     return level;
 }
 

@@ -114,20 +114,41 @@ TEST_CASE("Game: cardio, badminton, stretching and goal tests give XP per the ta
     CHECK(sheet.at(Skill::Legs).xp == Approx(10));
 }
 
-TEST_CASE("Game: level L to L+1 costs 50 x L", "[game]") {
+TEST_CASE("Game: each level costs 20 % more than the last (ADR-039)", "[game]") {
+    CHECK(game::balance().version == 3);
+    const int costs[] = {50, 60, 72, 86, 104, 124, 149, 179, 215, 258};
+    for (int l = 1; l <= 10; ++l) CHECK(game::costOfLevel(l) == Approx(costs[l - 1]));
     CHECK(game::levelForXp(0) == 1);
     CHECK(game::levelForXp(49) == 1);
     CHECK(game::levelForXp(50) == 2);
-    CHECK(game::levelForXp(149) == 2);
-    CHECK(game::levelForXp(150) == 3);
-    CHECK(game::xpForLevel(4) == Approx(300));
+    CHECK(game::levelForXp(109) == 2);
+    CHECK(game::levelForXp(110) == 3);
+    CHECK(game::xpForLevel(1) == Approx(0));
+    CHECK(game::xpForLevel(4) == Approx(182));
+    CHECK(game::xpForLevel(10) == Approx(1039));
+    CHECK(game::xpForLevel(30) == Approx(49202));
+    // The two functions agree at every border.
+    for (int l = 2; l <= 40; ++l) {
+        CHECK(game::levelForXp(game::xpForLevel(l)) == l);
+        CHECK(game::levelForXp(game::xpForLevel(l) - 1) == l - 1);
+    }
+    // Logarithmic: the same work again adds fewer and fewer levels.
+    // 100 XP a week: year 1 → level 17, six years → level 27.
+    CHECK(game::levelForXp(5200) == 17);
+    CHECK(game::levelForXp(6 * 5200) == 27);
+    int last = 1000;
+    for (int year = 1; year <= 8; ++year) {
+        const int won = game::levelForXp(5200.0 * year) - game::levelForXp(5200.0 * (year - 1));
+        CHECK(won <= last);
+        last = won;
+    }
     Log log;
     for (int i = 0; i < 6; ++i) addSet(log, "squat", kDay);   // 60 XP → level 2, 10 into it
     const game::SkillState legs = game::computeSheet(log, catalog(), kDay).at(Skill::Legs);
     CHECK(legs.level == 2);
     CHECK(legs.intoLevel == Approx(10));
-    CHECK(legs.levelCost == Approx(100));
-    CHECK(legs.toNext == 9);                                  // 90 XP = 9 sets
+    CHECK(legs.levelCost == Approx(60));
+    CHECK(legs.toNext == 5);                                  // 50 XP = 5 sets
 }
 
 TEST_CASE("Game: nothing fades for 14 days, with a warning 3 days before", "[game]") {

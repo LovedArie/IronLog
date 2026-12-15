@@ -70,7 +70,7 @@
 | **Game mode** | Per-user checkbox. Off: game hidden, decay paused, plans and safety rules unchanged. | `GameModeChange` | — | gamification |
 | **Skill** | One of 8 character stats: Arms, Shoulders, Chest, Back, Core, Legs, Stamina, Mobility. | enum | — | — |
 | **XP** | Experience points earned per set, cardio minute or stretch minute. | integer | ≥ 0 | — |
-| **Level** | A skill's rank, from its XP (level L → L+1 costs 50 × L XP). | integer | ≥ 1 | — |
+| **Level** | A skill's rank, from its XP. Each level costs 20 % more XP than the last, starting at 50 (logarithmic curve, [ADR-039](adr/ADR-039-logarithmic-level-curve.md)). | integer | ≥ 1 | — |
 | **Total level** | Sum of the 8 skill levels. | integer | 8+ | — |
 | **Decay** | Losing XP in a skill after 14 days without training it (−0.5 %/day), warned 3 days ahead. | rule | never below floor | fading |
 | **Floor** | Decay never drops a skill below 50 % of its peak XP. | rule | — | — |
